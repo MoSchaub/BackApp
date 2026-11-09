@@ -52,15 +52,11 @@ struct EditRecipeDataSourceTests {
         appData.reorderedSteps(for: recipeId).map(\.formattedName)
     }
 
-    /// moves a row like UIKit does after a drag and waits for the table to show `expected`
-    private func moveRow(from source: Int, to destination: Int, expecting expected: [String], timeout: TimeInterval = 3) async throws {
+    /// moves a row like UIKit does after a drag and waits until the move is stored and the table rebuilt
+    private func moveRow(from source: Int, to destination: Int) async throws {
         let section = try #require(RecipeDetailSection.allCases.firstIndex(of: .steps))
         sut.dataSource.tableView(sut.tableView, moveRowAt: IndexPath(row: source, section: section), to: IndexPath(row: destination, section: section))
-
-        let deadline = Date().addingTimeInterval(timeout)
-        while displayedSteps != expected, Date() < deadline {
-            try await Task.sleep(nanoseconds: 50_000_000)
-        }
+        await sut.dataSource.pendingMove?.value
     }
 
     @Test
@@ -68,7 +64,7 @@ struct EditRecipeDataSourceTests {
         #expect(displayedSteps == ["Vorteig", "Sauerteig", "Hauptteig"])
 
         // dragging the superstep to the top takes its substep along
-        try await moveRow(from: 2, to: 0, expecting: ["Sauerteig", "Hauptteig", "Vorteig"])
+        try await moveRow(from: 2, to: 0)
 
         #expect(displayedSteps == ["Sauerteig", "Hauptteig", "Vorteig"])
         #expect(displayedSteps == storedSteps)
@@ -76,11 +72,11 @@ struct EditRecipeDataSourceTests {
 
     @Test
     func secondMoveUsesRefreshedRows() async throws {
-        try await moveRow(from: 2, to: 0, expecting: ["Sauerteig", "Hauptteig", "Vorteig"])
+        try await moveRow(from: 2, to: 0)
         #expect(displayedSteps == ["Sauerteig", "Hauptteig", "Vorteig"])
 
         // the rows of the refreshed table must point at the right steps again
-        try await moveRow(from: 2, to: 0, expecting: ["Vorteig", "Sauerteig", "Hauptteig"])
+        try await moveRow(from: 2, to: 0)
 
         #expect(displayedSteps == ["Vorteig", "Sauerteig", "Hauptteig"])
         #expect(displayedSteps == storedSteps)
