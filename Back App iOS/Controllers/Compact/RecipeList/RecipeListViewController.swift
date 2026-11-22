@@ -95,13 +95,14 @@ class RecipeListViewController: UITableViewController {
 
         NotificationCenter.default.publisher(for: .homeShouldPopSplitVC).sink { notification in
             DispatchQueue.main.async {
-                // a deleted recipe is only closed if it is the shown one, e.g. cancelling
-                // a new recipe deletes it while another recipe is shown
+                // a deleted recipe is only closed if it is the shown one, e.g. a blank new recipe
+                // is deleted after another recipe was shown
                 if let deletedRecipeId = notification.object as? Int64, deletedRecipeId != self.shownRecipeId {
                     return
                 }
-                if self.splitViewController?.viewControllers.count ?? 2 > 1 {
-                    _ = self.splitViewController?.viewControllers.popLast()
+                // the recipe is gone, so show the placeholder in the detail column again
+                if let splitViewController = self.splitViewController, !splitViewController.isCollapsed {
+                    splitViewController.showDetailViewController(BackAppCoordinator.makePlaceholder(), sender: self)
                 }
                 self.setShownRecipe(id: nil)
             }
@@ -112,8 +113,9 @@ class RecipeListViewController: UITableViewController {
             self?.updateShownRecipeSelection()
         }
 
-        // the split view collapsed or expanded
+        // the split view collapsed or expanded: the sidebar uses a different navigation bar layout
         NotificationCenter.default.publisher(for: .horizontalSizeClassDidChange).sink { [weak self] _ in
+            self?.configureNavigationBar()
             DispatchQueue.main.async {
                 self?.updateShownRecipeSelection()
             }
@@ -132,6 +134,14 @@ class RecipeListViewController: UITableViewController {
         //ask for room temp
         delegate.presentRoomTempSheet(from: self)
 #endif
+    }
+
+    override func setEditing(_ editing: Bool, animated: Bool) {
+        super.setEditing(editing, animated: animated)
+        // in the sidebar, Edit lives in the overflow menu and the bar shows Done while editing
+        if usesSidebarNavigationBar {
+            configureNavigationBar()
+        }
     }
 
     override func loadView() {

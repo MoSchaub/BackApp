@@ -20,6 +20,7 @@ class BackAppUITestCase: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
+        applyRequestedOrientation()
 
         app = XCUIApplication()
         app.launchArguments = [
@@ -38,8 +39,9 @@ class BackAppUITestCase: XCTestCase {
     // MARK: - Elements
 
     /// The system back button of the current screen.
-    /// Found by its system identifier, because on iPhone Duo it sits in the vertical bar on the side, not in the navigation bar.
-    var backButton: XCUIElement { app.buttons["BackButton"].firstMatch }
+    /// Found by its system identifier, because on iPhone Duo it sits in the vertical bar on the side, not in the navigation bar,
+    /// and in the split view the first navigation bar is the sidebar's.
+    var backButton: XCUIElement { app.buttons[AccessibilityID.systemBackButton].firstMatch }
     var addButton: XCUIElement { app.buttons[AccessibilityID.addRecipeButton].firstMatch }
     var settingsButton: XCUIElement { app.buttons[AccessibilityID.settingsButton].firstMatch }
     var nameTextField: XCUIElement { app.textFields[AccessibilityID.nameField] }
@@ -48,7 +50,32 @@ class BackAppUITestCase: XCTestCase {
     /// The table cell with accessibility identifier `id`
     func cell(_ id: String) -> XCUIElement { app.cells[id].firstMatch }
 
+    /// Whether the app shows the recipe list as a sidebar next to the detail (iPad, unfolded iPhone Duo)
+    /// instead of a single navigation stack (iPhone).
+    var isSplitView: Bool { app.windows.firstMatch.horizontalSizeClass == .regular }
+
     // MARK: - Helpers
+
+    /// Opens the settings from the recipe list.
+    /// In the sidebar the settings are an action in the navigation bar's overflow menu (⋯), on the iPhone a button.
+    func openSettings(file: StaticString = #filePath, line: UInt = #line) {
+        guard isSplitView else {
+            settingsButton.tap()
+            return
+        }
+        // the system overflow button has no identifier, only its label
+        let overflowButton = app.navigationBars.buttons["More"].firstMatch
+        guard overflowButton.waitForExistence(timeout: timeout) else {
+            XCTFail("overflow menu button not found in\n\(app.debugDescription)", file: file, line: line)
+            return
+        }
+        overflowButton.tap()
+
+        let settingsAction = app.buttons.matching(
+            NSPredicate(format: "identifier == %@ OR label == %@", AccessibilityID.settingsButton, "Settings")).firstMatch
+        assertExists(settingsAction, file: file, line: line)
+        settingsAction.tap()
+    }
 
     /// Fails the test if `element` doesn't appear within `timeout`.
     ///
@@ -88,5 +115,15 @@ class BackAppUITestCase: XCTestCase {
         assertExists(element, file: file, line: line)
         element.tap()
         element.typeText(text)
+    }
+}
+
+/// Rotates the device if the test run asks for it with `UI_TEST_ORIENTATION=portrait` or `landscape`,
+/// e.g. `TEST_RUNNER_UI_TEST_ORIENTATION=portrait xcodebuild test …` to run the UI tests on an iPad in portrait.
+func applyRequestedOrientation() {
+    switch ProcessInfo.processInfo.environment["UI_TEST_ORIENTATION"] {
+    case "portrait": XCUIDevice.shared.orientation = .portrait
+    case "landscape": XCUIDevice.shared.orientation = .landscapeLeft
+    default: break
     }
 }
