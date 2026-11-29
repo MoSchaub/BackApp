@@ -65,4 +65,6 @@ enum AccessibilityID {
     /// The settings row that opens the times to avoid
     static let avoidedTimesCell = "avoidedTimesCell"
     static let addAvoidedTimeButton = "addAvoidedTimeButton"
+    /// The switch in the schedule form that adjusts flexible steps to avoid the times to avoid
+    static let adjustFlexibleStepsSwitch = "adjustFlexibleStepsSwitch"
 }

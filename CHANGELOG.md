@@ -4,8 +4,7 @@
 
 ### New
 
-- **Steps can have a flexible duration.** Turn on "flexible duration" in a step to set the shortest and longest time it can take, for example 2 to 4 hours for the bulk fermentation. The recipe shows the range, and it is kept when you export, import or duplicate a recipe. Schedules still use the normal duration for now; using the range to avoid times you don't want to bake comes next. (#24)
-- **Set times to avoid.** In the settings, add the times of day you don't want a step to start or the bread to be done, for example the night from 22:00 to 07:00. Schedules don't use them yet; that comes with the next step. (#24)
+- **Schedules avoid the times you don't want to bake.** In the settings, add times of day to avoid, for example the night from 22:00 to 07:00. Steps can have a flexible duration: turn on "flexible duration" in a step to set the shortest and longest time it can take, for example 2 to 4 hours for the bulk fermentation. When you create a schedule, flexible steps are made shorter or longer, as little as possible, so that no step starts and the bread isn't done during those times. Changed durations are marked as adjusted. If some times can't be avoided, those steps get a warning sign and the schedule says how many times are affected. You can turn this off for a schedule with "adjust flexible steps". The recipe shows the range of a flexible step, and it is kept when you export, import or duplicate a recipe. (#24)
 
 ### Fixes
 

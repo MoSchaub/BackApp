@@ -71,6 +71,18 @@ public struct Standarts {
 
     @UserDefaultsWrapper(key: .avoidedTimeWindows, defaultValue: Data())
     private static var avoidedTimeWindowsData: Data
+
+    /// whether schedules change flexible durations to avoid `avoidedTimeWindows`
+    @UserDefaultsWrapper(key: .adjustsFlexibleSteps, defaultValue: true)
+    public static var adjustsFlexibleSteps: Bool {
+        didSet{
+            #if canImport(Combine)
+            if #available(iOS 13.0, *) {
+                standartsChangedPublisher.send(.adjustsFlexibleSteps(self.adjustsFlexibleSteps))
+            }
+            #endif
+        }
+    }
     
     #if canImport(Combine)
     @available(iOS 13.0, *)
@@ -82,6 +94,7 @@ public struct Standarts {
         case kneadingHeatingEnabled(Bool)
         case kneadingHeating(Double)
         case avoidedTimeWindows([TimeWindow])
+        case adjustsFlexibleSteps(Bool)
     }
 }
 

@@ -24,6 +24,7 @@ public struct UserDefaultsWrapper<T> {
         case theme
         case newUser
         case avoidedTimeWindows
+        case adjustsFlexibleSteps
     }
     
     private let key: Key

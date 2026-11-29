@@ -37,6 +37,9 @@ public struct BackAppData: Sendable {
     ///
     /// See https://github.com/groue/GRDB.swift/blob/master/README.md#database-connections
     public let dbWriter: DatabaseWriter
+
+    /// the last calculated schedule, see `schedule(for:)`
+    let scheduleCache = ScheduleCache()
     
     /// The DatabaseMigrator that defines the database schema.
     ///

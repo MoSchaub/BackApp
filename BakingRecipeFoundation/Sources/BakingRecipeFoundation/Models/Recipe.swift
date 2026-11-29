@@ -397,38 +397,41 @@ public extension Recipe {
         func node(for step: Step) -> ScheduleNode? {
             guard let stepId = step.id, visitedStepIds.insert(stepId).inserted else { return nil }
             let substeps = (substepsBySuperStepId[stepId] ?? []).compactMap { node(for: $0) }
-            return ScheduleNode(stepId: stepId, duration: step.duration, substeps: substeps)
+            return ScheduleNode(stepId: stepId, duration: step.duration, durationRange: step.durationRange, substeps: substeps)
         }
 
         return steps.filter { $0.superStepId == nil }.compactMap { node(for: $0) }
     }
 
     /// when each step of this recipe starts, based on `date` and `inverted`
-    func schedule(db: Database) throws -> Schedule {
-        ScheduleCalculator.schedule(for: try scheduleNodes(db: db), date: date, inverted: inverted)
+    /// - Parameter windows: times of day to avoid. Flexible durations are chosen to avoid them, see `ScheduleCalculator`.
+    /// - Parameter calendar: the calendar whose time zone the windows are in
+    func schedule(db: Database, avoiding windows: [TimeWindow] = [], calendar: Calendar = .current) throws -> Schedule {
+        ScheduleCalculator.schedule(for: try scheduleNodes(db: db), date: date, inverted: inverted, avoiding: windows, calendar: calendar)
     }
 
     /// when each step of this recipe starts, based on `date` and `inverted`
+    /// - Parameter windows: times of day to avoid. Flexible durations are chosen to avoid them, see `ScheduleCalculator`.
     /// - NOTE: If the steps can't be read, this is an empty schedule that starts and ends at `date`.
-    func schedule(reader: DatabaseReader) -> Schedule {
+    func schedule(reader: DatabaseReader, avoiding windows: [TimeWindow] = []) -> Schedule {
         (try? reader.read { db in
-            try schedule(db: db)
+            try schedule(db: db, avoiding: windows)
         }) ?? ScheduleCalculator.schedule(for: [], date: date, inverted: inverted)
     }
 
     ///starting date
-    func startDate(reader: DatabaseReader) -> Date {
-        schedule(reader: reader).startDate
+    func startDate(reader: DatabaseReader, avoiding windows: [TimeWindow] = []) -> Date {
+        schedule(reader: reader, avoiding: windows).startDate
     }
     
     ///end date
-    func endDate(reader: DatabaseReader) -> Date {
-        schedule(reader: reader).endDate
+    func endDate(reader: DatabaseReader, avoiding windows: [TimeWindow] = []) -> Date {
+        schedule(reader: reader, avoiding: windows).endDate
     }
     
     /// the startDateText for a given Step in this recipe
-    func formattedStartDate(for item: Step, reader: DatabaseReader) -> String {
-        schedule(reader: reader).formattedStartDate(of: item)
+    func formattedStartDate(for item: Step, reader: DatabaseReader, avoiding windows: [TimeWindow] = []) -> String {
+        schedule(reader: reader, avoiding: windows).formattedStartDate(of: item)
     }
     
     /// steps that are no substeps of any other step
@@ -457,8 +460,9 @@ public extension Recipe {
     }
     
     ///text for exporting
-    func text(roomTemp: Double, scaleFactor: Double, kneadingHeating: Double, reader: DatabaseReader) -> String {
-        let schedule = self.schedule(reader: reader)
+    /// - Parameter schedule: the schedule to show; by default the schedule without times to avoid
+    func text(roomTemp: Double, scaleFactor: Double, kneadingHeating: Double, reader: DatabaseReader, schedule: Schedule? = nil) -> String {
+        let schedule = schedule ?? self.schedule(reader: reader)
         var text = self.formattedName
         text += " "
         

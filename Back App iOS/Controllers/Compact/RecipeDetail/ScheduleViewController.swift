@@ -37,7 +37,13 @@ extension ScheduleViewController {
         registerCells()
         updateList()
         setUpNavigationBar()
+        updateConflictFooter()
         self.tableView.separatorStyle = .none
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        sizeConflictFooter()
     }
     
     override func viewWillAppear(_ animated: Bool) {
@@ -93,6 +99,41 @@ private extension ScheduleViewController {
     private func updateList(animated: Bool = true) {
         self.createUpdatedSnapshot { snapshot in
             self.dataSource.apply(snapshot, animatingDifferences: animated)
+        }
+    }
+}
+
+// - MARK: - Times to avoid
+private extension ScheduleViewController {
+    /// Shows below the schedule how many step starts and the end are in a time to avoid,
+    /// if flexible durations couldn't avoid them all.
+    private func updateConflictFooter() {
+        guard let recipeId = recipe.id,
+              let conflicts = appData.schedule(for: recipeId)?.avoidedTimeConflicts,
+              conflicts > 0 else {
+            tableView.tableFooterView = nil
+            return
+        }
+        let label = UILabel()
+        label.text = Strings.avoidedTimeConflictsCount(conflicts)
+        label.font = .preferredFont(forTextStyle: .footnote)
+        label.adjustsFontForContentSizeCategory = true
+        label.textColor = .secondaryCellTextColor
+        label.textAlignment = .center
+        label.numberOfLines = 0
+        tableView.tableFooterView = label
+        sizeConflictFooter()
+    }
+
+    /// gives the footer the height its text needs; table footers don't size themselves
+    private func sizeConflictFooter() {
+        guard let footer = tableView.tableFooterView as? UILabel else { return }
+        let width = tableView.bounds.width
+        let height = footer.sizeThatFits(CGSize(width: width - 32, height: .greatestFiniteMagnitude)).height + 24
+        if footer.frame.width != width || footer.frame.height != height {
+            footer.frame = CGRect(x: 0, y: 0, width: width, height: height)
+            // reassigning makes the table view use the new height
+            tableView.tableFooterView = footer
         }
     }
 }

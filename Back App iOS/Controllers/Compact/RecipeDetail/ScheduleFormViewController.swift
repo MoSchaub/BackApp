@@ -31,6 +31,7 @@ class ScheduleFormViewController: BackAppVC {
     override func registerCells() {
         tableView.register(DecimalCell.self, forCellReuseIdentifier: "times")
         tableView.register(DatePickerCell.self, forCellReuseIdentifier: "datePicker")
+        tableView.register(SwitchCell.self, forCellReuseIdentifier: "avoidTimes")
     }
 
     override func setupToolbar() {
@@ -53,6 +54,12 @@ class ScheduleFormViewController: BackAppVC {
         snapshot.appendSections(ScheduleFormSection.allCases)
         snapshot.appendItems([timesItem], toSection: .times)
         snapshot.appendItems([dateItem, pickerItem], toSection: .datepicker)
+        // the switch is only useful if there are times to avoid
+        let avoidedTimeWindows = Standarts.avoidedTimeWindows
+        if !avoidedTimeWindows.isEmpty {
+            let summary = avoidedTimeWindows.map { $0.formatted() }.joined(separator: ", ")
+            snapshot.appendItems([RoleDetailItem(role: ScheduleFormSection.avoidTimes, name: Strings.adjustFlexibleSteps, detailLabel: summary)], toSection: .avoidTimes)
+        }
 
         self.dataSource.apply(snapshot, animatingDifferences: animated)
     }
@@ -106,6 +113,14 @@ internal extension ScheduleFormViewController {
                     item.date = newDate
                     self.recipe.date = newDate
                 }), reuseIdentifier: "datePicker")
+            } else if let item = item as? RoleDetailItem<ScheduleFormSection>, item.role == .avoidTimes,
+                      let cell = tableView.dequeueReusableCell(withIdentifier: "avoidTimes", for: indexPath) as? SwitchCell {
+                // adjust flexible steps to avoid the times to avoid
+                cell.textLabel?.text = item.text
+                cell.detailTextLabel?.text = item.detailLabel
+                cell.accessibilityIdentifier = AccessibilityID.adjustFlexibleStepsSwitch
+                cell.delegate = self
+                return cell
             } else  {
                 let cell = CustomCell()
                 let picker = self.makePicker()
@@ -147,6 +162,17 @@ extension ScheduleFormViewController {
         if let header = view as? UITableViewHeaderFooterView {
             header.textLabel?.textColor = .secondaryTextColor!
         }
+    }
+}
+
+extension ScheduleFormViewController: SwitchCellDelegate {
+
+    func switchCell(_ cell: SwitchCell, didToggleSwitch isOn: Bool) {
+        Standarts.adjustsFlexibleSteps = isOn
+    }
+
+    func switchValue(in cell: SwitchCell) -> Bool {
+        Standarts.adjustsFlexibleSteps
     }
 }
 

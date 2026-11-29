@@ -95,6 +95,7 @@ public struct Strings {
     public static let addAvoidedTime = NSLocalizedString("addAvoidedTime", bundle: .module, comment: "Button that adds a time of day to avoid")
     public static let avoidedTimesExplanation = NSLocalizedString("avoidedTimesExplanation", bundle: .module, comment: "Footer of the times to avoid screen, explaining what they are used for")
     public static let noAvoidedTimes = NSLocalizedString("noAvoidedTimes", bundle: .module, comment: "Settings detail when no times to avoid are set")
+    public static let adjustFlexibleSteps = NSLocalizedString("adjustFlexibleSteps", bundle: .module, comment: "Switch in the schedule form: change flexible durations so steps don't start in a time to avoid")
     public static var duplicate = NSLocalizedString("duplicate", bundle: .module, comment: "")
     public static var addRecipe = NSLocalizedString("addRecipe", bundle: .module, comment: "")
     public static var license = NSLocalizedString("License", bundle: .module, comment: "")
@@ -155,6 +156,21 @@ public struct Strings {
     /// A time of day to avoid, e.g. "22:00 – 07:00"
     public static func timeWindow(_ start: String, _ end: String) -> String {
         String.localizedStringWithFormat(NSLocalizedString("timeWindow", bundle: .module, comment: "A time of day to avoid; the arguments are the start and end time"), start, end)
+    }
+
+    /// A duration in a schedule that differs from the step's normal duration, e.g. "2 h 55 min (adjusted)"
+    public static func adjustedDuration(_ duration: String) -> String {
+        String.localizedStringWithFormat(NSLocalizedString("adjustedDuration", bundle: .module, comment: "A step duration that the schedule changed to avoid a time; the argument is the formatted duration"), duration)
+    }
+
+    /// VoiceOver label of a step start in a time to avoid, e.g. "29.11.26, 23:00, in a time to avoid"
+    public static func startsInAvoidedTime(_ date: String) -> String {
+        String.localizedStringWithFormat(NSLocalizedString("startsInAvoidedTime", bundle: .module, comment: "Accessibility label of a step start time that is in a time to avoid; the argument is the formatted date"), date)
+    }
+
+    /// Below a schedule: how many step starts and the end couldn't be moved out of the times to avoid
+    public static func avoidedTimeConflictsCount(_ count: Int) -> String {
+        String.localizedStringWithFormat(NSLocalizedString("avoidedTimeConflictsCount", bundle: .module, comment: "Below a schedule: how many step starts and the end are in a time to avoid"), count)
     }
 
     /// Last line of an exported recipe, e.g. "Done: 08.11.26, 14:00"
