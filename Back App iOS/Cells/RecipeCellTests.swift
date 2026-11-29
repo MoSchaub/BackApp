@@ -15,12 +15,9 @@ struct RecipeCellTests {
     private let size = CGSize(width: 288, height: 62)
     private let radius: CGFloat = 26
 
-    private func makeCell(cornerConfiguration: UICornerConfiguration? = nil) -> RecipeCell {
+    private func makeCell() -> RecipeCell {
         let cell = RecipeCell(name: "Recipe", minuteLabel: "2 steps", imageData: nil, reuseIdentifier: nil)
         cell.frame = CGRect(origin: .zero, size: size)
-        if let cornerConfiguration {
-            cell.cornerConfiguration = cornerConfiguration
-        }
         return cell
     }
 
@@ -51,11 +48,13 @@ struct RecipeCellTests {
         }
     }
 
+    @available(iOS 26.0, *)
     @Test func haloOfTheFirstRowRoundsTheTopCorners() {
-        let cell = makeCell(cornerConfiguration: .corners(
+        let cell = makeCell()
+        cell.cornerConfiguration = .corners(
             topLeftRadius: .fixed(radius), topRightRadius: .fixed(radius),
             bottomLeftRadius: nil, bottomRightRadius: nil
-        ))
+        )
         let path = cell.focusHaloPath
 
         for point in topCorners {
@@ -66,11 +65,13 @@ struct RecipeCellTests {
         }
     }
 
+    @available(iOS 26.0, *)
     @Test func haloOfTheLastRowRoundsTheBottomCorners() {
-        let cell = makeCell(cornerConfiguration: .corners(
+        let cell = makeCell()
+        cell.cornerConfiguration = .corners(
             topLeftRadius: nil, topRightRadius: nil,
             bottomLeftRadius: .fixed(radius), bottomRightRadius: .fixed(radius)
-        ))
+        )
         let path = cell.focusHaloPath
 
         for point in topCorners {
@@ -81,8 +82,10 @@ struct RecipeCellTests {
         }
     }
 
+    @available(iOS 26.0, *)
     @Test func haloOfASingleRowRoundsAllCorners() {
-        let cell = makeCell(cornerConfiguration: .corners(radius: .fixed(radius)))
+        let cell = makeCell()
+        cell.cornerConfiguration = .corners(radius: .fixed(radius))
         let path = cell.focusHaloPath
 
         for point in topCorners + bottomCorners {
@@ -91,18 +94,29 @@ struct RecipeCellTests {
     }
 
     /// the corners come from the inset grouped table, not from the cell itself
-    @Test func haloFollowsTheCornersOfAnInsetGroupedTable() throws {
+    @Test func haloFollowsTheCornersOfAnInsetGroupedTable() async throws {
         let dataSource = RecipeCellDataSource(rowCount: 3)
-        let tableView = UITableView(frame: CGRect(x: 0, y: 0, width: 320, height: 400), style: .insetGrouped)
+        let tableViewController = UITableViewController(style: .insetGrouped)
+        let tableView = tableViewController.tableView!
         tableView.dataSource = dataSource
 
-        let window = UIWindow(frame: tableView.frame)
-        window.addSubview(tableView)
+        let window = UIWindow(frame: UIScreen.main.bounds)
+        window.rootViewController = tableViewController
         window.makeKeyAndVisible()
         tableView.layoutIfNeeded()
 
+        func cell(atRow row: Int) throws -> RecipeCell {
+            try #require(tableView.cellForRow(at: IndexPath(row: row, section: 0)) as? RecipeCell)
+        }
+
+        // the table applies the corners of its rows after it laid them out
+        let deadline = Date().addingTimeInterval(3)
+        while try cell(atRow: 0).effectiveRadius(corner: .topLeft) == 0, Date() < deadline {
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+
         func corners(ofRow row: Int) throws -> (top: Bool, bottom: Bool) {
-            let cell = try #require(tableView.cellForRow(at: IndexPath(row: row, section: 0)) as? RecipeCell)
+            let cell = try cell(atRow: row)
             cell.layoutIfNeeded()
             let path = cell.focusHaloPath
             let topLeft = CGPoint(x: 1, y: 1)
