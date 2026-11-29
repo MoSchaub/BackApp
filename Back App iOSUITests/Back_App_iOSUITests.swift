@@ -126,6 +126,7 @@ final class Back_App_iOSUITests: BackAppUITestCase {
 
     /// After iOS terminated the app in the background, it reopens the recipe that was shown (#29).
     func testShownRecipeIsRestoredAfterTerminationInBackground() throws {
+        try skipUnlessRelaunchTestsAreEnabled()
         app.launchArguments.append("-includeTestingRecipe")
         app.launch()
 
@@ -140,6 +141,7 @@ final class Back_App_iOSUITests: BackAppUITestCase {
 
     /// After going back to the list, a relaunch starts on the list again (#29).
     func testRecipeListIsRestoredAfterLeavingRecipe() throws {
+        try skipUnlessRelaunchTestsAreEnabled()
         app.launchArguments.append("-includeTestingRecipe")
         app.launch()
 
@@ -331,6 +333,16 @@ final class Back_App_iOSUITests: BackAppUITestCase {
         XCTAssertEqual(editStepsButton.label, "Done", file: file, line: line)
         XCTAssertTrue(reorderButton("Mischen").exists, file: file, line: line)
         XCTAssertTrue(reorderButton("Backen").exists, file: file, line: line)
+    }
+
+    /// Skips the tests that relaunch the app after killing it in the background, unless `RUN_RELAUNCH_TESTS=1` is set.
+    ///
+    /// They are unreliable: apps aren't suspended while UI testing, so the simulator often hasn't stored the scene's
+    /// state restoration activity yet when the test kills the app, and the relaunched app starts on the list.
+    /// `RecipeStateRestorationTests` and `StateRestorationTests` cover state restoration instead.
+    private func skipUnlessRelaunchTestsAreEnabled() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["RUN_RELAUNCH_TESTS"] == "1",
+                          "Relaunching after termination in the background is unreliable in UI tests, set RUN_RELAUNCH_TESTS=1 to run it.")
     }
 
     /// Sends the app to the background, kills it like iOS does to free memory and launches it again

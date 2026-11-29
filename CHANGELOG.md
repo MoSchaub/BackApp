@@ -27,6 +27,7 @@
 - The UI tests are faster and more reliable. They find controls by accessibility identifier, launch with animations off and a fixed locale, and wait for elements instead of sleeping. A full run now takes about 100 s instead of 160 s. (#46, #48)
 - Added `Package.resolved` for the local packages, with REUSE licensing information.
 - The recipe list tests no longer reset the shared database while a test runs, which logged "record not found" database errors. (#56)
+- The UI tests that relaunch the app after iOS closed it in the background are skipped by default. Apps aren't suspended while UI testing, so the simulator often didn't store which recipe was open before the test closed the app, and the tests failed at random. Unit tests now check that the open recipe is saved for reopening and forgotten when going back to the list. (#60)
 
 ### Project
 
