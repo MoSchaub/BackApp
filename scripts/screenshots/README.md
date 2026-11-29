@@ -9,9 +9,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 (For the README images see `take_screenshots.sh` in the main [README](../../README.md#updating-the-screenshots).)
 
 Generates App Store screenshots in English, German and French at the exact pixel sizes
-App Store Connect expects. By default they are plain full-screen captures like the
-current listing (iPad in landscape split view); set `style.mode` to `framed` for
-captioned screenshots inside a device frame.
+App Store Connect expects: each screen in a realistic device frame on a gradient in the
+app's indigo, with a headline (key words highlighted) and a subtitle. The iPad and the
+unfolded iPhone Duo are shown in landscape split view. Set `style.mode` to `plain` for
+unframed full-screen captures like the old listing.
 
 | Device key         | Display                               | Output size     | Simulator (first installed wins)        |
 |--------------------|---------------------------------------|-----------------|-----------------------------------------|
@@ -68,8 +69,9 @@ the App Store size, e.g. when the Duo didn't switch displays.
    database with the bundled example recipes (`ExampleRecipeFiles/<lang>`) and marks the
    yeast braid as favourite.
    Raw screens go to `build/appstore-screenshots/raw/<device>/<lang>/`.
-2. `compose.py` scales each raw screen to the exact target size (`plain`), or puts it
-   into a device frame on a gradient background with a caption (`framed`), and writes
+2. `compose.py` puts each raw screen into a device frame (metal edge, side buttons,
+   Dynamic Island on the iPhone, running off the bottom edge) on the brand gradient under
+   the headline (`framed`), or scales it to the exact target size (`plain`), and writes
    an RGB PNG without alpha channel. If a fallback device with a different aspect
    ratio was used, the bottom of the screen is cropped or padded so the status and
    navigation bars stay intact.
@@ -78,10 +80,15 @@ the App Store size, e.g. when the Duo didn't switch displays.
 
 Everything lives in `config.json`:
 
-- `screens`: captions/subtitles per language; the `id` must match the names used in
+- `screens`: headline (`caption`) and `subtitle` per language. Wrap words in `*asterisks*`
+  to highlight them. The `id` must match the names used in
   `Back App iOSUITests/ReadmeScreenshots.swift`.
-- `style.mode`: `plain` (default) or `framed`; try either with `compose.py --mode framed`.
-- `style`: background gradient, text colours, bezel colour and fonts (framed mode).
+- `style.mode`: `framed` (default) or `plain`; try either with `compose.py --mode plain`.
+- `style` (framed mode): `background` gradient stops, soft colour `glows` (position and
+  radius relative to the canvas), headline, highlight and subtitle colours, frame colours,
+  shadow and fonts.
+- `devices.<key>`: `dynamic_island`, side `buttons`, `bleed` (how much of the device runs
+  off the bottom edge), `bezel` and `screen_corner_radius`.
 - `devices.<key>.orientation`: `portrait` (default) or `landscape`.
 - `devices`: target sizes, simulator names and the `fallback` device used when no
   matching simulator is installed (e.g. until an iPhone Duo simulator ships with Xcode).
