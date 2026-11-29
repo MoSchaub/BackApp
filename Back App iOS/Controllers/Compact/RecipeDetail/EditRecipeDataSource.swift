@@ -58,26 +58,21 @@ class EditRecipeDataSource: UITableViewDiffableDataSource<RecipeDetailSection, I
     }
     
     /// move steps
+    /// - NOTE: The controller only offers step rows as drop targets (`targetIndexPathForMoveFromRowAt`),
+    /// the guards just keep the table in sync if UIKit still passes an invalid move.
     override func tableView(_ tableView: UITableView, moveRowAt sourceIndexPath: IndexPath, to destinationIndexPath: IndexPath) {
         let steps = appData.steps(with: recipeId)
-        guard destinationIndexPath.row < steps.count else { reset(tableView: tableView, indexPath: sourceIndexPath); return }
-        guard RecipeDetailSection.allCases[destinationIndexPath.section] == .steps  else { reset(tableView: tableView, indexPath: sourceIndexPath); return}
-        guard steps.count > sourceIndexPath.row else { reset(tableView: tableView, indexPath: sourceIndexPath); return }
+        guard RecipeDetailSection.allCases[destinationIndexPath.section] == .steps,
+              destinationIndexPath.row < steps.count,
+              sourceIndexPath.row < steps.count else {
+            NotificationCenter.default.post(name: .editRecipeShouldUpdate, object: self)
+            return
+        }
 
-        // rebuild the table from the database once the new order is stored, so substeps follow their superstep
+        // refresh the steps once the new order is stored, so substeps follow their superstep
         appData.moveStep(with: recipeId, from: sourceIndexPath.row, to: destinationIndexPath.row) { [weak self] in
             NotificationCenter.default.post(name: .editRecipeShouldUpdate, object: self)
         }
     }
     
-}
-
-extension EditRecipeDataSource {
-    private func reset(tableView: UITableView, indexPath: IndexPath) {
-        var snapshot = self.snapshot()
-        snapshot.deleteAllItems()
-        self.apply(snapshot, animatingDifferences: false)
-        NotificationCenter.default.post(name: .editRecipeShouldUpdate, object: self)
-        tableView.scrollToRow(at: indexPath, at: .middle, animated: false)
-    }
 }
