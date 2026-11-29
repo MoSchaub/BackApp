@@ -11,6 +11,9 @@ final class RecipeListCoordinator: Coordinator {
 
     var childCoordinators = [Coordinator]()
 
+    /// the recipe list, which marks the recipe shown in the secondary column
+    private(set) weak var recipeListViewController: RecipeListViewController?
+
     let delegate: RecipeListCoordinatorDelegate
 
     init(navigationController: UINavigationController, splitViewController: BASplitViewController,
@@ -22,6 +25,7 @@ final class RecipeListCoordinator: Coordinator {
 
     func start() {
         let recipeListVC = RecipeListViewController(appData: delegate.appData, delegate: self)
+        recipeListViewController = recipeListVC
         navigationController.pushViewController(recipeListVC, animated: false)
     }
 

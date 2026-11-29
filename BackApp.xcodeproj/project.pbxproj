@@ -14,9 +14,11 @@
 		8E5F3F1A2CB4334A00C74344 /* EditRecipeViewTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E5F3F182CB4334A00C74344 /* EditRecipeViewTest.swift */; };
 		8E5F3F1C2CB54A8200C74344 /* RecipeDetailViewTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E5F3F1B2CB54A8200C74344 /* RecipeDetailViewTest.swift */; };
 		8E755EEB30B9DA45008B7340 /* EditRecipeDataSourceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E755EEA30B9DA45008B7340 /* EditRecipeDataSourceTests.swift */; };
+		8E755EED30BC89F2008B7340 /* RecipeListSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E755EEC30BC89F2008B7340 /* RecipeListSelectionTests.swift */; };
 		8E8B41F72F97760C00A10B5E /* Back App Debug.xctestplan in Resources */ = {isa = PBXBuildFile; fileRef = 8E8B41F62F97759A00A10B5E /* Back App Debug.xctestplan */; };
 		8E8B41F82F97760C00A10B5E /* Back App Debug.xctestplan in Resources */ = {isa = PBXBuildFile; fileRef = 8E8B41F62F97759A00A10B5E /* Back App Debug.xctestplan */; };
 		8E8B41F92F97760C00A10B5E /* Back App Debug.xctestplan in Resources */ = {isa = PBXBuildFile; fileRef = 8E8B41F62F97759A00A10B5E /* Back App Debug.xctestplan */; };
+		8EB1DE0E30BCA9D100062C39 /* RecipeCellTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EB1DE0D30BCA9D100062C39 /* RecipeCellTests.swift */; };
 		8EDCC56A2E2314AC00478852 /* LICENSES in Resources */ = {isa = PBXBuildFile; fileRef = 8EDCC5692E2314A800478852 /* LICENSES */; };
 		CD20880C28F32D8600127961 /* Coordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD20880B28F32D8600127961 /* Coordinator.swift */; };
 		CD20880E28F32E6A00127961 /* RecipeListCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD20880D28F32E6A00127961 /* RecipeListCoordinator.swift */; };
@@ -142,8 +144,10 @@
 		8E5C074E2D20A63F002EED55 /* download_on_the_app_store.svg */ = {isa = PBXFileReference; lastKnownFileType = text; path = download_on_the_app_store.svg; sourceTree = "<group>"; };
 		8E5F3F182CB4334A00C74344 /* EditRecipeViewTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditRecipeViewTest.swift; sourceTree = "<group>"; };
 		8E5F3F1B2CB54A8200C74344 /* RecipeDetailViewTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeDetailViewTest.swift; sourceTree = "<group>"; };
-		8E755EEA30B9DA45008B7340 /* EditRecipeDataSourceTests.swift */ = {isa = PBXFileReference; path = EditRecipeDataSourceTests.swift; sourceTree = "<group>"; };
+		8E755EEA30B9DA45008B7340 /* EditRecipeDataSourceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditRecipeDataSourceTests.swift; sourceTree = "<group>"; };
+		8E755EEC30BC89F2008B7340 /* RecipeListSelectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeListSelectionTests.swift; sourceTree = "<group>"; };
 		8E8B41F62F97759A00A10B5E /* Back App Debug.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Back App Debug.xctestplan"; sourceTree = "<group>"; };
+		8EB1DE0D30BCA9D100062C39 /* RecipeCellTests.swift */ = {isa = PBXFileReference; path = RecipeCellTests.swift; sourceTree = "<group>"; };
 		8EDCC5692E2314A800478852 /* LICENSES */ = {isa = PBXFileReference; lastKnownFileType = folder; path = LICENSES; sourceTree = SOURCE_ROOT; };
 		CD1B6A182483F7FF00597931 /* Default-568h@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Default-568h@2x.png"; sourceTree = "<group>"; };
 		CD20880B28F32D8600127961 /* Coordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Coordinator.swift; sourceTree = "<group>"; };
@@ -316,6 +320,7 @@
 				CDE3731B26DD670F008C7B95 /* UITextView+Placeholder.h */,
 				CDE3731A26DD670F008C7B95 /* UITextView+Placeholder.m */,
 				CDE3731926DD670E008C7B95 /* Back App iOS-Bridging-Header.h */,
+				8EB1DE0D30BCA9D100062C39 /* RecipeCellTests.swift */,
 			);
 			path = Cells;
 			sourceTree = "<group>";
@@ -513,6 +518,7 @@
 			children = (
 				CDB20D5D2544E6FD00311A06 /* CompactHomeTests.swift */,
 				CDE7BF7C27065BD1006A9970 /* RecipeListVCTests.swift */,
+				8E755EEC30BC89F2008B7340 /* RecipeListSelectionTests.swift */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -673,7 +679,7 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastSwiftUpdateCheck = 1160;
-				LastUpgradeCheck = 1640;
+				LastUpgradeCheck = 2720;
 				ORGANIZATIONNAME = "Moritz Schaub";
 				TargetAttributes = {
 					CD2BCE5224AE72CB00B868D7 = {
@@ -767,9 +773,11 @@
 				8E5F3F1C2CB54A8200C74344 /* RecipeDetailViewTest.swift in Sources */,
 				8E5F3F1A2CB4334A00C74344 /* EditRecipeViewTest.swift in Sources */,
 				8E755EEB30B9DA45008B7340 /* EditRecipeDataSourceTests.swift in Sources */,
+				8E755EED30BC89F2008B7340 /* RecipeListSelectionTests.swift in Sources */,
 				CD2BCE5624AE72CB00B868D7 /* Back_App_iOSTests.swift in Sources */,
 				CDE7BF7D27065BD1006A9970 /* RecipeListVCTests.swift in Sources */,
 				CDD4F15D271B1E9E004E6840 /* CellTests.swift in Sources */,
+				8EB1DE0E30BCA9D100062C39 /* RecipeCellTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -901,7 +909,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = 11.0;
+				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
 				PRODUCT_BUNDLE_IDENTIFIER = "com.moritzschaub.Back-App-iOSTests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
@@ -923,7 +931,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = 11.0;
+				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
 				PRODUCT_BUNDLE_IDENTIFIER = "com.moritzschaub.Back-App-iOSTests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
@@ -992,6 +1000,7 @@
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
@@ -1050,6 +1059,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				VALIDATE_PRODUCT = YES;
@@ -1071,12 +1081,12 @@
 				"DEVELOPMENT_TEAM[sdk=macosx*]" = 2WV4PNAXJT;
 				INFOPLIST_FILE = "Back App iOS/Info.plist";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.food-and-drink";
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = 11.0;
+				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
 				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.moritzschaub.Back-App-iOS";
 				PRODUCT_NAME = "Back App";
@@ -1107,12 +1117,12 @@
 				"DEVELOPMENT_TEAM[sdk=macosx*]" = "";
 				INFOPLIST_FILE = "Back App iOS/Info.plist";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.food-and-drink";
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = 11.0;
+				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
 				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.moritzschaub.Back-App-iOS";
 				PRODUCT_NAME = "Back App";
@@ -1140,7 +1150,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = 11.0;
+				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
 				PRODUCT_BUNDLE_IDENTIFIER = "com.moritzschaub.Back-App-iOSUITests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
@@ -1161,7 +1171,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				MACOSX_DEPLOYMENT_TARGET = 11.0;
+				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
 				PRODUCT_BUNDLE_IDENTIFIER = "com.moritzschaub.Back-App-iOSUITests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;

@@ -27,6 +27,8 @@ extension RecipeListCoordinator {
     }
 
     /// shows the detail screen of `recipe` in the split view's secondary column
+    /// - Parameter animated: false when restoring state on launch; the recipe's row is then
+    ///   also scrolled into view, since the user did not just tap it
     func showRecipeDetail(for recipe: Recipe, sender: Any? = nil, animated: Bool = true) {
         let recipeId = recipe.id!
         let recipeViewController = RecipeDetailViewController(
@@ -42,5 +44,8 @@ extension RecipeListCoordinator {
                 splitViewController.showDetailViewController(navigationController, sender: sender)
             }
         }
+
+        // keep the sidebar's selection in sync with the shown recipe
+        recipeListViewController?.setShownRecipe(id: recipeId, scrollToVisible: !animated)
     }
 }

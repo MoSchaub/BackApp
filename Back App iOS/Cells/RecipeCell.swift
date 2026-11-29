@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //
 //  RecipeCell.swift
-//  
+//
 //
 //  Created by Moritz Schaub on 05.10.20.
 //
@@ -20,7 +20,7 @@ public class RecipeCell: CustomCell {
     public var imageData: Data?
     
     lazy var imageAccessory = makeImageAccesory()
-
+    
     public init(name: String, minuteLabel: String, imageData: Data?, reuseIdentifier: String?) {
         self.name = name
         self.minuteLabel = minuteLabel
@@ -44,7 +44,27 @@ public class RecipeCell: CustomCell {
         self.accessoryView = imageAccessory
     }
 
+    /// matches the halo focus ring to the row's rounded corners,
+    /// by default it is a sharp rectangle (HIG: customize the halo to match contours like rounded corners)
+    public override func layoutSubviews() {
+        super.layoutSubviews()
 
+        focusEffect = UIFocusHaloEffect(path: focusHaloPath)
+    }
+
+    /// outline of the row with the same rounded corners as the row
+    var focusHaloPath: UIBezierPath {
+        // the inset grouped table only rounds the outer corners of the first and last row of a section
+        let corners: [UIRectCorner] = [.topLeft, .topRight, .bottomLeft, .bottomRight]
+        let roundedCorners = corners.filter { effectiveRadius(corner: $0) > 0 }
+        let radius = roundedCorners.map { effectiveRadius(corner: $0) }.max() ?? 0
+
+        return UIBezierPath(
+            roundedRect: bounds,
+            byRoundingCorners: UIRectCorner(roundedCorners),
+            cornerRadii: CGSize(width: radius, height: radius)
+        )
+    }
 }
 
 private extension RecipeCell {
@@ -69,7 +89,7 @@ private extension RecipeCell {
 }
 
 extension UITableViewCell {
-
+    
     var reorderControlImageView: UIImageView? {
         let reorderControl = self.subviews.first { view -> Bool in
             view.classForCoder.description() == "UITableViewCellReorderControl"

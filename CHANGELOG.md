@@ -9,6 +9,8 @@
 ### Fixes
 
 - **Importing recipes on iPad works again.** Opening a recipe file from the Files app could open the app in a new window without importing anything. The same happened when a file launched the app. If a file can't be read, you now get an error message instead of nothing. (#35, #44)
+- **The recipe list marks the open recipe.** When the list is shown next to a recipe (on iPad, and on larger iPhones in landscape) and the app reopened your last recipe, or the list reloaded, no recipe in the list was selected. The open recipe's row now stays selected, and is scrolled into view when the app reopens it. Opening the import dialog, adding or cancelling a new recipe, or deleting another recipe no longer clears the selection. (#56)
+- **Selected and focused rows are easier to see.** With a hardware keyboard on iPad, the focus ring around a recipe in the list was a sharp rectangle that didn't fit the rounded rows. It now follows their rounded corners. Selected rows in all lists now stand out more from the other rows. In dark mode their text no longer turns white, which was hard to read. (#56)
 - **Reordering steps next to substeps works.** Dragging a step next to a substep could move the wrong step, or nothing at all. (#37, #43)
 - **The step list updates after reordering.** After dragging a step, its substeps stayed behind, and the list could show the old order again. The list now stays in edit mode after each move, doesn't jump, and steps can't be dropped on the add step row. Edit mode ends when you leave the screen. (#55)
 - **Durations and start times account for nested substeps.** A step's total duration followed the substep with the longest duration of its own, not the longest chain of substeps. So a short substep with long substeps of its own was left out, and some substeps were scheduled after their parent step. (#48)
@@ -22,6 +24,7 @@
 - Moved the Swift package tests to Swift Testing and added more tests. They now cover formatting, the models, database logic, scheduling, export, and string tables that have the same keys in English and German. (#46)
 - The UI tests are faster and more reliable. They find controls by accessibility identifier, launch with animations off and a fixed locale, and wait for elements instead of sleeping. A full run now takes about 100 s instead of 160 s. (#46, #48)
 - Added `Package.resolved` for the local packages, with REUSE licensing information.
+- The recipe list tests no longer reset the shared database while a test runs, which logged "record not found" database errors. (#56)
 
 ### Project
 

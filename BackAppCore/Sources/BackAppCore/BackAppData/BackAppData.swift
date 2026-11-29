@@ -150,9 +150,9 @@ public extension BackAppData {
             try dbWriter.write { db in
                 _ = try record.delete(db)
 
-                if record is Recipe {
-                    //dissmiss splitVC
-                    NotificationCenter.default.post(name: .homeShouldPopSplitVC, object: nil)
+                if let recipe = record as? Recipe {
+                    //dissmiss splitVC if it shows the deleted recipe, the object is the id of the deleted recipe
+                    NotificationCenter.default.post(name: .homeShouldPopSplitVC, object: recipe.id)
                 }
             }
         } catch {
