@@ -124,8 +124,38 @@ device = json.load(open(config))["devices"][key]
 w, h = sorted(device["size"])
 if device.get("orientation") == "landscape":
     w, h = h, w
+
+def exif_orientation(data):
+    """EXIF orientation from a PNG's eXIf chunk (1 if there is none)."""
+    pos = 8
+    while pos + 8 <= len(data):
+        length, kind = struct.unpack(">I4s", data[pos:pos + 8])
+        if kind == b"eXIf":
+            tiff = data[pos + 8:pos + 8 + length]
+            order = "<" if tiff[:2] == b"II" else ">"
+            ifd = struct.unpack(order + "I", tiff[4:8])[0]
+            for i in range(struct.unpack(order + "H", tiff[ifd:ifd + 2])[0]):
+                entry = tiff[ifd + 2 + 12 * i:ifd + 14 + 12 * i]
+                if struct.unpack(order + "H", entry[:2])[0] == 0x0112:
+                    return struct.unpack(order + "H", entry[8:10])[0]
+            return 1
+        if kind == b"IDAT":
+            return 1
+        pos += 12 + length
+    return 1
+
+def displayed_size(png):
+    """Pixel size as shown, i.e. after the EXIF orientation (landscape iPad captures are stored rotated)."""
+    try:
+        from PIL import Image, ImageOps
+        return ImageOps.exif_transpose(Image.open(png)).size
+    except ImportError:
+        data = png.read_bytes()
+        pw, ph = struct.unpack(">II", data[16:24])
+        return (ph, pw) if exif_orientation(data) in (5, 6, 7, 8) else (pw, ph)
+
 for png in sorted(Path(directory).glob("*.png")):
-    pw, ph = struct.unpack(">II", png.read_bytes()[16:24])
+    pw, ph = displayed_size(png)
     if abs(pw / ph - w / h) > 0.03:
         print(f"    ⚠︎ {png.name} is {pw}×{ph}, expected the aspect ratio of {w}×{h}")
 PY

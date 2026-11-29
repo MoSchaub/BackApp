@@ -22,7 +22,8 @@ if [[ ! -x "$VENV/bin/python" ]]; then
 fi
 "$VENV/bin/pip" install --quiet --requirement "$HERE/requirements.txt"
 
-"$HERE/capture.sh" "$@"
+# venv first in PATH, so capture.sh's checks can use Pillow too
+PATH="$VENV/bin:$PATH" "$HERE/capture.sh" "$@"
 
 if [[ $# -gt 0 ]]; then
     "$VENV/bin/python" "$HERE/compose.py" --devices "$@"
