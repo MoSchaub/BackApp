@@ -24,6 +24,7 @@
 - Moved the Swift package tests to Swift Testing and added more tests. They now cover formatting, the models, database logic, scheduling, export, and string tables that have the same keys in English and German. (#46)
 - The UI tests are faster and more reliable. They find controls by accessibility identifier, launch with animations off and a fixed locale, and wait for elements instead of sleeping. A full run now takes about 100 s instead of 160 s. (#46, #48)
 - Added `Package.resolved` for the local packages, with REUSE licensing information.
+- The recipe list tests no longer reset the shared database while a test runs, which logged "record not found" database errors. (#56)
 
 ### Project
 

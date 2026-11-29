@@ -11,6 +11,14 @@ import UIKit
 @testable import Back_App
 
 class MockDelegate: RecipeListViewDelegate {
+
+    /// database of the test, `BackAppData.shared(includeTestingRecipe:)` would reset the shared database
+    let appData: BackAppData
+
+    init(appData: BackAppData) {
+        self.appData = appData
+    }
+
     func navigateToSettings(from recipeListViewController: Back_App.RecipeListViewController) {
         
     }
@@ -32,7 +40,7 @@ class MockDelegate: RecipeListViewDelegate {
     }
     
     func editRecipeViewController(for recipeId: Int64) -> Back_App.EditRecipeViewController {
-        return EditRecipeViewController(recipeId: recipeId, creating: false, appData: BackAppData.shared(includeTestingRecipe: true))
+        return EditRecipeViewController(recipeId: recipeId, creating: false, appData: appData)
     }
     
     
@@ -52,7 +60,7 @@ class RecipeListVCTests: XCTestCase {
         appData = BackAppData.shared(includeTestingRecipe: true)
         
 
-        sut = RecipeListViewController(appData: appData, delegate: MockDelegate())
+        sut = RecipeListViewController(appData: appData, delegate: MockDelegate(appData: appData))
         _ = UINavigationController(rootViewController: sut)
 
         fixWindow()

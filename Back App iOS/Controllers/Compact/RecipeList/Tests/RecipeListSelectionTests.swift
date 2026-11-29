@@ -37,7 +37,7 @@ struct RecipeListSelectionTests {
         var otherRecipe = Recipe(name: "Other", number: 1)
         appData.insert(&otherRecipe)
 
-        sut = RecipeListViewController(appData: appData, delegate: MockDelegate())
+        sut = RecipeListViewController(appData: appData, delegate: MockDelegate(appData: appData))
 
         // set up like BackAppCoordinator does
         splitViewController = BASplitViewController(style: .doubleColumn)
