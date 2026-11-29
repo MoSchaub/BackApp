@@ -5,7 +5,6 @@
 import Foundation
 import Testing
 import UIKit
-import GRDB
 @testable import Back_App
 @preconcurrency @testable import BackAppCore
 import BakingRecipeFoundation
@@ -21,75 +20,30 @@ extension HostSceneTests {
     @Suite(.serialized)
     struct RecipeStateRestorationTests {
 
-        /// provides the database like `BackAppCoordinator`
-        private final class AppDataProvider: RecipeListCoordinatorDelegate {
-            let appData: BackAppData
-            init(appData: BackAppData) { self.appData = appData }
-        }
-
-        let appData: BackAppData
+        let splitView: SplitView
         let recipe: Recipe
-        let navigationController: UINavigationController
-        let splitViewController: BASplitViewController
-        let coordinator: RecipeListCoordinator
-        let window: UIWindow
-        let windowScene: UIWindowScene
 
         init() throws {
-            appData = try BackAppData(DatabaseQueue())
-
+            splitView = try SplitView()
             var recipe = Recipe(name: "Restored", number: 0)
-            appData.insert(&recipe)
+            splitView.appData.insert(&recipe)
             self.recipe = recipe
-
-            // set up like BackAppCoordinator does
-            navigationController = UINavigationController()
-            splitViewController = BASplitViewController(style: .doubleColumn)
-            splitViewController.preferredDisplayMode = .oneBesideSecondary
-            splitViewController.setViewController(navigationController, for: .primary)
-            splitViewController.setViewController(UIViewController(), for: .secondary)
-
-            coordinator = RecipeListCoordinator(navigationController: navigationController,
-                                                splitViewController: splitViewController,
-                                                delegate: AppDataProvider(appData: appData))
-            coordinator.start()
-
-            // the recipe screen saves the activity in its window's scene
-            windowScene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
-            windowScene.userActivity = nil
-            window = UIWindow(windowScene: windowScene)
-            window.rootViewController = splitViewController
-        }
-
-        /// shows the split view with the given width, regular width shows the list beside the recipe
-        private func show(horizontalSizeClass: UIUserInterfaceSizeClass) async throws {
-            splitViewController.traitOverrides.horizontalSizeClass = horizontalSizeClass
-            window.makeKeyAndVisible()
-            window.layoutIfNeeded()
-            try await waitUntil { splitViewController.isCollapsed == (horizontalSizeClass == .compact) }
         }
 
         /// id of the recipe iOS would reopen after terminating the app in the background
         private var savedRecipeId: Int64? {
-            RecipeStateRestoration.recipeId(from: windowScene.userActivity)
-        }
-
-        private func waitUntil(timeout: TimeInterval = 3, _ condition: () -> Bool) async throws {
-            let deadline = Date().addingTimeInterval(timeout)
-            while condition() == false, Date() < deadline {
-                try await Task.sleep(nanoseconds: 50_000_000)
-            }
+            RecipeStateRestoration.recipeId(from: splitView.windowScene.userActivity)
         }
 
         /// shows the recipe like the app does after tapping its row or restoring it on launch
         private func showRecipe() async throws {
-            coordinator.showRecipeDetail(for: recipe, animated: false)
+            splitView.coordinator.showRecipeDetail(for: recipe, animated: false)
             try await waitUntil { savedRecipeId != nil }
         }
 
         @Test(arguments: [UIUserInterfaceSizeClass.regular, .compact])
         func shownRecipeIsSaved(horizontalSizeClass: UIUserInterfaceSizeClass) async throws {
-            try await show(horizontalSizeClass: horizontalSizeClass)
+            try await splitView.show(horizontalSizeClass: horizontalSizeClass)
 
             try await showRecipe()
 
@@ -97,13 +51,26 @@ extension HostSceneTests {
         }
 
         @Test func goingBackToTheListForgetsTheRecipe() async throws {
-            try await show(horizontalSizeClass: .compact)
+            try await splitView.show(horizontalSizeClass: .compact)
             try await showRecipe()
 
-            navigationController.popViewController(animated: true)
+            splitView.navigationController.popViewController(animated: true)
 
             try await waitUntil { savedRecipeId == nil }
             #expect(savedRecipeId == nil)
+        }
+
+        /// the new recipe's detail screen only appears after Back, so its first input saves it instead
+        @Test func newRecipeIsSavedAfterItsFirstInput() async throws {
+            try await splitView.show(horizontalSizeClass: .regular)
+            try splitView.coordinator.showNewRecipe(from: splitView.recipeList)
+            try await waitUntil { splitView.detailViewControllers.last is EditRecipeViewController }
+            let editor = try #require(splitView.detailViewControllers.last as? EditRecipeViewController)
+            let newRecipeId = try #require(try splitView.recipeList.shownRecipeId)
+
+            editor.registerUserInput()
+
+            #expect(savedRecipeId == newRecipeId)
         }
     }
 }

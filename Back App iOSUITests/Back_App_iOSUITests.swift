@@ -93,10 +93,10 @@ final class Back_App_iOSUITests: BackAppUITestCase {
             addStep(step)
         }
 
-        // going back shows the new recipe, then the list
+        // going back shows the new recipe, then the list (on iPad it is already shown next to the recipe)
         goBack()
         assertExists(editRecipeButton)
-        goBack()
+        backToRecipeList()
 
         assertExists(app.staticTexts[recipe.name])
 
@@ -261,7 +261,6 @@ final class Back_App_iOSUITests: BackAppUITestCase {
 
     // MARK: - Flows
 
-    /// Opens `Recipe.example` in the edit recipe screen and enters edit mode in the steps section.
     /// Leaves the editor of a new recipe without input: Back on iPhone; on iPad, where the list is shown
     /// next to it and there is no back button, by picking another recipe (HIG: the sidebar selection drives the detail).
     private func leaveBlankRecipe(file: StaticString = #filePath, line: UInt = #line) {
@@ -272,6 +271,7 @@ final class Back_App_iOSUITests: BackAppUITestCase {
         }
     }
 
+    /// Opens `Recipe.example` in the edit recipe screen and enters edit mode in the steps section.
     private func openExampleRecipeInEditMode() {
         app.launchArguments.append("-includeTestingRecipe")
         app.launch()

@@ -18,9 +18,9 @@ final class RecipeListCoordinator: Coordinator {
 
     let delegate: RecipeListCoordinatorDelegate
 
-    /// id of a recipe created with the add button that has no user input yet,
-    /// it is deleted once it is no longer shown
-    var blankNewRecipeId: Int64?
+    /// recipe created with the add button, it is deleted if it is still blank once it is no longer shown.
+    /// Its editor is kept until then, so the input it still has to save isn't lost.
+    var newRecipe: (id: Int64, editor: EditRecipeViewController)?
 
     init(navigationController: UINavigationController, splitViewController: BASplitViewController,
          delegate: RecipeListCoordinatorDelegate) {
@@ -60,11 +60,21 @@ extension RecipeListCoordinator: RecipeListViewDelegate {
     }
 
     func didStopShowingRecipe(id recipeId: Int64) {
-        // a new recipe without user input is removed again (it replaces cancelling)
-        guard recipeId == blankNewRecipeId else { return }
-        blankNewRecipeId = nil
-        if let recipe = delegate.appData.record(with: recipeId, of: Recipe.self) {
-            delegate.appData.delete(recipe)
+        guard let newRecipe, newRecipe.id == recipeId else { return }
+        self.newRecipe = nil
+
+        // a new recipe without user input is removed again (it replaces cancelling).
+        // Text fields save asynchronously after editing ended, so only check the recipe once that happened:
+        // the user may have left right after typing. Any editor of the recipe can have saved input.
+        newRecipe.editor.viewIfLoaded?.endEditing(true)
+        TextFieldCell.afterPendingUpdates { [self] in
+            withExtendedLifetime(newRecipe.editor) {
+                guard recipeListViewController?.shownRecipeId != recipeId,
+                      delegate.appData.isBlankRecipe(id: recipeId),
+                      let recipe = delegate.appData.record(with: recipeId, of: Recipe.self)
+                else { return }
+                delegate.appData.delete(recipe)
+            }
         }
     }
 

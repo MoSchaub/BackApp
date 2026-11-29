@@ -34,6 +34,8 @@ extension RecipeListViewController {
         let edit = UIAction(title: Strings.EditButton_Edit, image: UIImage(systemName: "pencil")) { action in
             let navigationController = UINavigationController(rootViewController: self.delegate.editRecipeViewController(for: recipe.id!))
             self.splitViewController?.showDetailViewController(navigationController, sender: self)
+            // the detail column shows this recipe now, e.g. a new blank recipe shown before is deleted
+            self.setShownRecipe(id: recipe.id)
         }
 
         // jump to scheduleForm
@@ -44,6 +46,7 @@ extension RecipeListViewController {
             let nv = UINavigationController(rootViewController: scheduleFormVC)
 
             self.splitViewController?.showDetailViewController(nv, sender: self)
+            self.setShownRecipe(id: recipe.id)
         }
 
         let dupeAction = UIAction(title: Strings.duplicate, image: UIImage(systemName: "square.on.square")) { action in

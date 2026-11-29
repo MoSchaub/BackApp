@@ -25,6 +25,7 @@
 		8E8B41F92F97760C00A10B5E /* Back App Debug.xctestplan in Resources */ = {isa = PBXBuildFile; fileRef = 8E8B41F62F97759A00A10B5E /* Back App Debug.xctestplan */; };
 		8EB1DE0E30BCA9D100062C39 /* RecipeCellTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EB1DE0D30BCA9D100062C39 /* RecipeCellTests.swift */; };
 		8EB1DE1030BCB62B00062C39 /* NewRecipeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EB1DE0F30BCB62B00062C39 /* NewRecipeTests.swift */; };
+		8EB1DE1430BCB62B00062C39 /* HostSceneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EB1DE1330BCB62B00062C39 /* HostSceneTests.swift */; };
 		8EDCC56A2E2314AC00478852 /* LICENSES in Resources */ = {isa = PBXBuildFile; fileRef = 8EDCC5692E2314A800478852 /* LICENSES */; };
 		CD20880C28F32D8600127961 /* Coordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD20880B28F32D8600127961 /* Coordinator.swift */; };
 		CD20880E28F32E6A00127961 /* RecipeListCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD20880D28F32E6A00127961 /* RecipeListCoordinator.swift */; };
@@ -155,6 +156,7 @@
 		8E8B41F62F97759A00A10B5E /* Back App Debug.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Back App Debug.xctestplan"; sourceTree = "<group>"; };
 		8EB1DE0D30BCA9D100062C39 /* RecipeCellTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeCellTests.swift; sourceTree = "<group>"; };
 		8EB1DE0F30BCB62B00062C39 /* NewRecipeTests.swift */ = {isa = PBXFileReference; path = NewRecipeTests.swift; sourceTree = "<group>"; };
+		8EB1DE1330BCB62B00062C39 /* HostSceneTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostSceneTests.swift; sourceTree = "<group>"; };
 		8EDCC5692E2314A800478852 /* LICENSES */ = {isa = PBXFileReference; lastKnownFileType = folder; path = LICENSES; sourceTree = SOURCE_ROOT; };
 		CD1B6A182483F7FF00597931 /* Default-568h@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Default-568h@2x.png"; sourceTree = "<group>"; };
 		CD20880B28F32D8600127961 /* Coordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Coordinator.swift; sourceTree = "<group>"; };
@@ -525,6 +527,7 @@
 				CDE7BF7C27065BD1006A9970 /* RecipeListVCTests.swift */,
 				8E755EEC30BC89F2008B7340 /* RecipeListSelectionTests.swift */,
 				8EB1DE0F30BCB62B00062C39 /* NewRecipeTests.swift */,
+				8EB1DE1330BCB62B00062C39 /* HostSceneTests.swift */,
 			);
 			path = Tests;
 			sourceTree = "<group>";
@@ -782,6 +785,7 @@
 				8E755EEB30B9DA45008B7340 /* EditRecipeDataSourceTests.swift in Sources */,
 				8E755EED30BC89F2008B7340 /* RecipeListSelectionTests.swift in Sources */,
 				8EB1DE1030BCB62B00062C39 /* NewRecipeTests.swift in Sources */,
+				8EB1DE1430BCB62B00062C39 /* HostSceneTests.swift in Sources */,
 				CD2BCE5624AE72CB00B868D7 /* Back_App_iOSTests.swift in Sources */,
 				CDE7BF7D27065BD1006A9970 /* RecipeListVCTests.swift in Sources */,
 				CDD4F15D271B1E9E004E6840 /* CellTests.swift in Sources */,

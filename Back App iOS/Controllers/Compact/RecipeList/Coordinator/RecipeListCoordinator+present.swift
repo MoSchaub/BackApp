@@ -20,11 +20,6 @@ extension RecipeListCoordinator {
                 // after the first input the recipe's detail screen is inserted below the editor (HIG: no modal)
                 editor.didReceiveFirstInput = { [weak self, weak editor] in
                     guard let self, let editor else { return }
-                    // the editor of a deleted blank recipe can still report input,
-                    // the coordinator may already track the next blank recipe then
-                    if self.blankNewRecipeId == recipeId {
-                        self.blankNewRecipeId = nil
-                    }
                     self.insertRecipeDetail(below: editor, for: recipeId)
                 }
 
@@ -33,7 +28,7 @@ extension RecipeListCoordinator {
                 // reports the previously shown recipe as no longer shown, which deletes an earlier blank recipe,
                 // so the new one is only remembered afterwards
                 self.recipeListViewController?.setShownRecipe(id: recipeId, scrollToVisible: true)
-                self.blankNewRecipeId = recipeId
+                self.newRecipe = (recipeId, editor)
             } catch {
                 print(error)
             }
@@ -50,6 +45,10 @@ extension RecipeListCoordinator {
         var viewControllers = navigationController.viewControllers
         viewControllers.insert(makeRecipeDetail(for: recipe, editor: editor), at: editorIndex)
         navigationController.setViewControllers(viewControllers, animated: false)
+
+        // the detail screen saves the shown recipe for state restoration once it appears, which only happens
+        // after Back, so save it now: iOS reopens the new recipe after terminating the app in the background
+        editor.view.window?.windowScene?.userActivity = RecipeStateRestoration.activity(for: recipeId)
     }
 
     func presentRoomTempSheet(from recipeListViewController: RecipeListViewController) {

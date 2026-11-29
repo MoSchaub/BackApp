@@ -144,7 +144,17 @@ class RecipeListViewController: UITableViewController {
         // and `clearsSelectionOnViewWillAppear` deselects its row
         let isCollapsed = splitViewController?.isCollapsed ?? true
         if isCollapsed {
-            shownRecipeId = nil
+            // the list also starts to appear when the user starts swiping back,
+            // the recipe is only no longer shown once that swipe wasn't cancelled
+            if let transitionCoordinator {
+                transitionCoordinator.animate(alongsideTransition: nil) { context in
+                    if !context.isCancelled {
+                        self.shownRecipeId = nil
+                    }
+                }
+            } else {
+                shownRecipeId = nil
+            }
         }
         // in an expanded split view the list also appears again after a full screen presentation,
         // e.g. the editor for a new recipe, the selected row still marks the shown recipe there
