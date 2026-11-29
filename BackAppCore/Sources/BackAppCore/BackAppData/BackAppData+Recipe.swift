@@ -173,7 +173,7 @@ public extension BackAppData {
     ///text for exporting
     func text(for recipeId: Int64, roomTemp: Double, scaleFactor: Double, kneadingHeating: Double) -> String {
         findRecipeAndReturnAttribute(for: recipeId, failValue: "") { recipe in
-            return recipe.text(roomTemp: roomTemp, scaleFactor: scaleFactor, kneadingHeating: kneadingHeating, reader: databaseReader)
+            return recipe.text(roomTemp: roomTemp, scaleFactor: scaleFactor, kneadingHeating: kneadingHeating, reader: databaseReader, schedule: schedule(for: recipeId))
         }
     }
 
@@ -190,9 +190,8 @@ public extension BackAppData {
         }
     }
 
+    /// the start date of a step in the schedule of its recipe, see `schedule(for:)`
     func formattedStartDate(for item: Step, with recipeId: Int64) -> String {
-        findRecipeAndReturnAttribute(for: recipeId, failValue: "") { recipe in
-            recipe.formattedStartDate(for: item, reader: databaseReader)
-        }
+        schedule(for: recipeId)?.formattedStartDate(of: item) ?? ""
     }
 }

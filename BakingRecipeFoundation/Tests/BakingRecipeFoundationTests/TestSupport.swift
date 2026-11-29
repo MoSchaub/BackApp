@@ -11,7 +11,7 @@ import GRDB
 let mainBundleLanguage = Bundle.main.preferredLocalizations.first
 
 /// An in-memory database with the same schema the app creates in `BackAppData`'s migrations
-/// (`migration`, `v2`, `v3`), so model queries can be tested without the app layer.
+/// (`migration`, `v2`, `v3`, `v4`), so model queries can be tested without the app layer.
 func makeDatabase() throws -> DatabaseQueue {
     let dbQueue = try DatabaseQueue()
     try dbQueue.write { db in
@@ -38,6 +38,8 @@ func makeDatabase() throws -> DatabaseQueue {
             t.column("number", .integer).notNull()
             t.column("isKneadingStep", .boolean).notNull().defaults(to: false)
             t.column("endTemp", .double)
+            t.column("minDuration", .double)
+            t.column("maxDuration", .double)
         }
         try db.create(table: "Ingredient") { t in
             t.autoIncrementedPrimaryKey("id")

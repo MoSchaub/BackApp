@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **Schedules avoid the times you don't want to bake.** In the settings, add times of day to avoid, for example the night from 22:00 to 07:00. Steps can have a flexible duration: turn on "flexible duration" in a step to set the shortest and longest time it can take, for example 2 to 4 hours for the bulk fermentation. When you create a schedule, flexible steps are made shorter or longer, as little as possible, so that no step starts and the bread isn't done during those times. Changed durations are marked as adjusted. If some times can't be avoided, those steps get a warning sign and the schedule says how many times are affected. You can turn this off for a schedule with "adjust flexible steps". The recipe shows the range of a flexible step, and it is kept when you export, import or duplicate a recipe. (#24)
+
+### Fixes
+
+- **The end temperature picker opens below its switch.** When a step with an end temperature was opened, its picker was shown below the kneading step switch instead. (#24)
+- **A schedule with an end date finishes exactly at that time.** For steps whose duration isn't a whole number of minutes, for example from an imported recipe, the start was rounded and the last step could end up to a minute per step after the chosen end date. (#24)
+
+### Under the hood
+
+- Moved schedule calculation into a separate `ScheduleCalculator` that works without the database, as groundwork for flexible step durations. A recipe's schedule is now loaded in a single database read, instead of several reads for every step whose start time is shown. (#24)
+
 ## 1.4
 
 ### New

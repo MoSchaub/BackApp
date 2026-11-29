@@ -65,6 +65,8 @@ struct RecordPersistenceTests {
             // the memberwise initializer hardcodes isKneadingStep to false, so set it afterwards
             step.isKneadingStep = true
             step.endTemp = 31.5
+            step.minDuration = 100
+            step.maxDuration = 200
             try step.insert(db)
             return step
         }

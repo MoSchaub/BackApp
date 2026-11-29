@@ -23,6 +23,29 @@
         }
       }
     },
+    "addAvoidedTime" : {
+      "comment" : "Button that adds a time of day to avoid",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeit hinzufügen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "add time to avoid"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ajouter une heure à éviter"
+          }
+        }
+      }
+    },
     "addFavorite" : {
       "localizations" : {
         "de" : {
@@ -107,6 +130,52 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Ajouter une étape"
+          }
+        }
+      }
+    },
+    "adjustedDuration" : {
+      "comment" : "A step duration that the schedule changed to avoid a time; the argument is the formatted duration",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (angepasst)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (adjusted)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@ (ajustée)"
+          }
+        }
+      }
+    },
+    "adjustFlexibleSteps" : {
+      "comment" : "Switch in the schedule form: change flexible durations so steps don't start in a time to avoid",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "flexible Schritte anpassen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "adjust flexible steps"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ajuster les étapes flexibles"
           }
         }
       }
@@ -331,6 +400,147 @@
         }
       }
     },
+    "avoidedTimeConflictsCount" : {
+      "comment" : "Below a schedule: how many step starts and the end are in a time to avoid",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@count@"
+          },
+          "substitutions" : {
+            "count" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%lld Start- oder Endzeit liegt in einer zu vermeidenden Zeit."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%lld Start- oder Endzeiten liegen in zu vermeidenden Zeiten."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%#@count@"
+          },
+          "substitutions" : {
+            "count" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%lld start or end time is in a time to avoid."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "translated",
+                      "value" : "%lld start or end times are in a time to avoid."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%#@count@"
+          },
+          "substitutions" : {
+            "count" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "many" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%lld heures de début ou de fin tombent pendant des heures à éviter."
+                    }
+                  },
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%lld heure de début ou de fin tombe pendant une heure à éviter."
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%lld heures de début ou de fin tombent pendant des heures à éviter."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "avoidedTimes" : {
+      "comment" : "Settings row and screen title for the times of day no step should start at",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeiten vermeiden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "times to avoid"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Heures à éviter"
+          }
+        }
+      }
+    },
+    "avoidedTimesExplanation" : {
+      "comment" : "Footer of the times to avoid screen, explaining what they are used for",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Erstellen eines Zeitplans werden Schritte mit flexibler Dauer so verkürzt oder verlängert, dass in diesen Zeiten kein Schritt beginnt und das Brot nicht fertig wird."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you create a schedule, steps with a flexible duration are made shorter or longer so that no step starts and the bread isn't done during these times."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Lors de la création d'un planning, les étapes à durée flexible sont raccourcies ou allongées pour qu'aucune étape ne commence et que le pain ne soit pas prêt pendant ces heures."
+          }
+        }
+      }
+    },
     "bulkLiquid" : {
       "localizations" : {
         "de" : {
@@ -459,6 +669,29 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Durée"
+          }
+        }
+      }
+    },
+    "durationRange" : {
+      "comment" : "The shortest to the longest duration of a step; both arguments are formatted durations",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ – %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ – %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ – %2$@"
           }
         }
       }
@@ -658,6 +891,29 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Favoris"
+          }
+        }
+      }
+    },
+    "flexibleDuration" : {
+      "comment" : "Switch in the step detail that lets a step take longer or shorter than its duration",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "flexible Dauer"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "flexible duration"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Durée flexible"
           }
         }
       }
@@ -1160,6 +1416,29 @@
         }
       }
     },
+    "longestDuration" : {
+      "comment" : "The longest a step with a flexible duration can take",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "längste Dauer"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "longest duration"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Durée maximale"
+          }
+        }
+      }
+    },
     "minutesCount" : {
       "comment" : "A duration in whole minutes",
       "localizations" : {
@@ -1295,6 +1574,29 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Nouvel ingrédient"
+          }
+        }
+      }
+    },
+    "noAvoidedTimes" : {
+      "comment" : "Settings detail when no times to avoid are set",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "keine"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "none"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aucune"
           }
         }
       }
@@ -1844,6 +2146,29 @@
         }
       }
     },
+    "shortestDuration" : {
+      "comment" : "The shortest a step with a flexible duration can take",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kürzeste Dauer"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "shortest duration"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Durée minimale"
+          }
+        }
+      }
+    },
     "start" : {
       "localizations" : {
         "de" : {
@@ -1929,6 +2254,29 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Démarrer"
+          }
+        }
+      }
+    },
+    "startsInAvoidedTime" : {
+      "comment" : "Accessibility label of a step start time that is in a time to avoid; the argument is the formatted date",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, in einer zu vermeidenden Zeit"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, in a time to avoid"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@, pendant une heure à éviter"
           }
         }
       }
@@ -2178,6 +2526,29 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Température"
+          }
+        }
+      }
+    },
+    "timeWindow" : {
+      "comment" : "A time of day to avoid; the arguments are the start and end time",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ – %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ – %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ – %2$@"
           }
         }
       }

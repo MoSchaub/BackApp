@@ -38,6 +38,12 @@ enum AccessibilityID {
 
     static let stepDurationCell = "stepDurationCell"
     static let stepDurationPicker = "stepDurationPicker"
+    /// The switch row that makes a step's duration flexible
+    static let flexibleDurationSwitch = "flexibleDurationSwitch"
+    static let shortestDurationCell = "shortestDurationCell"
+    static let shortestDurationPicker = "shortestDurationPicker"
+    static let longestDurationCell = "longestDurationCell"
+    static let longestDurationPicker = "longestDurationPicker"
     static let addIngredientCell = "addIngredientCell"
 
     // MARK: Ingredient detail
@@ -56,4 +62,9 @@ enum AccessibilityID {
     static let closeSettingsButton = "closeSettingsButton"
     static let roomTemperatureCell = "roomTemperatureCell"
     static let aboutCell = "aboutCell"
+    /// The settings row that opens the times to avoid
+    static let avoidedTimesCell = "avoidedTimesCell"
+    static let addAvoidedTimeButton = "addAvoidedTimeButton"
+    /// The switch in the schedule form that adjusts flexible steps to avoid the times to avoid
+    static let adjustFlexibleStepsSwitch = "adjustFlexibleStepsSwitch"
 }

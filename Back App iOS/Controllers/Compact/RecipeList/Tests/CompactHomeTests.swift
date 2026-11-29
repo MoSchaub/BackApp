@@ -35,6 +35,17 @@ final class CompactHomeTests: BackAppUITestCase {
         assertExists(app.navigationBars["about Baking App"])
     }
 
+    func testNavigatingToAvoidedTimesScreen() throws {
+        app.launch()
+        app.swipeDown()
+
+        settingsButton.tap()
+        cell(AccessibilityID.avoidedTimesCell).tap()
+
+        assertExists(app.navigationBars["times to avoid"])
+        assertExists(app.buttons[AccessibilityID.addAvoidedTimeButton])
+    }
+
     func testDeletingRecipe() throws {
         let recipeName = Recipe.example.name
         app.launchArguments.append("-includeTestingRecipe")

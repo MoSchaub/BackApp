@@ -31,20 +31,8 @@ class StepDetailViewController: BackAppVC {
     /// table view dataSource
     private lazy var dataSource = makeDiffableDataSource()
     
-    ///wether the datePickerCell is shown
-    private var datePickerShown: Bool {
-        !(self.dataSource.itemIdentifier(for: IndexPath(row: 1, section: StepDetailSection.durationTemp.rawValue)) is DetailItem)
-    }
-    
-    ///wether the tempPicker is shown
-    private var tempPickerShown: Bool {
-        !(self.dataSource.itemIdentifier(for: IndexPath(row: datePickerShown ? 3 : 2, section: StepDetailSection.durationTemp.rawValue)) is DetailItem)
-    }
-    
-    //wether the endTempPicker is shown
-    private var endTempPickerShown: Bool {
-        !(self.dataSource.itemIdentifier(for: IndexPath(row: dataSource.snapshot().numberOfItems(inSection: .durationTemp) - 2, section: StepDetailSection.durationTemp.rawValue)) is DetailItem)
-    }
+    /// the rows of the duration and temperature section whose picker is expanded below them
+    private var expandedPickers: Set<StepDetailRow> = []
     
     // MARK: - Initalizers
     
@@ -113,6 +101,9 @@ class StepDetailViewController: BackAppVC {
 extension StepDetailViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
+        if step.endTempEnabled {
+            expandedPickers.insert(.endTemp)
+        }
         applyInitialSnapshot()
     }
     
@@ -183,19 +174,15 @@ extension StepDetailViewController {
             
         } else if StepDetailSection.allCases[indexPath.section] == .durationTemp, let rowItem = item as? RoleDetailItem<StepDetailRow> {
             
-            if rowItem.role == .duration {
-                
-                //duration cell tapped now expand the datePickerCell
-                self.datePickerShown ? collapseDatePicker() : expandDatePicker()
-            } else if rowItem.role == .temperature {
-                
-                // temp cell tapped expand tempPicker Cell
-                self.tempPickerShown ? collapseTempPicker() : expandTempPicker()
-            } else if rowItem.role == .endTemp, self.step.endTempEnabled {
-                
-                // end temp cell tapped expand or collapse the endTempPicker
+            switch rowItem.role {
+            case .duration, .shortestDuration, .longestDuration, .temperature:
+                // expand or collapse the picker below the row
+                togglePicker(below: rowItem.role)
+            case .endTemp where self.step.endTempEnabled:
                 // nothing happens if endTemp is not enabled
-                self.endTempPickerShown ? collapseEndTempPicker() : expandEndTempPicker()
+                togglePicker(below: .endTemp)
+            default:
+                break
             }
         } else if item is SubstepItem {
             
@@ -277,78 +264,26 @@ private extension StepDetailViewController {
 // MARK: - Expanding Cells
 private extension StepDetailViewController {
     
-    // MARK: DatePicker
-    
-    private func collapseDatePicker() {
-        if datePickerShown {
-            
-            var snapshot = dataSource.snapshot()
-            snapshot.deleteItems([snapshot.itemIdentifiers(inSection: .durationTemp).first(where: { !($0 is DetailItem) })!])
-            self.dataSource.apply(snapshot, animatingDifferences: false)
-            
-            reloadDurationTempSection()
-            
-        }
+    /// whether the picker below `row` is expanded
+    private func isPickerShown(below row: StepDetailRow) -> Bool {
+        expandedPickers.contains(row)
     }
     
-    private func expandDatePicker() {
-        if !datePickerShown {
-            
-            dataSource.apply(createUpdatedSnapshot(shouldShowDatePicker: true), animatingDifferences: false)
-            
-            reloadDurationTempSection()
-        }
+    private func togglePicker(below row: StepDetailRow) {
+        setPicker(below: row, shown: !isPickerShown(below: row))
     }
-    
-    
-    // MARK: TempPicker
-    
-    private func collapseTempPicker() {
-        if tempPickerShown {
             
-            var snapshot = dataSource.snapshot()
-            
-            let indexOfItemToDelete = datePickerShown ? 3 : 2
-            snapshot.deleteItems([snapshot.itemIdentifiers(inSection: .durationTemp)[indexOfItemToDelete]])
-            self.dataSource.apply(snapshot, animatingDifferences: false)
+    private func setPicker(below row: StepDetailRow, shown: Bool) {
+        guard isPickerShown(below: row) != shown else { return }
+
+        if shown {
+            expandedPickers.insert(row)
+        } else {
+            expandedPickers.remove(row)
+        }
+        dataSource.apply(createUpdatedSnapshot(), animatingDifferences: false)
             
             reloadDurationTempSection()
-            
-        }
-    }
-    
-    private func expandTempPicker() {
-        if !tempPickerShown {
-            
-            dataSource.apply(createUpdatedSnapshot(shouldShowTempPicker: true), animatingDifferences: false)
-            
-            reloadDurationTempSection()
-        }
-    }
-    
-    
-    // MARK: EndTempPicker
-    
-    private func collapseEndTempPicker() {
-        if endTempPickerShown {
-            
-            var snapshot = dataSource.snapshot()
-            
-            let indexOfItemToDelete = snapshot.numberOfItems(inSection: .durationTemp) - 2
-            snapshot.deleteItems([snapshot.itemIdentifiers(inSection: .durationTemp)[indexOfItemToDelete]])
-            self.dataSource.apply(snapshot, animatingDifferences: false)
-            
-            reloadDurationTempSection()
-        }
-    }
-    
-    private func expandEndTempPicker() {
-        if !endTempPickerShown {
-            
-            dataSource.apply(createUpdatedSnapshot(shouldShowEndTempPicker: true), animatingDifferences: false)
-            
-            reloadDurationTempSection()
-        }
     }
     
     private func reloadDurationTempSection() {
@@ -408,25 +343,30 @@ private extension StepDetailViewController {
                 if indexPath.section == StepDetailSection.durationTemp.rawValue {
                     //duration or temp
                     let row = (detailItem as? RoleDetailItem<StepDetailRow>)?.role
-                    if row == .duration {
-                        //duration
+                    if let row, row.durationKind != nil {
+                        //duration, shortest or longest duration
                         let cell = dequeueAndSetupDetailCell(at: indexPath, withIdentifier: Strings.durationCell, with: detailItem)
-                        cell.accessibilityIdentifier = AccessibilityID.stepDurationCell
-                        cell.detailTextLabel?.textColor = self.datePickerShown ? .baTintBackgroundColor : .secondaryCellTextColor
+                        switch row {
+                        case .shortestDuration: cell.accessibilityIdentifier = AccessibilityID.shortestDurationCell
+                        case .longestDuration: cell.accessibilityIdentifier = AccessibilityID.longestDurationCell
+                        default: cell.accessibilityIdentifier = AccessibilityID.stepDurationCell
+                        }
+                        cell.detailTextLabel?.textColor = self.isPickerShown(below: row) ? .baTintBackgroundColor : .secondaryCellTextColor
                         return cell
                     } else if row == .temperature {
                         //temp
                         let cell = dequeueAndSetupDetailCell(at: indexPath, withIdentifier: Strings.tempCell, with: detailItem)
-                        cell.detailTextLabel?.textColor = self.tempPickerShown ? .baTintBackgroundColor : .secondaryCellTextColor
+                        cell.detailTextLabel?.textColor = self.isPickerShown(below: .temperature) ? .baTintBackgroundColor : .secondaryCellTextColor
                         return cell
                     } else {
-                        // isKneadingStep switch cell or endTemp switch cell
+                        // isKneadingStep, endTemp or flexible duration switch cell
                         if let cell = tableView.dequeueReusableCell(withIdentifier: Strings.kneadingStepCell, for: indexPath) as? SwitchCell {
                             cell.textLabel?.text = detailItem.text
                             cell.detailTextLabel?.text = detailItem.detailLabel
                             if row == .endTemp {
-                                cell.detailTextLabel?.textColor = self.endTempPickerShown ? .baTintBackgroundColor : .secondaryCellTextColor
+                                cell.detailTextLabel?.textColor = self.isPickerShown(below: .endTemp) ? .baTintBackgroundColor : .secondaryCellTextColor
                             }
+                            cell.accessibilityIdentifier = row == .flexibleDuration ? AccessibilityID.flexibleDurationSwitch : nil
                             // the delegate reads the row from the tag, so set it first
                             cell.tag = row?.rawValue ?? 0
                             cell.delegate = self
@@ -447,16 +387,18 @@ private extension StepDetailViewController {
                         return cell
                     }
                 }
-            } else if self.datePickerShown, indexPath.row == 1{
-                return TimePickerCell(stepId: self.stepId, appData: self.appData, reuseIdentifier: Strings.timePickerCell)
-            } else if self.tempPickerShown, indexPath.row == (self.datePickerShown ? 3 : 2), let cell = tableView.dequeueReusableCell(withIdentifier: Strings.tempPickerCell, for: indexPath) as? TempPickerCell {
+            } else if let picker = item as? PickerItem {
+                if let kind = picker.role.durationKind {
+                    return TimePickerCell(stepId: self.stepId, kind: kind, appData: self.appData, reuseIdentifier: Strings.timePickerCell)
+                } else if picker.role == .temperature, let cell = tableView.dequeueReusableCell(withIdentifier: Strings.tempPickerCell, for: indexPath) as? TempPickerCell {
                 cell.id = "rt"
                 cell.delegate = self
                 return cell
-            } else if indexPath.row >= 3, let cell = tableView.dequeueReusableCell(withIdentifier: Strings.endTempCell, for: indexPath) as? TempPickerCell {
+                } else if picker.role == .endTemp, let cell = tableView.dequeueReusableCell(withIdentifier: Strings.endTempCell, for: indexPath) as? TempPickerCell {
                 cell.id = "et"
                 cell.delegate = self
                 return cell
+                }
             }
             return CustomCell()
         })
@@ -465,27 +407,49 @@ private extension StepDetailViewController {
 
 /// rows of the duration and temperature section; raw values are stored in the cell's tag (0 means none)
 enum StepDetailRow: Int {
-    case duration = 1, temperature, kneadingStep, endTemp
+    case duration = 1, temperature, kneadingStep, endTemp, flexibleDuration, shortestDuration, longestDuration
+
+    /// the duration the row shows and its picker edits, or nil if it isn't a duration row
+    var durationKind: Step.DurationKind? {
+        switch self {
+        case .duration: return .preferred
+        case .shortestDuration: return .shortest
+        case .longestDuration: return .longest
+        default: return nil
 }
+    }
+}
+
+/// the expanded picker below a row of the duration and temperature section
+fileprivate typealias PickerItem = RolePickerItem<StepDetailRow>
 
 extension StepDetailViewController: SwitchCellDelegate {
     func switchCell(_ cell: SwitchCell, didToggleSwitch isOn: Bool) {
-        if StepDetailRow(rawValue: cell.tag) == .endTemp {
+        switch StepDetailRow(rawValue: cell.tag) {
+        case .endTemp:
             self.step.endTempEnabled = isOn
+            // show the picker right away when it is turned on
             if isOn {
-                expandEndTempPicker()
+                expandedPickers.insert(.endTemp)
+            } else {
+                expandedPickers.remove(.endTemp)
             }
-        } else {
+        case .flexibleDuration:
+            self.step.isDurationFlexible = isOn
+            if !isOn {
+                expandedPickers.subtract([.shortestDuration, .longestDuration])
+            }
+        default:
             self.step.isKneadingStep = isOn
         }
         self.updateDataSource(animated: false)
     }
     
     func switchValue(in cell: SwitchCell) -> Bool {
-        if StepDetailRow(rawValue: cell.tag) == .endTemp {
-            return self.step.endTempEnabled
-        } else {
-            return self.step.isKneadingStep
+        switch StepDetailRow(rawValue: cell.tag) {
+        case .endTemp: return self.step.endTempEnabled
+        case .flexibleDuration: return self.step.isDurationFlexible
+        default: return self.step.isKneadingStep
         }
     }
     
@@ -527,7 +491,7 @@ private extension StepDetailViewController {
     
     /// creates the initial list
     private func applyInitialSnapshot(animated: Bool = true) {
-        self.dataSource.apply(createInitialSnapshot(), animatingDifferences: animated)
+        self.dataSource.apply(createUpdatedSnapshot(), animatingDifferences: animated)
     }
     
     private func snapshotBase() -> NSDiffableDataSourceSnapshot<StepDetailSection, Item> {
@@ -560,61 +524,60 @@ private extension StepDetailViewController {
         return snapshot
     }
     
-    private func createUpdatedSnapshot(shouldShowDatePicker: Bool = false, shouldShowTempPicker: Bool = false, shouldShowEndTempPicker: Bool = false) -> NSDiffableDataSourceSnapshot<StepDetailSection, Item> {
+    private func createUpdatedSnapshot() -> NSDiffableDataSourceSnapshot<StepDetailSection, Item> {
         var snapshot = snapshotBase()
         
-        // durationTemp
-        var items: [Item] = [durationItem]
-        if datePickerShown || shouldShowDatePicker {
-            items.append(Item())
+        // durationTemp: each row, followed by its picker if that is expanded
+        var items: [Item] = []
+        func append(_ item: RoleDetailItem<StepDetailRow>) {
+            items.append(item)
+            // the end temperature picker is only shown while the end temperature is enabled
+            if isPickerShown(below: item.role), item.role != .endTemp || step.endTempEnabled {
+                items.append(PickerItem(role: item.role))
+            }
         }
         
-        items.append(tempItem)
-        if tempPickerShown || shouldShowTempPicker {
-            items.append(Item())
+        append(durationItem(for: .duration))
+        append(flexibleDurationSwitchItem)
+        if step.isDurationFlexible {
+            append(durationItem(for: .shortestDuration))
+            append(durationItem(for: .longestDuration))
         }
-        
-        items.append(endTempSwitchItem)
-        if step.endTempEnabled && endTempPickerShown || shouldShowEndTempPicker {
-            items.append(Item())
-        }
-        
-        items.append(kneadingStepSwitchItem)
+        append(tempItem)
+        append(endTempSwitchItem)
+        append(kneadingStepSwitchItem)
         
         snapshot.appendItems(items, toSection: .durationTemp)
         return snapshot
     }
     
-    /// detailItem for duration
-    private var durationItem: DetailItem {
-        RoleDetailItem(role: StepDetailRow.duration, name: Strings.duration, detailLabel: step.formattedDuration)
+    /// detailItem for the duration, shortest or longest duration
+    private func durationItem(for row: StepDetailRow) -> RoleDetailItem<StepDetailRow> {
+        let name: String
+        switch row {
+        case .shortestDuration: name = Strings.shortestDuration
+        case .longestDuration: name = Strings.longestDuration
+        default: name = Strings.duration
+        }
+        return RoleDetailItem(role: row, name: name, detailLabel: step.formattedDuration(row.durationKind ?? .preferred))
+    }
+
+    /// switch item that makes the duration flexible
+    private var flexibleDurationSwitchItem: RoleDetailItem<StepDetailRow> {
+        RoleDetailItem(role: StepDetailRow.flexibleDuration, name: Strings.flexibleDuration)
     }
     
     /// detailItem for temp
-    private var tempItem: DetailItem {
+    private var tempItem: RoleDetailItem<StepDetailRow> {
         RoleDetailItem(role: StepDetailRow.temperature, name: Strings.temperature, detailLabel: step.formattedTemp(roomTemp: Standarts.roomTemp))
     }
     
-    private var kneadingStepSwitchItem: DetailItem {
+    private var kneadingStepSwitchItem: RoleDetailItem<StepDetailRow> {
         RoleDetailItem(role: StepDetailRow.kneadingStep, name: Strings.isKneadingStep)
     }
     
-    private var endTempSwitchItem: DetailItem {
+    private var endTempSwitchItem: RoleDetailItem<StepDetailRow> {
         RoleDetailItem(role: StepDetailRow.endTemp, name: Strings.endTemp, detailLabel: step.formattedEndTemp)
-    }
-    
-    private func createInitialSnapshot() -> NSDiffableDataSourceSnapshot<StepDetailSection, Item> {
-        
-        var snapshot = snapshotBase()
-        
-        // durationTemp
-        snapshot.appendItems([durationItem, tempItem, endTempSwitchItem, kneadingStepSwitchItem], toSection: .durationTemp)
-        
-        if step.endTempEnabled {
-            snapshot.appendItems([Item()], toSection: .durationTemp)
-        }
-        
-        return snapshot
     }
     
 }

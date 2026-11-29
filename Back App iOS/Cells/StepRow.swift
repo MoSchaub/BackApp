@@ -4,6 +4,7 @@
 
 import SwiftUI
 import BakingRecipeFoundation
+import BakingRecipeStrings
 import BackAppCore
 
 extension Step {
@@ -18,9 +19,12 @@ extension Step {
         // secondary Label
         let secondaryLabel = UILabel(frame: .zero)
 
+        // in the schedule: when and how long the step takes there, which can differ from its normal duration
+        let scheduleEntry = showDate ? id.flatMap { BackAppData.shared.schedule(for: recipeId)?.entries[$0] } : nil
+
         let tempText = self.endTempEnabled ? formattedEndTemp(roomTemp: Standarts.roomTemp) : formattedTemp(roomTemp: Standarts.roomTemp)
         //duration and temp if showing date else only temp
-        let secondaryText = (showDate ? formattedDuration + ", " : "") + tempText
+        let secondaryText = (showDate ? scheduledDurationText(scheduleEntry) + ", " : "") + tempText
         secondaryLabel.attributedText = NSAttributedString(string: secondaryText, attributes: [.font: UIFont.preferredFont(forTextStyle: .subheadline)])
         secondaryLabel.textColor = .secondaryCellTextColor //"gray" color
 
@@ -32,10 +36,22 @@ extension Step {
         // label in the corner with either date or duration
         let cornerLabel = UILabel(frame: .zero)
         if showDate {
-            cornerLabel.attributedText = NSAttributedString(string: BackAppData.shared.formattedStartDate(for: self, with: recipeId), attributes: [.font: UIFont.preferredFont(forTextStyle: .body)])
+            let startText = BackAppData.shared.formattedStartDate(for: self, with: recipeId)
+            let cornerText = NSMutableAttributedString()
+            if scheduleEntry?.isInAvoidedTime == true {
+                // the step starts in a time to avoid that couldn't be avoided
+                if let warning = UIImage(systemName: "exclamationmark.triangle.fill")?.withTintColor(.systemOrange, renderingMode: .alwaysOriginal) {
+                    cornerText.append(NSAttributedString(attachment: NSTextAttachment(image: warning)))
+                    cornerText.append(NSAttributedString(string: " "))
+                }
+                cornerLabel.accessibilityLabel = Strings.startsInAvoidedTime(startText)
+            }
+            cornerText.append(NSAttributedString(string: startText, attributes: [.font: UIFont.preferredFont(forTextStyle: .body)]))
+            cornerLabel.attributedText = cornerText
             cornerLabel.textColor = .primaryCellTextColor
         } else {
-            cornerLabel.attributedText = NSAttributedString(string: formattedDuration, attributes: [.font:UIFont.preferredFont(forTextStyle: .subheadline)])
+            // the range for a flexible duration, e.g. "2 h – 3 h"
+            cornerLabel.attributedText = NSAttributedString(string: formattedDurationRange, attributes: [.font:UIFont.preferredFont(forTextStyle: .subheadline)])
             cornerLabel.textColor = .secondaryCellTextColor
         }
 
@@ -44,6 +60,12 @@ extension Step {
         hstack.alignment = .center
 
         return hstack
+    }
+
+    /// the duration the step takes in the schedule, marked if it differs from its normal duration
+    private func scheduledDurationText(_ entry: Schedule.Entry?) -> String {
+        guard let entry, entry.isAdjusted else { return formattedDuration }
+        return Strings.adjustedDuration(Int(entry.duration / 60).formattedDuration)
     }
 
     /// vertical stack view for the step in recipe detail

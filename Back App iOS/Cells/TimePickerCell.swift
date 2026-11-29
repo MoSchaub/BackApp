@@ -19,11 +19,12 @@ public class TimePickerCell: CustomCell {
     ///currently selected duration
     private var time: TimeInterval {
         get {
-            return appData.record(with: stepId, of: Step.self)!.duration
+            return appData.record(with: stepId, of: Step.self)!.duration(kind)
         }
         set {
             var newStep = appData.record(with: stepId, of: Step.self)!
-            newStep.duration = newValue
+            // also moves the other durations of a flexible step, so shortest ≤ preferred ≤ longest
+            newStep.setDuration(newValue, kind)
             self.appData.update(newStep) { _ in
                 NotificationCenter.default.post(Notification(name: .stepChanged))
             }
@@ -55,14 +56,18 @@ public class TimePickerCell: CustomCell {
     
     ///the id of the step whose duration is modified
     private var stepId: Int64
+
+    /// which of the step's durations the picker edits
+    private var kind: Step.DurationKind
     
     private var appData: BackAppData
     
     /// the datePicker displayed in the cell
     internal lazy var datePicker = UIPickerView(backgroundColor: UIColor.cellBackgroundColor!)
     
-    public init(stepId: Int64, appData: BackAppData, reuseIdentifier: String?) {
+    public init(stepId: Int64, kind: Step.DurationKind = .preferred, appData: BackAppData, reuseIdentifier: String?) {
         self.stepId = stepId
+        self.kind = kind
         self.appData = appData
         super.init(style: .default, reuseIdentifier: reuseIdentifier)
         setup()
@@ -76,7 +81,11 @@ public class TimePickerCell: CustomCell {
         super.setup()
         
         addSubview(datePicker)
-        datePicker.accessibilityIdentifier = AccessibilityID.stepDurationPicker
+        switch kind {
+        case .preferred: datePicker.accessibilityIdentifier = AccessibilityID.stepDurationPicker
+        case .shortest: datePicker.accessibilityIdentifier = AccessibilityID.shortestDurationPicker
+        case .longest: datePicker.accessibilityIdentifier = AccessibilityID.longestDurationPicker
+        }
         self.configureDatePicker()
     }
     
