@@ -24,6 +24,10 @@ class RecipeListDataSource: UITableViewDiffableDataSource<HomeSection, BackAppDa
 
     private var recipesListPublisher: AnyCancellable!
 
+    /// called on the main thread after every update of the table view,
+    /// e.g. to select the recipe shown in the split view's secondary column again
+    var didApplySnapshot: (() -> Void)?
+
     init(tableView: UITableView) {
 
         super.init(tableView: tableView) { (_, _, recipeListItem) -> UITableViewCell? in
@@ -77,8 +81,19 @@ class RecipeListDataSource: UITableViewDiffableDataSource<HomeSection, BackAppDa
 
         //update
         DispatchQueue.main.async { //force the main thread since UITableView should be updated from the main thread
-            self.apply(snapshot, animatingDifferences: false)
+            self.apply(snapshot, animatingDifferences: false) {
+                self.didApplySnapshot?()
+            }
         }
+    }
+
+    /// index path of the row showing the recipe with `recipeId`, or nil if it is not listed
+    /// (e.g. not loaded yet, filtered out by the search or deleted)
+    func indexPath(forRecipeId recipeId: Int64) -> IndexPath? {
+        guard let item = snapshot().itemIdentifiers.first(where: { $0.recipe.id == recipeId }) else {
+            return nil
+        }
+        return indexPath(for: item)
     }
 
     /// enable deleting recipes

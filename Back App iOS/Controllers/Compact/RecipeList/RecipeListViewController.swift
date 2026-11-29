@@ -40,6 +40,16 @@ class RecipeListViewController: UITableViewController {
     /// set for storing publishers
     private var tokens = Set<AnyCancellable>()
 
+    /// id of the recipe shown in the split view's secondary column
+    ///
+    /// While the split view is expanded, the list keeps this recipe's row selected,
+    /// so the sidebar always shows which recipe the detail column belongs to
+    /// (also after state restoration and after the list reloaded).
+    private(set) var shownRecipeId: Int64?
+
+    /// whether the next selection of the shown recipe should scroll its row into view
+    private var shouldScrollToShownRecipe = false
+
     // MARK: - Initializers
 
     init(appData: BackAppData, delegate: RecipeListViewDelegate) {
@@ -81,6 +91,19 @@ class RecipeListViewController: UITableViewController {
                 if self.splitViewController?.viewControllers.count ?? 2 > 1 {
                     _ = self.splitViewController?.viewControllers.popLast()
                 }
+                self.setShownRecipe(id: nil)
+            }
+        }.store(in: &tokens)
+
+        // the list reloaded, e.g. after editing a recipe or on launch
+        dataSource.didApplySnapshot = { [weak self] in
+            self?.updateShownRecipeSelection()
+        }
+
+        // the split view collapsed or expanded
+        NotificationCenter.default.publisher(for: .horizontalSizeClassDidChange).sink { [weak self] _ in
+            DispatchQueue.main.async {
+                self?.updateShownRecipeSelection()
             }
         }.store(in: &tokens)
 
@@ -102,6 +125,15 @@ class RecipeListViewController: UITableViewController {
     override func loadView() {
         super.loadView()
         _ = dataSource
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        // navigating back to the list in a collapsed split view: no recipe is shown anymore,
+        // and `clearsSelectionOnViewWillAppear` deselects its row
+        if splitViewController?.isCollapsed ?? true {
+            shownRecipeId = nil
+        }
+        super.viewWillAppear(animated)
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -139,6 +171,44 @@ public extension NSNotification.Name {
     static var recipeListNavbarDidLoad = NSNotification.Name.init(rawValue: "recipeListNavbarDidLoad")
 }
 #endif
+
+// MARK: - Selection of the shown recipe
+
+extension RecipeListViewController {
+
+    /// remembers the recipe shown in the secondary column and selects its row
+    /// - Parameters:
+    ///   - recipeId: id of the shown recipe, nil if none is shown
+    ///   - scrollToVisible: whether to scroll the row into view, e.g. after state restoration
+    func setShownRecipe(id recipeId: Int64?, scrollToVisible: Bool = false) {
+        shownRecipeId = recipeId
+        shouldScrollToShownRecipe = scrollToVisible
+        updateShownRecipeSelection()
+    }
+
+    /// selects the row of `shownRecipeId` while the split view shows the list beside the detail
+    private func updateShownRecipeSelection() {
+        guard isViewLoaded else { return }
+
+        // in a collapsed split view the list is only visible when no recipe is pushed,
+        // a selected row there would be stale (HIG: only show selection persistently in a sidebar)
+        guard let splitViewController, !splitViewController.isCollapsed,
+              let shownRecipeId
+        else {
+            if shownRecipeId == nil { deselectRow() }
+            return
+        }
+
+        // the row may not exist yet (the list loads asynchronously) or is filtered out by
+        // the search; it is selected after the next snapshot was applied
+        guard let indexPath = dataSource.indexPath(forRecipeId: shownRecipeId) else { return }
+
+        guard tableView.indexPathForSelectedRow != indexPath || shouldScrollToShownRecipe else { return }
+        tableView.selectRow(at: indexPath, animated: false,
+                            scrollPosition: shouldScrollToShownRecipe ? .middle : .none)
+        shouldScrollToShownRecipe = false
+    }
+}
 
 extension RecipeListViewController {
 

@@ -9,6 +9,7 @@
 ### Fixes
 
 - **Importing recipes on iPad works again.** Opening a recipe file from the Files app could open the app in a new window without importing anything. The same happened when a file launched the app. If a file can't be read, you now get an error message instead of nothing. (#35, #44)
+- **The sidebar marks the open recipe on iPad.** When the app reopened your last recipe, or the recipe list reloaded, no recipe in the sidebar was selected. The open recipe's row now stays selected, and is scrolled into view when the app reopens it. Opening the import dialog no longer clears the selection.
 - **Reordering steps next to substeps works.** Dragging a step next to a substep could move the wrong step, or nothing at all. (#37, #43)
 - **The step list updates after reordering.** After dragging a step, its substeps stayed behind, and the list could show the old order again. The list now stays in edit mode after each move, doesn't jump, and steps can't be dropped on the add step row. Edit mode ends when you leave the screen. (#55)
 - **Durations and start times account for nested substeps.** A step's total duration followed the substep with the longest duration of its own, not the longest chain of substeps. So a short substep with long substeps of its own was left out, and some substeps were scheduled after their parent step. (#48)

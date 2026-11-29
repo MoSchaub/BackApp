@@ -59,7 +59,8 @@ extension RecipeListViewController {
         self.documentPicker.delegate = self
 
         // Present the document picker.
-        self.present(documentPicker, animated: true, completion: deselectRow)
+        // no deselecting here: in an expanded split view the selected row marks the shown recipe
+        self.present(documentPicker, animated: true)
     }
 
     ///present popover for creating new recipe
