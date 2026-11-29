@@ -79,6 +79,37 @@ class EditRecipeViewController: BackAppVC {
         dataSource.apply(snapshot, animatingDifferences: animated)
     }
 
+    /// replaces the step rows with the stored order, without animation
+    ///
+    /// The other rows get new random ids on every `updateDataSource(animated:)`, so rebuilding the whole
+    /// snapshot would delete and insert them and make the table jump while the user reorders steps.
+    ///
+    /// After a drag the table already shows the new order, but the data source's snapshot still has the old one.
+    /// Applying a diff would move the rows a second time and show the old order again, so this reloads
+    /// the table from the snapshot instead.
+    func updateStepSection() {
+        var snapshot = dataSource.snapshot()
+        let rows = snapshot.itemIdentifiers(inSection: .steps)
+        snapshot.deleteItems(rows.filter { $0 is StepItem })
+
+        let stepItems = recipe.stepItems(appData: appData)
+        if let addStepItem = rows.first(where: { !($0 is StepItem) }) {
+            snapshot.insertItems(stepItems, beforeItem: addStepItem)
+        } else {
+            snapshot.appendItems(stepItems, toSection: .steps)
+        }
+        // reloading re-estimates the self-sizing rows, keep the scroll position so the table doesn't jump
+        let contentOffset = tableView.contentOffset
+        dataSource.applySnapshotUsingReloadData(snapshot)
+        tableView.layoutIfNeeded()
+        tableView.setContentOffset(contentOffset, animated: false)
+
+        // stay in edit mode after the update
+        if isEditing, !tableView.isEditing {
+            tableView.setEditing(true, animated: false)
+        }
+    }
+
     // MARK: - NavigationBar
 
     /// share item to share the recipe as a file
@@ -155,7 +186,7 @@ class EditRecipeViewController: BackAppVC {
         // only react to this table's data source, other edit screens may show different recipes
         NotificationCenter.default.publisher(for: .editRecipeShouldUpdate, object: dataSource)
             .sink { _ in
-                self.updateDataSource(animated: false)
+                self.updateStepSection()
             }
             .store(in: &tokens)
         NotificationCenter.default.publisher(for: .horizontalSizeClassDidChange)
@@ -213,13 +244,18 @@ private extension EditRecipeViewController {
                 // add step cell
                 cell.textLabel?.text = detailItem.text
                 cell.accessibilityIdentifier = (detailItem as? RoleDetailItem<EditRecipeRow>)?.role == .addStep ? AccessibilityID.addStepCell : nil
-                cell.accessoryType = .disclosureIndicator
+                // rows can't be selected in edit mode, so don't show the chevron there.
+                // `editingAccessoryType` doesn't apply, the row itself isn't editable (`canEditRowAt`),
+                // so the section is reloaded in `setEditing` and the accessory set here.
+                cell.accessoryType = self.isEditing ? .none : .disclosureIndicator
 
                 // gray out the text if editMode enabled
                 if self.isEditing {
                     cell.textLabel?.textColor = UIColor.secondaryCellTextColor
+                    cell.accessibilityTraits.insert(.notEnabled)
                 } else {
                     cell.textLabel?.textColor = UIColor.primaryCellTextColor
+                    cell.accessibilityTraits.remove(.notEnabled)
                 }
                 return cell
             }
@@ -258,10 +294,33 @@ extension EditRecipeViewController {
         self.singleRowDeleteMode = false;
     }
 
+    /// reloads the step rows and the header with its Edit/Done button
     private func reloadStepSection() {
         var snapshot = dataSource.snapshot()
         snapshot.reloadSections([.steps])
-        dataSource.apply(snapshot, animatingDifferences: true)
+        dataSource.apply(snapshot, animatingDifferences: false)
+    }
+
+    /// edit mode only lasts while the screen is shown
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        if isEditing {
+            setEditing(false, animated: false)
+        }
+    }
+
+    /// only offers step rows as drop targets, never the add step row or other sections
+    override func tableView(_ tableView: UITableView, targetIndexPathForMoveFromRowAt sourceIndexPath: IndexPath, toProposedIndexPath proposedDestinationIndexPath: IndexPath) -> IndexPath {
+        guard let stepsSection = RecipeDetailSection.allCases.firstIndex(of: .steps) else { return sourceIndexPath }
+        let lastStepRow = dataSource.snapshot().itemIdentifiers(inSection: .steps).filter { $0 is StepItem }.count - 1
+        guard lastStepRow >= 0 else { return sourceIndexPath }
+
+        if proposedDestinationIndexPath.section < stepsSection {
+            return IndexPath(row: 0, section: stepsSection)
+        } else if proposedDestinationIndexPath.section > stepsSection {
+            return IndexPath(row: lastStepRow, section: stepsSection)
+        }
+        return IndexPath(row: min(proposedDestinationIndexPath.row, lastStepRow), section: stepsSection)
     }
 }
 
@@ -361,7 +420,7 @@ extension EditRecipeViewController {
     override func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
         guard RecipeDetailSection.allCases[section] == .steps else { return nil }
         let steps = appData.steps(with: recipe.id!)
-        return customHeader(enabled: !steps.isEmpty, title: Strings.steps, frame: tableView.frame)
+        return customHeader(enabled: !steps.isEmpty, title: Strings.steps, frame: tableView.frame, editButtonIdentifier: AccessibilityID.editStepsButton)
     }
 
 }

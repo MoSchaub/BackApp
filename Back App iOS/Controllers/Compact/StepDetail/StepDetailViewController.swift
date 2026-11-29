@@ -14,7 +14,7 @@ class StepDetailViewController: BackAppVC {
     // MARK: - Properties
     
     private let stepId: Int64
-
+    
     /// the step whose details are shown
     private var step: Step {
         get {
@@ -27,7 +27,7 @@ class StepDetailViewController: BackAppVC {
             }
         }
     }
-
+    
     /// table view dataSource
     private lazy var dataSource = makeDiffableDataSource()
     
@@ -44,7 +44,7 @@ class StepDetailViewController: BackAppVC {
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
-
+    
     override func attachPublishers() {
         super.attachPublishers()
         NotificationCenter.default.publisher(for: .listShouldUpdate)
@@ -58,7 +58,7 @@ class StepDetailViewController: BackAppVC {
             }
             .store(in: &tokens)
     }
-
+    
     // MARK: - NavigationBar
     override func updateNavBarTitle() {
         DispatchQueue.main.async {
@@ -67,29 +67,29 @@ class StepDetailViewController: BackAppVC {
             self.navigationController?.navigationBar.prefersLargeTitles = true
         }
     }
-
+    
     override func setupToolbar() {
         self.navigationController?.setToolbarHidden(true, animated: true)
     }
-
+    
     // MARK: - Cell Registraiton
     override func registerCells() {
         super.registerCells()
-
+        
         tableView.register(TextViewCell.self, forCellReuseIdentifier: Strings.notesCell) // notes
-
+        
         tableView.register(DetailCell.self, forCellReuseIdentifier: Strings.durationCell) //durationCell
         tableView.register(TimePickerCell.self, forCellReuseIdentifier: Strings.timePickerCell) //expanded duration
         tableView.register(DetailCell.self, forCellReuseIdentifier: Strings.tempCell) //tempCell
         tableView.register(TempPickerCell.self, forCellReuseIdentifier: Strings.tempPickerCell) //tempPicker
-
+        
         tableView.register(DetailCell.self, forCellReuseIdentifier: Strings.addIngredientCell) // add ingredient
         tableView.register(SubtitleCell.self, forCellReuseIdentifier: Strings.substepCell) // substep
         tableView.register(SubtitleCell.self, forCellReuseIdentifier: Strings.ingredientCell) // ingredients
         tableView.register(SwitchCell.self, forCellReuseIdentifier: Strings.kneadingStepCell) // isKneadingStep
         tableView.register(TempPickerCell.self, forCellReuseIdentifier: Strings.endTempCell) //endTemp
     }
-
+    
     // MARK: - Apply updated Data source
     override func updateDataSource(animated: Bool = true) {
         self.dataSource.apply(createUpdatedSnapshot(), animatingDifferences: animated, completion: self.setupToolbar)
@@ -120,7 +120,7 @@ extension StepDetailViewController {
     private func editButtonEnabled() -> Bool {
         !appData.ingredients(with: step.id!).isEmpty || !appData.sortedSubsteps(for: step.id!).isEmpty
     }
-
+    
 }
 
 private extension StepDetailViewController {
@@ -153,27 +153,27 @@ enum StepDetailSection: Int, CaseIterable{
 extension StepDetailViewController {
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         guard let item = dataSource.itemIdentifier(for: indexPath) as? DetailItem else { return }
-
+        
         if item is IngredientItem {
-
+            
             // navigate to existing ingredient
             navigateToIngredientDetail(id: Int64(item.id))
         } else if StepDetailSection.allCases[indexPath.section] == .ingredients, !(item is SubstepItem) { //add ingredient pressed
-
+            
             //add ingredient or substep
             if appData.stepsWithIngredientsOrSupersteps(in: self.step.recipeId, without: self.stepId).count > 0{
-
+                
                 //action sheet let the user pick
                 presentSubstepIngredientDecisionSheet(possibleSubsteps: appData.stepsWithIngredientsOrSupersteps(in: self.step.recipeId, without: self.stepId))
-
+                
             } else {
-
+                
                 //no possible substeps so create new ingredient
                 navigateToIngredientDetail(id: nil)
             }
-
+            
         } else if StepDetailSection.allCases[indexPath.section] == .durationTemp, let rowItem = item as? RoleDetailItem<StepDetailRow> {
-
+            
             switch rowItem.role {
             case .duration, .shortestDuration, .longestDuration, .temperature:
                 // expand or collapse the picker below the row
@@ -209,7 +209,7 @@ extension StepDetailViewController {
         
         //cancel
         alert.addAction(UIAlertAction(title: Strings.Alert_ActionCancel, style: .cancel, handler: nil))
-
+        
         alert.popoverPresentationController?.sourceView = self.tableView.cellForRow(at: IndexPath(row: self.dataSource.snapshot().numberOfItems(inSection: .ingredients) - 1, section: StepDetailSection.ingredients.rawValue))
         present(alert, animated: true)
     }
@@ -230,7 +230,7 @@ extension StepDetailViewController {
         }
         
         actionSheet.addAction(UIAlertAction(title: Strings.Alert_ActionCancel, style: .cancel, handler: nil))
-
+        
         actionSheet.popoverPresentationController?.sourceView = self.tableView.cellForRow(at: IndexPath(row: self.dataSource.snapshot().numberOfItems(inSection: .ingredients) - 1, section: StepDetailSection.ingredients.rawValue))
         
         present(actionSheet, animated: true)
@@ -246,7 +246,7 @@ private extension StepDetailViewController {
         let newNumber = (appData.ingredients(with: self.stepId).last?.number ?? -1) + 1
         
         var ingredient = id == nil ? Ingredient(stepId: self.stepId, name: "", amount: 0, type: .other, number: newNumber) : appData.record(with: id!, of: Ingredient.self)!
-
+        
         if id == nil {
             appData.insert(&ingredient)
         }
@@ -263,16 +263,16 @@ private extension StepDetailViewController {
 
 // MARK: - Expanding Cells
 private extension StepDetailViewController {
-
+    
     /// whether the picker below `row` is expanded
     private func isPickerShown(below row: StepDetailRow) -> Bool {
         expandedPickers.contains(row)
     }
-
+    
     private func togglePicker(below row: StepDetailRow) {
         setPicker(below: row, shown: !isPickerShown(below: row))
     }
-
+            
     private func setPicker(below row: StepDetailRow, shown: Bool) {
         guard isPickerShown(below: row) != shown else { return }
 
@@ -282,8 +282,8 @@ private extension StepDetailViewController {
             expandedPickers.remove(row)
         }
         dataSource.apply(createUpdatedSnapshot(), animatingDifferences: false)
-
-        reloadDurationTempSection()
+            
+            reloadDurationTempSection()
     }
     
     private func reloadDurationTempSection() {
@@ -314,94 +314,94 @@ private extension StepDetailViewController {
         
         return StepDetailDataSource(tableView: tableView, appData: appData,
                                     step: Binding(get: {
-                                        self.step
-                                    }, set: { newStep in
-                                        self.step = newStep
-                                    }),
+            self.step
+        }, set: { newStep in
+            self.step = newStep
+        }),
                                     cellProvider: { (tableView, indexPath, item) -> UITableViewCell? in
-                                        if let textFieldItem = item as? TextFieldItem {
-                                            // notes or name
-                                            
-                                            if indexPath.section == StepDetailSection.name.rawValue, let cell = tableView.dequeueReusableCell(withIdentifier: Strings.nameCell, for: indexPath) as? TextFieldCell{
-                                                //name
-                                                cell.textField.text = textFieldItem.text
-                                                cell.textField.placeholder = Strings.name
-                                                cell.textField.accessibilityIdentifier = AccessibilityID.nameField
-                                                cell.textChanged = { text in
-                                                    self.step.name = text
-                                                }
-                                                return cell
-                                            } else {
-                                                // notes
-                                                return TextViewCell(
-                                                    textContent: Binding(get: { self.step.notes }, set: { newText in  self.step.notes = newText; self.updateNotes() }),
-                                                    placeholder: Strings.notes,
-                                                    reuseIdentifier: Strings.notesCell
-                                                )
-                                            }
-                                        } else if let detailItem = item as? DetailItem {
-                                            if indexPath.section == StepDetailSection.durationTemp.rawValue {
-                                                //duration or temp
-                                                let row = (detailItem as? RoleDetailItem<StepDetailRow>)?.role
-                                                if let row, row.durationKind != nil {
-                                                    //duration, shortest or longest duration
-                                                    let cell = dequeueAndSetupDetailCell(at: indexPath, withIdentifier: Strings.durationCell, with: detailItem)
-                                                    switch row {
-                                                    case .shortestDuration: cell.accessibilityIdentifier = AccessibilityID.shortestDurationCell
-                                                    case .longestDuration: cell.accessibilityIdentifier = AccessibilityID.longestDurationCell
-                                                    default: cell.accessibilityIdentifier = AccessibilityID.stepDurationCell
-                                                    }
-                                                    cell.detailTextLabel?.textColor = self.isPickerShown(below: row) ? .baTintBackgroundColor : .secondaryCellTextColor
-                                                    return cell
-                                                } else if row == .temperature {
-                                                    //temp
-                                                    let cell = dequeueAndSetupDetailCell(at: indexPath, withIdentifier: Strings.tempCell, with: detailItem)
-                                                    cell.detailTextLabel?.textColor = self.isPickerShown(below: .temperature) ? .baTintBackgroundColor : .secondaryCellTextColor
-                                                    return cell
-                                                } else {
-                                                    // isKneadingStep, endTemp or flexible duration switch cell
-                                                    if let cell = tableView.dequeueReusableCell(withIdentifier: Strings.kneadingStepCell, for: indexPath) as? SwitchCell {
-                                                        cell.textLabel?.text = detailItem.text
-                                                        cell.detailTextLabel?.text = detailItem.detailLabel
-                                                        if row == .endTemp {
-                                                            cell.detailTextLabel?.textColor = self.isPickerShown(below: .endTemp) ? .baTintBackgroundColor : .secondaryCellTextColor
-                                                        }
-                                                        cell.accessibilityIdentifier = row == .flexibleDuration ? AccessibilityID.flexibleDurationSwitch : nil
-                                                        // the delegate reads the row from the tag, so set it first
-                                                        cell.tag = row?.rawValue ?? 0
-                                                        cell.delegate = self
-                                                        return cell
-                                                    }
-                                                }
-                                            } else if indexPath.section == StepDetailSection.ingredients.rawValue {
-                                                if detailItem is IngredientItem{
-                                                    //ingredient
-                                                    return dequeueAndSetupDetailCell(at: indexPath, withIdentifier: Strings.ingredientCell, with: detailItem)
-                                                } else if detailItem is SubstepItem {
-                                                    // substep
-                                                    return dequeueAndSetupDetailCell(at: indexPath, withIdentifier: Strings.substepCell, with: detailItem)
-                                                } else  {
-                                                    // add ingredient
-                                                    let cell = dequeueAndSetupDetailCell(at: indexPath, withIdentifier: Strings.addIngredientCell, with: detailItem)
-                                                    cell.accessibilityIdentifier = AccessibilityID.addIngredientCell
-                                                    return cell
-                                                }
-                                            }
-                                        } else if let picker = item as? PickerItem {
-                                            if let kind = picker.role.durationKind {
-                                                return TimePickerCell(stepId: self.stepId, kind: kind, appData: self.appData, reuseIdentifier: Strings.timePickerCell)
-                                            } else if picker.role == .temperature, let cell = tableView.dequeueReusableCell(withIdentifier: Strings.tempPickerCell, for: indexPath) as? TempPickerCell {
-                                                cell.id = "rt"
-                                                cell.delegate = self
-                                                return cell
-                                            } else if picker.role == .endTemp, let cell = tableView.dequeueReusableCell(withIdentifier: Strings.endTempCell, for: indexPath) as? TempPickerCell {
-                                                cell.id = "et"
-                                                cell.delegate = self
-                                                return cell
-                                            }
-                                        }
-                                        return CustomCell()
-                                    })
+            if let textFieldItem = item as? TextFieldItem {
+                // notes or name
+                
+                if indexPath.section == StepDetailSection.name.rawValue, let cell = tableView.dequeueReusableCell(withIdentifier: Strings.nameCell, for: indexPath) as? TextFieldCell{
+                    //name
+                    cell.textField.text = textFieldItem.text
+                    cell.textField.placeholder = Strings.name
+                    cell.textField.accessibilityIdentifier = AccessibilityID.nameField
+                    cell.textChanged = { text in
+                        self.step.name = text
+                    }
+                    return cell
+                } else {
+                    // notes
+                    return TextViewCell(
+                        textContent: Binding(get: { self.step.notes }, set: { newText in  self.step.notes = newText; self.updateNotes() }),
+                        placeholder: Strings.notes,
+                        reuseIdentifier: Strings.notesCell
+                    )
+                }
+            } else if let detailItem = item as? DetailItem {
+                if indexPath.section == StepDetailSection.durationTemp.rawValue {
+                    //duration or temp
+                    let row = (detailItem as? RoleDetailItem<StepDetailRow>)?.role
+                    if let row, row.durationKind != nil {
+                        //duration, shortest or longest duration
+                        let cell = dequeueAndSetupDetailCell(at: indexPath, withIdentifier: Strings.durationCell, with: detailItem)
+                        switch row {
+                        case .shortestDuration: cell.accessibilityIdentifier = AccessibilityID.shortestDurationCell
+                        case .longestDuration: cell.accessibilityIdentifier = AccessibilityID.longestDurationCell
+                        default: cell.accessibilityIdentifier = AccessibilityID.stepDurationCell
+                        }
+                        cell.detailTextLabel?.textColor = self.isPickerShown(below: row) ? .baTintBackgroundColor : .secondaryCellTextColor
+                        return cell
+                    } else if row == .temperature {
+                        //temp
+                        let cell = dequeueAndSetupDetailCell(at: indexPath, withIdentifier: Strings.tempCell, with: detailItem)
+                        cell.detailTextLabel?.textColor = self.isPickerShown(below: .temperature) ? .baTintBackgroundColor : .secondaryCellTextColor
+                        return cell
+                    } else {
+                        // isKneadingStep, endTemp or flexible duration switch cell
+                        if let cell = tableView.dequeueReusableCell(withIdentifier: Strings.kneadingStepCell, for: indexPath) as? SwitchCell {
+                            cell.textLabel?.text = detailItem.text
+                            cell.detailTextLabel?.text = detailItem.detailLabel
+                            if row == .endTemp {
+                                cell.detailTextLabel?.textColor = self.isPickerShown(below: .endTemp) ? .baTintBackgroundColor : .secondaryCellTextColor
+                            }
+                            cell.accessibilityIdentifier = row == .flexibleDuration ? AccessibilityID.flexibleDurationSwitch : nil
+                            // the delegate reads the row from the tag, so set it first
+                            cell.tag = row?.rawValue ?? 0
+                            cell.delegate = self
+                            return cell
+                        }
+                    }
+                } else if indexPath.section == StepDetailSection.ingredients.rawValue {
+                    if detailItem is IngredientItem{
+                        //ingredient
+                        return dequeueAndSetupDetailCell(at: indexPath, withIdentifier: Strings.ingredientCell, with: detailItem)
+                    } else if detailItem is SubstepItem {
+                        // substep
+                        return dequeueAndSetupDetailCell(at: indexPath, withIdentifier: Strings.substepCell, with: detailItem)
+                    } else  {
+                        // add ingredient
+                        let cell = dequeueAndSetupDetailCell(at: indexPath, withIdentifier: Strings.addIngredientCell, with: detailItem)
+                        cell.accessibilityIdentifier = AccessibilityID.addIngredientCell
+                        return cell
+                    }
+                }
+            } else if let picker = item as? PickerItem {
+                if let kind = picker.role.durationKind {
+                    return TimePickerCell(stepId: self.stepId, kind: kind, appData: self.appData, reuseIdentifier: Strings.timePickerCell)
+                } else if picker.role == .temperature, let cell = tableView.dequeueReusableCell(withIdentifier: Strings.tempPickerCell, for: indexPath) as? TempPickerCell {
+                cell.id = "rt"
+                cell.delegate = self
+                return cell
+                } else if picker.role == .endTemp, let cell = tableView.dequeueReusableCell(withIdentifier: Strings.endTempCell, for: indexPath) as? TempPickerCell {
+                cell.id = "et"
+                cell.delegate = self
+                return cell
+                }
+            }
+            return CustomCell()
+        })
     }
 }
 
@@ -416,7 +416,7 @@ enum StepDetailRow: Int {
         case .shortestDuration: return .shortest
         case .longestDuration: return .longest
         default: return nil
-        }
+}
     }
 }
 
@@ -444,7 +444,7 @@ extension StepDetailViewController: SwitchCellDelegate {
         }
         self.updateDataSource(animated: false)
     }
-
+    
     func switchValue(in cell: SwitchCell) -> Bool {
         switch StepDetailRow(rawValue: cell.tag) {
         case .endTemp: return self.step.endTempEnabled
@@ -452,8 +452,8 @@ extension StepDetailViewController: SwitchCellDelegate {
         default: return self.step.isKneadingStep
         }
     }
-
-
+    
+    
 }
 
 extension StepDetailViewController: TempPickerCellDelegate {
@@ -477,10 +477,10 @@ extension StepDetailViewController: TempPickerCellDelegate {
     
 }
 
-    
+
 private extension StepDetailViewController {
     // MARK: Snapshot
-
+    
     ///updates notes textFieldSize
     private func updateNotes() {
         DispatchQueue.main.async {
@@ -495,13 +495,13 @@ private extension StepDetailViewController {
     }
     
     private func snapshotBase() -> NSDiffableDataSourceSnapshot<StepDetailSection, Item> {
-
+        
         // textfieldItem
         let nameItem = TextFieldItem(text: step.name)
-
+        
         // notesTextFieldItem
         let notesItem = TextFieldItem(text: step.notes)
-
+        
         let ingredientItems = appData.ingredients(with: step.id!).map{ IngredientItem(id: Int($0.id!), name: $0.formattedName, detailLabel: $0.detailLabel(for: step, appData: appData)) }
         let substepItems = appData.sortedSubsteps(for: step.id!).map { SubstepItem(id: Int($0.id!), name: $0.formattedName, detailLabel: appData.totalFormattedMass(for: $0.id!) + " " + $0.formattedTemp(roomTemp: Standarts.roomTemp) )}
         let addIngredientItem = DetailItem(name: Strings.addIngredient)
@@ -520,7 +520,7 @@ private extension StepDetailViewController {
         snapshot.appendItems(substepItems, toSection: .ingredients)
         snapshot.appendItems(ingredientItems, toSection: .ingredients)
         snapshot.appendItems([addIngredientItem], toSection: .ingredients)
-
+        
         return snapshot
     }
     
@@ -536,7 +536,7 @@ private extension StepDetailViewController {
                 items.append(PickerItem(role: item.role))
             }
         }
-
+        
         append(durationItem(for: .duration))
         append(flexibleDurationSwitchItem)
         if step.isDurationFlexible {
@@ -550,7 +550,7 @@ private extension StepDetailViewController {
         snapshot.appendItems(items, toSection: .durationTemp)
         return snapshot
     }
-
+    
     /// detailItem for the duration, shortest or longest duration
     private func durationItem(for row: StepDetailRow) -> RoleDetailItem<StepDetailRow> {
         let name: String
@@ -571,11 +571,11 @@ private extension StepDetailViewController {
     private var tempItem: RoleDetailItem<StepDetailRow> {
         RoleDetailItem(role: StepDetailRow.temperature, name: Strings.temperature, detailLabel: step.formattedTemp(roomTemp: Standarts.roomTemp))
     }
-
+    
     private var kneadingStepSwitchItem: RoleDetailItem<StepDetailRow> {
         RoleDetailItem(role: StepDetailRow.kneadingStep, name: Strings.isKneadingStep)
     }
-
+    
     private var endTempSwitchItem: RoleDetailItem<StepDetailRow> {
         RoleDetailItem(role: StepDetailRow.endTemp, name: Strings.endTemp, detailLabel: step.formattedEndTemp)
     }
@@ -643,11 +643,11 @@ fileprivate class StepDetailDataSource: UITableViewDiffableDataSource<StepDetail
     }
     
     // MARK: Moving Ingredients
-
+    
     override func tableView(_ tableView: UITableView, canMoveRowAt indexPath: IndexPath) -> Bool {
         self.itemIdentifier(for: indexPath) is IngredientItem
     }
-
+    
     override func tableView(_ tableView: UITableView, moveRowAt sourceIndexPath: IndexPath, to destinationIndexPath: IndexPath) {
         guard (itemIdentifier(for: sourceIndexPath) as? IngredientItem) != nil else { updateList(); return }
         guard StepDetailSection.allCases[destinationIndexPath.section] == .ingredients else { updateList(); return }
@@ -657,7 +657,7 @@ fileprivate class StepDetailDataSource: UITableViewDiffableDataSource<StepDetail
         let source = sourceIndexPath.row - subCount
         guard destination < ingredients.count else { updateList(); return }
         guard ingredients.count > source else { updateList(); return }
-
+        
         appData.moveIngredient(with: step.id!, from: source, to: destination)
     }
     

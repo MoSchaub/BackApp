@@ -36,9 +36,9 @@ class BackAppUITestCase: XCTestCase {
 
     // MARK: - Elements
 
-    var navigationBar: XCUIElement { app.navigationBars.firstMatch }
-    /// The system back button of the current screen
-    var backButton: XCUIElement { navigationBar.buttons.firstMatch }
+    /// The system back button of the current screen.
+    /// Found by its system identifier, because on iPhone Duo it sits in the vertical bar on the side, not in the navigation bar.
+    var backButton: XCUIElement { app.buttons["BackButton"].firstMatch }
     var addButton: XCUIElement { app.buttons[AccessibilityID.addRecipeButton].firstMatch }
     var settingsButton: XCUIElement { app.buttons[AccessibilityID.settingsButton].firstMatch }
     var nameTextField: XCUIElement { app.textFields[AccessibilityID.nameField] }
@@ -56,6 +56,23 @@ class BackAppUITestCase: XCTestCase {
     func assertExists(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         guard !element.exists else { return }
         XCTAssertTrue(element.waitForExistence(timeout: timeout), "\(element) did not appear", file: file, line: line)
+    }
+
+    /// Taps the system back button. Waits for it, because on iPhone Duo the side bar shows it
+    /// a moment after the screen appeared.
+    func goBack(file: StaticString = #filePath, line: UInt = #line) {
+        assertExists(backButton, file: file, line: line)
+        backButton.tap()
+    }
+
+    /// Whether the recipe list is on screen, e.g. next to a recipe in the split view
+    /// on the unfolded iPhone Duo or on iPad, where there is no back button to the list.
+    var showsRecipeList: Bool { addButton.isHittable }
+
+    /// Goes back from a recipe to the recipe list, if the list isn't already shown next to it.
+    func backToRecipeList(file: StaticString = #filePath, line: UInt = #line) {
+        guard !showsRecipeList else { return }
+        goBack(file: file, line: line)
     }
 
     /// Fails the test if the text field's value isn't `expected`.

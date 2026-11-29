@@ -44,18 +44,6 @@ public class RecipeCell: CustomCell {
         self.accessoryView = imageAccessory
     }
 
-    public override func layoutSubviews() {
-        super.layoutSubviews()
-
-        if isEditing, let reoderControlImageView = self.reorderControlImageView, let image = reoderControlImageView.image {
-            reoderControlImageView.image = image.withTintColor(.secondaryCellTextColor!)
-        }
-//        if isEditing, self.subviews.count > (imageData == nil ? 3 : 4), let editControl = self.subviews.last, let imageView = editControl.subviews.first as? UIImageView {
-//            //editControl.backgroundColor = .systemRed
-//            imageView.image = imageView.image?.withTintColor(.secondaryCellTextColor!)
-//        }
-    }
-
 
 }
 
