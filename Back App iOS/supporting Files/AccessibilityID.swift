@@ -62,4 +62,7 @@ enum AccessibilityID {
     static let closeSettingsButton = "closeSettingsButton"
     static let roomTemperatureCell = "roomTemperatureCell"
     static let aboutCell = "aboutCell"
+    /// The settings row that opens the times to avoid
+    static let avoidedTimesCell = "avoidedTimesCell"
+    static let addAvoidedTimeButton = "addAvoidedTimeButton"
 }

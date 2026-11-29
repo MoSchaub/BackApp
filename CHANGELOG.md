@@ -5,11 +5,11 @@
 ### New
 
 - **Steps can have a flexible duration.** Turn on "flexible duration" in a step to set the shortest and longest time it can take, for example 2 to 4 hours for the bulk fermentation. The recipe shows the range, and it is kept when you export, import or duplicate a recipe. Schedules still use the normal duration for now; using the range to avoid times you don't want to bake comes next. (#24)
+- **Set times to avoid.** In the settings, add the times of day you don't want a step to start or the bread to be done, for example the night from 22:00 to 07:00. Schedules don't use them yet; that comes with the next step. (#24)
 
 ### Fixes
 
 - **The end temperature picker opens below its switch.** When a step with an end temperature was opened, its picker was shown below the kneading step switch instead. (#24)
-
 - **A schedule with an end date finishes exactly at that time.** For steps whose duration isn't a whole number of minutes, for example from an imported recipe, the start was rounded and the last step could end up to a minute per step after the chosen end date. (#24)
 
 ### Under the hood

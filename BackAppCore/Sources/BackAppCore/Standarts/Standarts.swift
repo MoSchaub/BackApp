@@ -7,6 +7,8 @@
 //
 //  Created by Moritz Schaub on 03.10.20.
 //
+import Foundation
+import BakingRecipeFoundation
 #if canImport(Combine)
 import Combine
 #endif
@@ -48,6 +50,27 @@ public struct Standarts {
     
     @UserDefaultsWrapper(key: .newUser, defaultValue: true)
     static var newUser: Bool
+
+    /// the times of day no step should start at and the bread shouldn't be done at
+    ///
+    /// Stored as JSON, since `UserDefaults` can't store `TimeWindow` values directly.
+    /// Data that can't be read counts as no times.
+    public static var avoidedTimeWindows: [TimeWindow] {
+        get {
+            (try? JSONDecoder().decode([TimeWindow].self, from: avoidedTimeWindowsData)) ?? []
+        }
+        set {
+            avoidedTimeWindowsData = (try? JSONEncoder().encode(newValue)) ?? Data()
+            #if canImport(Combine)
+            if #available(iOS 13.0, *) {
+                standartsChangedPublisher.send(.avoidedTimeWindows(newValue))
+            }
+            #endif
+        }
+    }
+
+    @UserDefaultsWrapper(key: .avoidedTimeWindows, defaultValue: Data())
+    private static var avoidedTimeWindowsData: Data
     
     #if canImport(Combine)
     @available(iOS 13.0, *)
@@ -58,6 +81,7 @@ public struct Standarts {
         case roomTemp(Double)
         case kneadingHeatingEnabled(Bool)
         case kneadingHeating(Double)
+        case avoidedTimeWindows([TimeWindow])
     }
 }
 

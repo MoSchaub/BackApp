@@ -4,6 +4,7 @@
 
 import SwiftUI
 import BakingRecipeStrings
+import BakingRecipeFoundation
 import BackAppCore
 import BakingRecipeUIFoundation
 import Combine
@@ -122,6 +123,11 @@ extension SettingsViewController {
             
             //roomTempCell
             self.roomTempPickerShown.toggle()
+        } else if section == SettingsSection.avoidedTimes.rawValue {
+            
+            // navigate to the times to avoid
+            let hostingController = UIHostingController(rootView: AvoidedTimesView())
+            self.navigationController?.pushViewController(hostingController, animated: true)
         } else if section == SettingsSection.export.rawValue {
             
             // export all recipes
@@ -227,6 +233,13 @@ extension SettingsViewController {
                         return cell
                     }
                 }
+            } else if section == SettingsSection.avoidedTimes.rawValue, let cell = tableView.dequeueReusableCell(withIdentifier: Strings.detailCell, for: indexPath) as? DetailCell, let item = item as? DetailItem {
+                
+                // times to avoid
+                cell.textLabel?.text = item.text
+                cell.detailTextLabel?.text = item.detailLabel
+                cell.accessibilityIdentifier = AccessibilityID.avoidedTimesCell
+                return cell
             } else if section == SettingsSection.about.rawValue, let cell = tableView.dequeueReusableCell(withIdentifier: Strings.detailCell, for: indexPath) as? DetailCell, let item = item as? DetailItem {
                 
                 // about back app
@@ -301,9 +314,16 @@ extension SettingsViewController {
         
         let aboutItems = [DetailItem(name: Strings.about)]
         
+        // times to avoid, e.g. "22:00 – 07:00"
+        let avoidedTimeWindows = Standarts.avoidedTimeWindows
+        let avoidedTimesSummary = avoidedTimeWindows.isEmpty ? Strings.noAvoidedTimes : avoidedTimeWindows.map { $0.formatted() }.joined(separator: ", ")
+        let avoidedTimesItems = [DetailItem(name: Strings.avoidedTimes, detailLabel: avoidedTimesSummary)]
+        
         // create the snapshot
         var snapshot = NSDiffableDataSourceSnapshot<SettingsSection, Item>() // create the snapshot
         snapshot.appendSections(SettingsSection.allCases) //append sections
+        
+        snapshot.appendItems(avoidedTimesItems, toSection: .avoidedTimes)
         
         snapshot.appendItems(exportItems, toSection: .export)
         

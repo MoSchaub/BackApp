@@ -23,6 +23,29 @@
         }
       }
     },
+    "addAvoidedTime" : {
+      "comment" : "Button that adds a time of day to avoid",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeit hinzufügen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "add time to avoid"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ajouter une heure à éviter"
+          }
+        }
+      }
+    },
     "addFavorite" : {
       "localizations" : {
         "de" : {
@@ -327,6 +350,52 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Baking App"
+          }
+        }
+      }
+    },
+    "avoidedTimes" : {
+      "comment" : "Settings row and screen title for the times of day no step should start at",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeiten vermeiden"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "times to avoid"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Heures à éviter"
+          }
+        }
+      }
+    },
+    "avoidedTimesExplanation" : {
+      "comment" : "Footer of the times to avoid screen, explaining what they are used for",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Erstellen eines Zeitplans werden Schritte mit flexibler Dauer so verkürzt oder verlängert, dass in diesen Zeiten kein Schritt beginnt und das Brot nicht fertig wird."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you create a schedule, steps with a flexible duration are made shorter or longer so that no step starts and the bread isn't done during these times."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Lors de la création d'un planning, les étapes à durée flexible sont raccourcies ou allongées pour qu'aucune étape ne commence et que le pain ne soit pas prêt pendant ces heures."
           }
         }
       }
@@ -1368,6 +1437,29 @@
         }
       }
     },
+    "noAvoidedTimes" : {
+      "comment" : "Settings detail when no times to avoid are set",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "keine"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "none"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aucune"
+          }
+        }
+      }
+    },
     "noRecipeSelected" : {
       "comment" : "Title of the empty detail pane next to the recipe list",
       "localizations" : {
@@ -2270,6 +2362,29 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Température"
+          }
+        }
+      }
+    },
+    "timeWindow" : {
+      "comment" : "A time of day to avoid; the arguments are the start and end time",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ – %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ – %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ – %2$@"
           }
         }
       }

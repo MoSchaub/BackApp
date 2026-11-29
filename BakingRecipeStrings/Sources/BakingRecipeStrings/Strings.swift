@@ -91,6 +91,10 @@ public struct Strings {
     public static let flexibleDuration = NSLocalizedString("flexibleDuration", bundle: .module, comment: "Switch in the step detail that lets a step take longer or shorter than its duration")
     public static let shortestDuration = NSLocalizedString("shortestDuration", bundle: .module, comment: "The shortest a step with a flexible duration can take")
     public static let longestDuration = NSLocalizedString("longestDuration", bundle: .module, comment: "The longest a step with a flexible duration can take")
+    public static let avoidedTimes = NSLocalizedString("avoidedTimes", bundle: .module, comment: "Settings row and screen title for the times of day no step should start at")
+    public static let addAvoidedTime = NSLocalizedString("addAvoidedTime", bundle: .module, comment: "Button that adds a time of day to avoid")
+    public static let avoidedTimesExplanation = NSLocalizedString("avoidedTimesExplanation", bundle: .module, comment: "Footer of the times to avoid screen, explaining what they are used for")
+    public static let noAvoidedTimes = NSLocalizedString("noAvoidedTimes", bundle: .module, comment: "Settings detail when no times to avoid are set")
     public static var duplicate = NSLocalizedString("duplicate", bundle: .module, comment: "")
     public static var addRecipe = NSLocalizedString("addRecipe", bundle: .module, comment: "")
     public static var license = NSLocalizedString("License", bundle: .module, comment: "")
@@ -146,6 +150,11 @@ public struct Strings {
     /// The shortest to the longest duration of a step, e.g. "2 h – 3 h 30 min"
     public static func durationRange(_ shortest: String, _ longest: String) -> String {
         String.localizedStringWithFormat(NSLocalizedString("durationRange", bundle: .module, comment: "The shortest to the longest duration of a step; both arguments are formatted durations"), shortest, longest)
+    }
+
+    /// A time of day to avoid, e.g. "22:00 – 07:00"
+    public static func timeWindow(_ start: String, _ end: String) -> String {
+        String.localizedStringWithFormat(NSLocalizedString("timeWindow", bundle: .module, comment: "A time of day to avoid; the arguments are the start and end time"), start, end)
     }
 
     /// Last line of an exported recipe, e.g. "Done: 08.11.26, 14:00"
