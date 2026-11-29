@@ -8,7 +8,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 (For the README images see `take_screenshots.sh` in the main [README](../../README.md#updating-the-screenshots).)
 
-Generates App Store screenshots in English and German at the exact pixel sizes
+Generates App Store screenshots in English, German and French at the exact pixel sizes
 App Store Connect expects. By default they are plain full-screen captures like the
 current listing (iPad in landscape split view); set `style.mode` to `framed` for
 captioned screenshots inside a device frame.
@@ -86,7 +86,8 @@ Everything lives in `config.json`:
 - `devices`: target sizes, simulator names and the `fallback` device used when no
   matching simulator is installed (e.g. until an iPhone Duo simulator ships with Xcode).
 
-Adding a language: add it to `languages`, add the example recipe texts to
+Adding a language: add example recipes for it (`ExampleRecipeFiles/<lang>/1<lang>…3<lang>`,
+also added to the app's resources), add it to `languages`, add the example recipe texts to
 `ReadmeScreenshots.texts` and translations of the captions.
 
 To iterate on the layout without re-running the simulators:

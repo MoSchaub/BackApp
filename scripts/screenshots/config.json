@@ -1,5 +1,5 @@
 {
-  "languages": ["en", "de"],
+  "languages": ["en", "de", "fr"],
 
   "pose_command": "duoctl -d {udid} {pose}",
   "screenshot_command": "duoctl -d {udid} screenshot {path}",
@@ -60,33 +60,33 @@
   "screens": [
     {
       "id": "1_recipeList",
-      "caption": { "en": "All your bread recipes", "de": "Alle deine Brotrezepte" },
-      "subtitle": { "en": "Saved locally, favourites on top", "de": "Lokal gespeichert, Favoriten oben" }
+      "caption": { "en": "All your bread recipes", "de": "Alle deine Brotrezepte", "fr": "Toutes vos recettes de pain" },
+      "subtitle": { "en": "Saved locally, favourites on top", "de": "Lokal gespeichert, Favoriten oben", "fr": "Enregistrées sur l'appareil, favorites en haut" }
     },
     {
       "id": "2_recipeDetail",
-      "caption": { "en": "Everything at a glance", "de": "Alles auf einen Blick" },
-      "subtitle": { "en": "Duration, dough weight and hydration", "de": "Dauer, Teiggewicht und Hydration" }
+      "caption": { "en": "Everything at a glance", "de": "Alles auf einen Blick", "fr": "Tout en un coup d'œil" },
+      "subtitle": { "en": "Duration, dough weight and hydration", "de": "Dauer, Teiggewicht und Hydration", "fr": "Durée, poids de pâte et hydratation" }
     },
     {
       "id": "3_schedule",
-      "caption": { "en": "Plan your baking day", "de": "Plane deinen Backtag" },
-      "subtitle": { "en": "Times and scaled quantities for every step", "de": "Zeiten und Mengen für jeden Schritt" }
+      "caption": { "en": "Plan your baking day", "de": "Plane deinen Backtag", "fr": "Planifiez votre journée de boulange" },
+      "subtitle": { "en": "Times and scaled quantities for every step", "de": "Zeiten und Mengen für jeden Schritt", "fr": "Horaires et quantités pour chaque étape" }
     },
     {
       "id": "4_editRecipe",
-      "caption": { "en": "Steps and substeps", "de": "Schritte und Unterschritte" },
-      "subtitle": { "en": "Perfect for starters and pre-ferments", "de": "Ideal für Sauerteig und Vorteige" }
+      "caption": { "en": "Steps and substeps", "de": "Schritte und Unterschritte", "fr": "Étapes et sous-étapes" },
+      "subtitle": { "en": "Perfect for starters and pre-ferments", "de": "Ideal für Sauerteig und Vorteige", "fr": "Idéal pour levains et préferments" }
     },
     {
       "id": "5_stepDetail",
-      "caption": { "en": "Water temperature calculated", "de": "Wassertemperatur berechnet" },
-      "subtitle": { "en": "Based on your room temperature", "de": "Passend zur Raumtemperatur" }
+      "caption": { "en": "Water temperature calculated", "de": "Wassertemperatur berechnet", "fr": "Température de l'eau calculée" },
+      "subtitle": { "en": "Based on your room temperature", "de": "Passend zur Raumtemperatur", "fr": "Selon la température ambiante" }
     },
     {
       "id": "6_ingredientDetail",
-      "caption": { "en": "Smart ingredient types", "de": "Zutaten automatisch erkannt" },
-      "subtitle": { "en": "Flour, water and starter recognised", "de": "Mehl, Wasser und Anstellgut" }
+      "caption": { "en": "Smart ingredient types", "de": "Zutaten automatisch erkannt", "fr": "Ingrédients reconnus" },
+      "subtitle": { "en": "Flour, water and starter recognised", "de": "Mehl, Wasser und Anstellgut", "fr": "Farine, eau et levain" }
     }
   ]
 }

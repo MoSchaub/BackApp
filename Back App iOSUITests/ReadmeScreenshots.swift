@@ -16,7 +16,7 @@ import BakingRecipeStrings
 ///
 /// The scripts pass these environment variables (as `TEST_RUNNER_<name>`):
 /// - `SCREENSHOT_DIR`: where the PNGs are written; they are also attached to the test result
-/// - `SCREENSHOT_LANGUAGE`: `en` (default) or `de`
+/// - `SCREENSHOT_LANGUAGE`: `en` (default), `de` or `fr`
 /// - `SCREENSHOT_ORIENTATION`: `portrait` (default) or `landscape`, e.g. for the iPad
 /// - `SCREENSHOT_CAPTURE`: `device` (default) or `host`. On the iPhone Duo `XCUIScreen.main`
 ///   isn't necessarily the display that is showing, so with `host` the test asks
@@ -39,6 +39,8 @@ final class ReadmeScreenshots: XCTestCase {
                            start: "Start", locale: "en_US"),
         "de": ExampleTexts(recipe: "Schnittbrötchen", step: "Hauptteig", ingredient: "Weizenmehl 812",
                            start: "Starten", locale: "de_DE"),
+        "fr": ExampleTexts(recipe: "Petits pains entaillés", step: "Pâte principale", ingredient: "Farine de blé",
+                           start: "Démarrer", locale: "fr_FR"),
     ]
 
     /// How long to wait for a screen. Generous because Xcode Cloud's simulators are slow.
