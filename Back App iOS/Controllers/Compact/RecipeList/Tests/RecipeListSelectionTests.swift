@@ -15,7 +15,11 @@ import BakingRecipeFoundation
 ///
 /// Uses its own in-memory database: the other app tests reset the shared database
 /// with `BackAppData.shared(includeTestingRecipe:)` while these tests wait for the list.
+///
+/// Serialized: deleting a recipe posts `homeShouldPopSplitVC` with its id to every list,
+/// and the recipes of all tests have the same ids in their own databases.
 @MainActor
+@Suite(.serialized)
 struct RecipeListSelectionTests {
 
     let appData: BackAppData
@@ -95,6 +99,60 @@ struct RecipeListSelectionTests {
         try await waitUntil { showsRenamedRecipe() && selectedIndexPath != nil }
         #expect(showsRenamedRecipe())
         #expect(selectedIndexPath == recipeIndexPath)
+    }
+
+    /// adding a recipe presents the recipe editor full screen,
+    /// dismissing it makes the list appear again which cleared the selection
+    @Test func shownRecipeStaysSelectedAfterAFullScreenPresentation() async throws {
+        try await show(horizontalSizeClass: .regular)
+        try await waitUntil { recipeIndexPath != nil }
+        sut.setShownRecipe(id: recipeId)
+        #expect(selectedIndexPath == recipeIndexPath)
+
+        let navigationController = UINavigationController(rootViewController: UIViewController())
+        navigationController.modalPresentationStyle = .fullScreen
+        await withCheckedContinuation { continuation in
+            sut.present(navigationController, animated: false) { continuation.resume() }
+        }
+        await withCheckedContinuation { continuation in
+            sut.dismiss(animated: false) { continuation.resume() }
+        }
+
+        #expect(selectedIndexPath == recipeIndexPath)
+    }
+
+    /// cancelling a new recipe deletes it while another recipe is shown
+    @Test func shownRecipeStaysSelectedAfterAnotherRecipeWasDeleted() async throws {
+        var newRecipe = Recipe(name: "New", number: 2)
+        appData.insert(&newRecipe)
+        let newRecipeId = try #require(newRecipe.id)
+
+        try await show(horizontalSizeClass: .regular)
+        try await waitUntil { recipeIndexPath != nil && sut.dataSource.indexPath(forRecipeId: newRecipeId) != nil }
+        sut.setShownRecipe(id: recipeId)
+
+        appData.delete(newRecipe)
+
+        let showsNewRecipe = { sut.dataSource.indexPath(forRecipeId: newRecipeId) != nil }
+        try await waitUntil { !showsNewRecipe() }
+        // the notification about the deletion is handled asynchronously on the main queue
+        try await Task.sleep(nanoseconds: 100_000_000)
+        #expect(!showsNewRecipe())
+        #expect(sut.shownRecipeId == recipeId)
+        #expect(selectedIndexPath == recipeIndexPath)
+    }
+
+    @Test func noRowIsSelectedAfterTheShownRecipeWasDeleted() async throws {
+        try await show(horizontalSizeClass: .regular)
+        try await waitUntil { recipeIndexPath != nil }
+        sut.setShownRecipe(id: recipeId)
+        let recipe = try #require(appData.record(with: recipeId, of: Recipe.self))
+
+        appData.delete(recipe)
+
+        try await waitUntil { sut.shownRecipeId == nil }
+        #expect(sut.shownRecipeId == nil)
+        #expect(selectedIndexPath == nil)
     }
 
     @Test func noRowIsSelectedWhenNoRecipeIsShown() async throws {

@@ -86,8 +86,13 @@ class RecipeListViewController: UITableViewController {
             self.delegate.presentImportAlert(from: self)
         }.store(in: &tokens)
 
-        NotificationCenter.default.publisher(for: .homeShouldPopSplitVC).sink { _ in
+        NotificationCenter.default.publisher(for: .homeShouldPopSplitVC).sink { notification in
             DispatchQueue.main.async {
+                // a deleted recipe is only closed if it is the shown one, e.g. cancelling
+                // a new recipe deletes it while another recipe is shown
+                if let deletedRecipeId = notification.object as? Int64, deletedRecipeId != self.shownRecipeId {
+                    return
+                }
                 if self.splitViewController?.viewControllers.count ?? 2 > 1 {
                     _ = self.splitViewController?.viewControllers.popLast()
                 }
@@ -130,9 +135,13 @@ class RecipeListViewController: UITableViewController {
     override func viewWillAppear(_ animated: Bool) {
         // navigating back to the list in a collapsed split view: no recipe is shown anymore,
         // and `clearsSelectionOnViewWillAppear` deselects its row
-        if splitViewController?.isCollapsed ?? true {
+        let isCollapsed = splitViewController?.isCollapsed ?? true
+        if isCollapsed {
             shownRecipeId = nil
         }
+        // in an expanded split view the list also appears again after a full screen presentation,
+        // e.g. the editor for a new recipe, the selected row still marks the shown recipe there
+        clearsSelectionOnViewWillAppear = isCollapsed
         super.viewWillAppear(animated)
     }
 
