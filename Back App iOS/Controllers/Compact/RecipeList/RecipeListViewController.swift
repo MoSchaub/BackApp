@@ -45,7 +45,14 @@ class RecipeListViewController: UITableViewController {
     /// While the split view is expanded, the list keeps this recipe's row selected,
     /// so the sidebar always shows which recipe the detail column belongs to
     /// (also after state restoration and after the list reloaded).
-    private(set) var shownRecipeId: Int64?
+    private(set) var shownRecipeId: Int64? {
+        didSet {
+            // e.g. a new recipe without input is deleted once it is no longer shown
+            if let oldValue, oldValue != shownRecipeId {
+                delegate.didStopShowingRecipe(id: oldValue)
+            }
+        }
+    }
 
     /// whether the next selection of the shown recipe should scroll its row into view
     private var shouldScrollToShownRecipe = false

@@ -27,8 +27,12 @@ class MockDelegate: RecipeListViewDelegate {
         
     }
     
-    func presentNewRecipePopover(from recipeListViewController: Back_App.RecipeListViewController) {
-        
+    func showNewRecipe(from recipeListViewController: Back_App.RecipeListViewController) {
+
+    }
+
+    func didStopShowingRecipe(id recipeId: Int64) {
+
     }
     
     func presentRoomTempSheet(from recipeListViewController: Back_App.RecipeListViewController) {
@@ -40,7 +44,7 @@ class MockDelegate: RecipeListViewDelegate {
     }
     
     func editRecipeViewController(for recipeId: Int64) -> Back_App.EditRecipeViewController {
-        return EditRecipeViewController(recipeId: recipeId, creating: false, appData: appData)
+        return EditRecipeViewController(recipeId: recipeId, appData: appData)
     }
     
     

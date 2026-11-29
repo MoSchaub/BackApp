@@ -31,9 +31,7 @@ extension RecipeListCoordinator {
     ///   also scrolled into view, since the user did not just tap it
     func showRecipeDetail(for recipe: Recipe, sender: Any? = nil, animated: Bool = true) {
         let recipeId = recipe.id!
-        let recipeViewController = RecipeDetailViewController(
-            recipeId: recipeId, editVC: editRecipeViewController(for: recipeId),
-            recipeName: recipe.formattedName)
+        let recipeViewController = makeRecipeDetail(for: recipe, editor: editRecipeViewController(for: recipeId))
 
         //show the viewController wrapped in a navigationController
         let navigationController = UINavigationController(rootViewController: recipeViewController)
@@ -47,5 +45,10 @@ extension RecipeListCoordinator {
 
         // keep the sidebar's selection in sync with the shown recipe
         recipeListViewController?.setShownRecipe(id: recipeId, scrollToVisible: !animated)
+    }
+
+    /// detail screen of `recipe` that opens `editor` with its edit button
+    func makeRecipeDetail(for recipe: Recipe, editor: EditRecipeViewController) -> RecipeDetailViewController {
+        RecipeDetailViewController(recipeId: recipe.id!, editVC: editor, recipeName: recipe.formattedName)
     }
 }

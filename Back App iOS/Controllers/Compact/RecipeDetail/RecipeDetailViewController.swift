@@ -42,7 +42,7 @@ class RecipeDetailViewController: UITableViewController {
     private var tokens = Set<AnyCancellable>()
 
     /// id of the recipe used to get the recipeDetailItem or a recipe binding
-    private let recipeId: Int64
+    let recipeId: Int64
 
     /// edit recipe vc provided by the init used for pushing to the detail screen
     private let editVC: EditRecipeViewController

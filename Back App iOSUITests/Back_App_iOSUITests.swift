@@ -7,18 +7,12 @@ import BakingRecipeStrings
 
 final class Back_App_iOSUITests: BackAppUITestCase {
 
-    private var saveRecipeButton: XCUIElement { app.buttons[AccessibilityID.saveRecipeButton].firstMatch }
-    private var cancelRecipeButton: XCUIElement { app.buttons[AccessibilityID.cancelRecipeButton].firstMatch }
+    /// The edit button of a recipe's detail screen, shown after going back from a new recipe with input
+    private var editRecipeButton: XCUIElement { app.buttons[AccessibilityID.editRecipeButton].firstMatch }
     private var addStepCell: XCUIElement { cell(AccessibilityID.addStepCell) }
     private var editStepsButton: XCUIElement { app.buttons[AccessibilityID.editStepsButton].firstMatch }
     private var addIngredientCell: XCUIElement { cell(AccessibilityID.addIngredientCell) }
     private var amountTextField: XCUIElement { app.textFields[AccessibilityID.ingredientAmountField] }
-
-    /// "Delete" in the alert shown when cancelling a new recipe.
-    /// Alert actions can't have an accessibility identifier, so this one is found by its title.
-    private var cancelDeleteButton: XCUIElement {
-        app.alerts[AccessibilityID.cancelRecipeAlert].buttons["Delete"]
-    }
 
     // MARK: - Tests
 
@@ -34,8 +28,9 @@ final class Back_App_iOSUITests: BackAppUITestCase {
         doneButton.tap()
 
         goBack()
-        cancelRecipeButton.tap()
-        cancelDeleteButton.tap()
+        // the new recipe has input, so going back from its editor shows it
+        goBack()
+        assertExists(editRecipeButton)
     }
 
     func testAddingIngredientBug() throws {
@@ -52,8 +47,9 @@ final class Back_App_iOSUITests: BackAppUITestCase {
 
         goBack()
         goBack()
-        cancelRecipeButton.tap()
-        cancelDeleteButton.tap()
+        // the new recipe has input, so going back from its editor shows it
+        goBack()
+        assertExists(editRecipeButton)
     }
 
     func testIngredientMassTextConvertBug() throws {
@@ -97,7 +93,10 @@ final class Back_App_iOSUITests: BackAppUITestCase {
             addStep(step)
         }
 
-        saveRecipeButton.tap()
+        // going back shows the new recipe, then the list
+        goBack()
+        assertExists(editRecipeButton)
+        goBack()
 
         assertExists(app.staticTexts[recipe.name])
 
@@ -157,12 +156,29 @@ final class Back_App_iOSUITests: BackAppUITestCase {
     }
 
     func testInEditingDissmissCrash() throws {
+        // on iPad the blank recipe is left by picking another recipe
+        app.launchArguments.append("-includeTestingRecipe")
         app.launch()
         app.swipeDown()
 
         addButton.tap()
         nameTextField.tap()
-        cancelRecipeButton.tap()
+        leaveBlankRecipe()
+    }
+
+    /// Going back from a new recipe without any input returns to the list and removes the recipe.
+    func testAddingRecipeWithoutInputRemovesIt() throws {
+        // on iPad the blank recipe is left by picking another recipe
+        app.launchArguments.append("-includeTestingRecipe")
+        app.launch()
+
+        addButton.tap()
+        assertExists(nameTextField)
+        leaveBlankRecipe()
+
+        assertExists(addButton)
+        XCTAssertTrue(app.staticTexts["unnamed recipe"].waitForNonExistence(timeout: timeout),
+                      "the blank recipe was not removed")
     }
 
     // The schedule tests (testnormalSchedule, testScheduleInverted, testScheduleDiffrentDate,
@@ -244,6 +260,16 @@ final class Back_App_iOSUITests: BackAppUITestCase {
     // MARK: - Flows
 
     /// Opens `Recipe.example` in the edit recipe screen and enters edit mode in the steps section.
+    /// Leaves the editor of a new recipe without input: Back on iPhone; on iPad, where the list is shown
+    /// next to it and there is no back button, by picking another recipe (HIG: the sidebar selection drives the detail).
+    private func leaveBlankRecipe(file: StaticString = #filePath, line: UInt = #line) {
+        if showsRecipeList {
+            app.staticTexts[Recipe.example.name].tap()
+        } else {
+            goBack(file: file, line: line)
+        }
+    }
+
     private func openExampleRecipeInEditMode() {
         app.launchArguments.append("-includeTestingRecipe")
         app.launch()
@@ -369,6 +395,8 @@ final class Back_App_iOSUITests: BackAppUITestCase {
             assertExists(minutesWheel)
             minutesWheel.adjust(toPickerWheelValue: "\(Int(step.time / 60)) minutes")
         }
+        // close the picker again, it pushes the add ingredient row to the bottom edge of the screen
+        cell(AccessibilityID.stepDurationCell).tap()
 
         // ingredients
         for ingredient in step.ingredients {

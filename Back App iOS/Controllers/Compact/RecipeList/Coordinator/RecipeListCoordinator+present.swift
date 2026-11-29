@@ -6,23 +6,46 @@
 import SwiftUI
 import BackAppCore
 import BakingRecipeStrings
+import BakingRecipeFoundation
 
 extension RecipeListCoordinator {
-    func presentNewRecipePopover(from recipeListViewController: RecipeListViewController) {
+    func showNewRecipe(from recipeListViewController: RecipeListViewController) {
         DispatchQueue.main.async {
             do {
-                let recipeId = try self.delegate.appData.addBlankRecipe().id!
-                let editRecipeViewController = EditRecipeViewController(
-                    recipeId: recipeId, creating: true, appData: self.delegate.appData)
+                let recipe = try self.delegate.appData.addBlankRecipe()
+                let recipeId = recipe.id!
+                let editor = self.editRecipeViewController(for: recipeId)
 
-                let navigationController = UINavigationController(rootViewController: editRecipeViewController)
-                navigationController.modalPresentationStyle = .fullScreen
+                // while the recipe is blank, Back from the editor goes to the list and the recipe is deleted,
+                // after the first input the recipe's detail screen is inserted below the editor (HIG: no modal)
+                editor.didReceiveFirstInput = { [weak self, weak editor] in
+                    guard let self, let editor else { return }
+                    self.blankNewRecipeId = nil
+                    self.insertRecipeDetail(below: editor, for: recipeId)
+                }
 
-                recipeListViewController.present(navigationController, animated: true)
+                self.splitViewController.showDetailViewController(
+                    UINavigationController(rootViewController: editor), sender: recipeListViewController)
+                // reports the previously shown recipe as no longer shown, which deletes an earlier blank recipe,
+                // so the new one is only remembered afterwards
+                self.recipeListViewController?.setShownRecipe(id: recipeId, scrollToVisible: true)
+                self.blankNewRecipeId = recipeId
             } catch {
                 print(error)
             }
         }
+    }
+
+    /// puts the detail screen of the recipe below its editor, so Back from the editor shows the recipe
+    private func insertRecipeDetail(below editor: EditRecipeViewController, for recipeId: Int64) {
+        guard let navigationController = editor.navigationController,
+              let editorIndex = navigationController.viewControllers.firstIndex(of: editor),
+              let recipe = delegate.appData.record(with: recipeId, of: Recipe.self)
+        else { return }
+
+        var viewControllers = navigationController.viewControllers
+        viewControllers.insert(makeRecipeDetail(for: recipe, editor: editor), at: editorIndex)
+        navigationController.setViewControllers(viewControllers, animated: false)
     }
 
     func presentRoomTempSheet(from recipeListViewController: RecipeListViewController) {

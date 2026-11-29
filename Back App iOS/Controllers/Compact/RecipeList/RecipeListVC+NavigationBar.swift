@@ -24,14 +24,14 @@ extension RecipeListViewController {
                     self.openImportFilePopover()
                 }
                 let addAction = UIAction(title: Strings.addRecipe, image: UIImage(systemName: "plus")) { _ in
-                    self.presentAddRecipePopover(self.navigationItem.rightBarButtonItem!)
+                    self.addRecipe(self.navigationItem.rightBarButtonItem!)
                 }
                 
                 let addButtonItem = UIBarButtonItem(title: Strings.addRecipe, image: UIImage(systemName: "plus"), primaryAction: addAction, menu: UIMenu(children: [addAction, importAction]))
                 addButtonItem.accessibilityIdentifier = AccessibilityID.addRecipeButton
                 self.navigationItem.rightBarButtonItems = [addButtonItem, .flexible, editButtonItem]
             } else {
-                let addButtonItem = UIBarButtonItem(barButtonSystemItem: .add, target: self, action: #selector(self.presentAddRecipePopover))
+                let addButtonItem = UIBarButtonItem(barButtonSystemItem: .add, target: self, action: #selector(self.addRecipe))
                 addButtonItem.accessibilityIdentifier = AccessibilityID.addRecipeButton
                 let importButtonItem = UIBarButtonItem(image: UIImage(systemName: "arrow.down.doc"), style: .plain, target: self, action: #selector(self.openImportFilePopover))
                 self.navigationItem.rightBarButtonItems = [addButtonItem, importButtonItem, editButtonItem]
@@ -63,11 +63,9 @@ extension RecipeListViewController {
         self.present(documentPicker, animated: true)
     }
 
-    ///present popover for creating new recipe
-    @objc internal func presentAddRecipePopover(_ sender: UIBarButtonItem) {
-        delegate.presentNewRecipePopover(from: self)
-        //create the vc
-        
+    /// creates a new recipe and opens its editor
+    @objc internal func addRecipe(_ sender: UIBarButtonItem) {
+        delegate.showNewRecipe(from: self)
     }
 }
 
