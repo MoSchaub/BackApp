@@ -8,6 +8,7 @@ import GRDB
 @testable import Back_App
 @preconcurrency @testable import BackAppCore
 import BakingRecipeFoundation
+import BakingRecipeStrings
 
 /// Moving a step row must rebuild the edit recipe table from the database,
 /// otherwise the snapshot keeps the old order and substeps don't follow their superstep.

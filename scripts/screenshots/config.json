@@ -1,0 +1,206 @@
+{
+  "languages": [
+    "en",
+    "de",
+    "fr"
+  ],
+  "pose_command": "duoctl -d {udid} {pose}",
+  "screenshot_command": "duoctl -d {udid} screenshot {path}",
+  "devices": {
+    "iphone_6_3": {
+      "description": "iPhone 6.3\" display with Dynamic Island (iPhone 17 / 16 Pro class)",
+      "size": [
+        1206,
+        2622
+      ],
+      "simulators": [
+        "iPhone 17 Pro",
+        "iPhone 17",
+        "iPhone 16 Pro"
+      ],
+      "screen_corner_radius": 0.135,
+      "bezel": 0.032,
+      "dynamic_island": true,
+      "buttons": true,
+      "bleed": 0.14
+    },
+    "iphone_duo_outer": {
+      "description": "iPhone Duo, outer display",
+      "size": [
+        1398,
+        2034
+      ],
+      "simulators": [
+        "iPhone Duo"
+      ],
+      "pose": "close",
+      "fallback": "iphone_6_3",
+      "screen_corner_radius": 0.11,
+      "bezel": 0.032,
+      "dynamic_island": false,
+      "buttons": true,
+      "bleed": 0.12
+    },
+    "iphone_duo_inner": {
+      "description": "iPhone Duo, inner (unfolded) display",
+      "size": [
+        2007,
+        2853
+      ],
+      "simulators": [
+        "iPhone Duo"
+      ],
+      "pose": "open",
+      "fallback": "ipad_13",
+      "orientation": "landscape",
+      "screen_corner_radius": 0.045,
+      "bezel": 0.022,
+      "dynamic_island": false,
+      "buttons": false,
+      "bleed": 0.1
+    },
+    "ipad_13": {
+      "description": "iPad 13\" display",
+      "size": [
+        2064,
+        2752
+      ],
+      "orientation": "landscape",
+      "simulators": [
+        "iPad Pro 13-inch (M5)",
+        "iPad Pro 13-inch (M4)",
+        "iPad Air 13-inch (M3)"
+      ],
+      "screen_corner_radius": 0.035,
+      "bezel": 0.022,
+      "dynamic_island": false,
+      "buttons": false,
+      "bleed": 0.1
+    }
+  },
+  "style": {
+    "mode": "framed",
+    "background": [
+      "#3F4C93",
+      "#5C6BC0",
+      "#7482D1"
+    ],
+    "glows": [
+      {
+        "color": "#FF5053",
+        "x": 0.95,
+        "y": 0.08,
+        "radius": 0.55,
+        "opacity": 0.35
+      },
+      {
+        "color": "#FFC48A",
+        "x": 0.0,
+        "y": 0.62,
+        "radius": 0.6,
+        "opacity": 0.22
+      },
+      {
+        "color": "#2A3270",
+        "x": 0.6,
+        "y": 1.0,
+        "radius": 0.7,
+        "opacity": 0.45
+      }
+    ],
+    "caption_color": "#FFFFFF",
+    "highlight_color": "#FFC48A",
+    "subtitle_color": "#E3E6FA",
+    "frame_metal_light": "#9A9AA2",
+    "frame_metal_dark": "#3A3A40",
+    "frame_bezel": "#0B0B0D",
+    "shadow_color": "#0B0F2E",
+    "shadow_opacity": 0.55,
+    "fonts": [
+      "/System/Library/Fonts/SFNS.ttf",
+      "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+      "/Library/Fonts/Arial Bold.ttf",
+      "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+    ]
+  },
+  "screens": [
+    {
+      "id": "1_recipeList",
+      "caption": {
+        "en": "All your *bread recipes*",
+        "de": "Alle deine *Brotrezepte*",
+        "fr": "Toutes vos *recettes de pain*"
+      },
+      "subtitle": {
+        "en": "Saved on your device, favourites on top",
+        "de": "Auf deinem Gerät gespeichert, Favoriten oben",
+        "fr": "Enregistrées sur l'appareil, favorites en haut"
+      }
+    },
+    {
+      "id": "2_recipeDetail",
+      "caption": {
+        "en": "Everything *at a glance*",
+        "de": "Alles *auf einen Blick*",
+        "fr": "Tout *en un coup d'œil*"
+      },
+      "subtitle": {
+        "en": "Duration, dough weight and hydration",
+        "de": "Dauer, Teiggewicht und Hydration",
+        "fr": "Durée, poids de pâte et hydratation"
+      }
+    },
+    {
+      "id": "3_schedule",
+      "caption": {
+        "en": "Plan your *baking day*",
+        "de": "Plane deinen *Backtag*",
+        "fr": "Planifiez votre *journée de boulange*"
+      },
+      "subtitle": {
+        "en": "Times and scaled amounts for every step",
+        "de": "Zeiten und Mengen für jeden Schritt",
+        "fr": "Horaires et quantités pour chaque étape"
+      }
+    },
+    {
+      "id": "4_editRecipe",
+      "caption": {
+        "en": "Steps and *substeps*",
+        "de": "Schritte und *Unterschritte*",
+        "fr": "Étapes et *sous-étapes*"
+      },
+      "subtitle": {
+        "en": "Perfect for sourdough and pre-ferments",
+        "de": "Ideal für Sauerteig und Vorteige",
+        "fr": "Idéal pour levains et préferments"
+      }
+    },
+    {
+      "id": "5_stepDetail",
+      "caption": {
+        "en": "Water temperature, *calculated*",
+        "de": "Wassertemperatur, *berechnet*",
+        "fr": "Température de l'eau, *calculée*"
+      },
+      "subtitle": {
+        "en": "Based on your room temperature",
+        "de": "Passend zu deiner Raumtemperatur",
+        "fr": "Selon la température de la pièce"
+      }
+    },
+    {
+      "id": "6_ingredientDetail",
+      "caption": {
+        "en": "*Smart* ingredients",
+        "de": "Zutaten *automatisch erkannt*",
+        "fr": "Ingrédients *reconnus*"
+      },
+      "subtitle": {
+        "en": "Flour, water and starter recognised",
+        "de": "Mehl, Wasser und Anstellgut",
+        "fr": "Farine, eau et levain"
+      }
+    }
+  ]
+}
