@@ -91,9 +91,7 @@ final class ReadmeScreenshots: XCTestCase {
         XCTAssertTrue(staticText(text.step).waitForExistence(timeout: timeout))
         snapshot("3_schedule")
 
-        // back to the recipe detail (schedule -> schedule form -> recipe detail)
-        goBack()
-        goBack()
+        backToRecipeDetail()
 
         // 4. edit recipe, scrolled to the steps
         let edit = app.buttons[AccessibilityID.editRecipeButton].firstMatch
@@ -149,8 +147,27 @@ final class ReadmeScreenshots: XCTestCase {
 
     // MARK: - Helpers
 
+    /// Whether the recipe list and the recipe are shown side by side (iPad, unfolded iPhone Duo).
+    private var isSplitView: Bool {
+        app.navigationBars.allElementsBoundByIndex.filter { $0.exists && !$0.frame.isEmpty }.count > 1
+    }
+
+    /// Goes from the schedule back to the recipe detail.
+    private func backToRecipeDetail() {
+        if isSplitView {
+            // The detail column's first bar button can be the sidebar toggle instead of Back,
+            // so open the recipe again from the list, which shows a fresh recipe detail.
+            app.cells.containing(labelBeginningWith(text.recipe)).firstMatch.tap()
+            waitForAnimations()
+        } else {
+            // schedule -> schedule form -> recipe detail
+            goBack()
+            goBack()
+        }
+    }
+
     private func goBack() {
-        currentNavigationBar.buttons.element(boundBy: 0).tap()
+        app.navigationBars.firstMatch.buttons.element(boundBy: 0).tap()
         waitForAnimations()
     }
 

@@ -27,13 +27,19 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install duoctl (iPhone Duo fold control)
+        # without duoctl the Duo is skipped and compose.py uses the fallback devices
+        continue-on-error: true
         run: brew install skarol/tap/duoctl
 
       - name: List available simulators
         run: xcrun simctl list devices available
 
       - name: Capture and compose screenshots
-        run: scripts/screenshots/make_screenshots.sh ${{ github.event.inputs.devices }}
+        # the input goes through an environment variable, not into the script text,
+        # so it can't inject shell commands; word splitting into device keys is intended
+        env:
+          DEVICES: ${{ github.event.inputs.devices }}
+        run: scripts/screenshots/make_screenshots.sh $DEVICES
 
       - name: Upload screenshots
         uses: actions/upload-artifact@v4

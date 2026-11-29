@@ -37,13 +37,17 @@ fi
 find_simulator() {
     local key="$1"
     xcrun simctl list devices available --json | python3 -c "
-import json, sys
+import json, re, sys
 names = json.load(open('$CONFIG'))['devices']['$key'].get('simulators', [])
 runtimes = json.load(sys.stdin)['devices']
+
+def version(runtime):  # 'com.apple.CoreSimulator.SimRuntime.iOS-26-10' -> (26, 10)
+    match = re.search(r'iOS[- ]([0-9]+(?:[.-][0-9]+)*)', runtime)
+    return tuple(int(part) for part in re.split(r'[.-]', match.group(1))) if match else None
+
+ios = sorted((r for r in runtimes if version(r)), key=version, reverse=True)
 for name in names:
-    for runtime in sorted(runtimes, reverse=True):
-        if 'iOS' not in runtime:
-            continue
+    for runtime in ios:
         for device in runtimes[runtime]:
             if device['name'] == name:
                 print(device['udid'], device['name'], sep='\t')
@@ -134,6 +138,7 @@ for key in $DEVICES; do
     if [[ -z "$match" ]]; then
         echo "⚠︎  $key: none of the configured simulators is installed – skipping"
         echo "   (compose.py will use the 'fallback' device's screenshots if configured)"
+        rm -rf "${RAW_DIR:?}/$key"   # don't let screenshots of an earlier run stand in for this one
         continue
     fi
     udid="${match%%$'\t'*}"
@@ -152,6 +157,7 @@ for key in $DEVICES; do
     pose="$(json "print(c['devices']['$key'].get('pose', ''))")"
     if [[ -n "$pose" ]] && ! set_pose "$udid" "$pose"; then
         xcrun simctl shutdown "$udid" || true
+        rm -rf "${RAW_DIR:?}/$key"   # use the fallback device instead of an earlier run's screenshots
         continue
     fi
 
