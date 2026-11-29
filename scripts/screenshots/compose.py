@@ -21,7 +21,7 @@ import re
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -302,12 +302,14 @@ def main() -> int:
                 if not raw_path.exists():
                     missing.append(str(raw_path))
                     continue
+                # landscape iPad captures are stored rotated with an EXIF orientation
+                raw = ImageOps.exif_transpose(Image.open(raw_path))
                 if mode == "framed":
-                    image = compose(Image.open(raw_path), size, device, style,
+                    image = compose(raw, size, device, style,
                                     screen["caption"].get(lang, screen["caption"].get("en", "")),
                                     screen.get("subtitle", {}).get(lang, ""))
                 else:
-                    image = plain(Image.open(raw_path), size)
+                    image = plain(raw, size)
                 assert image.size == size and image.mode == "RGB"
                 out_path = args.out / lang / key / f"{screen['id']}.png"
                 out_path.parent.mkdir(parents=True, exist_ok=True)

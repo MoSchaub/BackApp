@@ -82,13 +82,25 @@ final class ReadmeScreenshots: XCTestCase {
 
         // 3. schedule
         start.tap()
+        // The quantity field gets focused shortly after the form appears, which
+        // replaces OK with a Done button. End editing first, then confirm.
+        let done = app.buttons[AccessibilityID.doneButton].firstMatch
         let ok = app.buttons[AccessibilityID.confirmScheduleButton].firstMatch
-        XCTAssertTrue(ok.waitForExistence(timeout: timeout))
-        ok.tap()
-        // the first tap can only end editing of the quantity field
-        waitForAnimations()
-        if ok.exists && ok.isHittable {
-            ok.tap()
+        // (the step names are also on the recipe detail below, so wait for the form to close)
+        // let the focus settle so OK isn't swapped for Done right as it is tapped
+        _ = done.waitForExistence(timeout: 3)
+        var confirmed = false
+        let deadline = Date().addingTimeInterval(timeout * 2)
+        while Date() < deadline {
+            if done.exists {
+                done.tap()
+            } else if ok.exists {
+                ok.tap()
+                confirmed = true
+            } else if confirmed {
+                break
+            }
+            waitForAnimations()
         }
         XCTAssertTrue(staticText(text.step).waitForExistence(timeout: timeout))
         snapshot("3_schedule")
