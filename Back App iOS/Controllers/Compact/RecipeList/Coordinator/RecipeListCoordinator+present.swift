@@ -20,7 +20,11 @@ extension RecipeListCoordinator {
                 // after the first input the recipe's detail screen is inserted below the editor (HIG: no modal)
                 editor.didReceiveFirstInput = { [weak self, weak editor] in
                     guard let self, let editor else { return }
-                    self.blankNewRecipeId = nil
+                    // the editor of a deleted blank recipe can still report input,
+                    // the coordinator may already track the next blank recipe then
+                    if self.blankNewRecipeId == recipeId {
+                        self.blankNewRecipeId = nil
+                    }
                     self.insertRecipeDetail(below: editor, for: recipeId)
                 }
 

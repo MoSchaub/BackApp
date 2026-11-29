@@ -180,6 +180,19 @@ extension HostSceneTests {
             #expect(recipeIds.contains(recipeId))
         }
 
+        /// The editor of a deleted blank recipe can still report input, e.g. from a cell's delayed callback.
+        /// That mustn't make the coordinator forget the next blank recipe.
+        @Test func inputInTheEditorOfADeletedRecipeKeepsTheNextBlankRecipeTracked() async throws {
+            try await show(horizontalSizeClass: .regular)
+            let (_, firstEditor) = try await addRecipe()
+            let (secondRecipeId, _) = try await addRecipe()
+
+            firstEditor.registerUserInput()
+            coordinator.showRecipeDetail(for: existingRecipe)
+
+            #expect(!recipeIds.contains(secondRecipeId))
+        }
+
         @Test func firstInputIsReportedOnce() throws {
             let editor = EditRecipeViewController(recipeId: try #require(existingRecipe.id), appData: appData)
             var reports = 0

@@ -29,9 +29,13 @@ class EditRecipeViewController: BackAppVC {
             self.appData.record(with: recipeId) ?? Recipe.example.recipe
         }
         set {
+            // after the recipe was deleted the getter returns the example, a cell can still report a change then
+            guard newValue.id == recipeId else { return }
             if newValue != self.recipe {
-                appData.update(newValue) { _ in
+                appData.update(newValue) { error in
                     self.updateNavBar()
+                    // nothing was saved, e.g. the recipe was deleted while a cell still reported a change
+                    guard error == nil else { return }
                     // the completion runs on the database queue, the first input builds the recipe's detail screen
                     DispatchQueue.main.async { self.registerUserInput() }
                 }
