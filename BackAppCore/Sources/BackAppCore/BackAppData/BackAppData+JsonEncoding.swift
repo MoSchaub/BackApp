@@ -31,6 +31,8 @@ public extension BackAppData {
         case mass
         case type
         case number
+        case minDuration
+        case maxDuration
     }
     
     ///exports all recipes to a file
@@ -41,26 +43,30 @@ public extension BackAppData {
     
     //encodes recipes with its steps and ingredients to a .bakingAppRecipeFile
     func exportRecipesToFile(recipes: [Recipe]) -> URL {
+        let data = exportData(for: recipes)
+
+        let url = FileManager.default.documentsDirectory.appendingPathComponent("exportedRecipes.bakingAppRecipe")
+
+         try! data.write(to: url)
+
+        return url
+    }
+
+    /// the contents of a .bakingAppRecipe file with the given recipes
+    internal func exportData(for recipes: [Recipe]) -> Data {
         let recipesJSON = recipes.map { encodeRecipeToJson(with: $0.id!) }
-        
+
         let json: JSON = [
             CodingKeys.recipes.rawValue:recipesJSON
         ]
-        
-        let url = FileManager.default.documentsDirectory.appendingPathComponent("exportedRecipes.bakingAppRecipe")
-        
-        let data: Data
+
         if #available(iOS 11.0, *) {
-            data = try! json.rawData(options: .sortedKeys)
+            return try! json.rawData(options: .sortedKeys)
         } else {
-            data = try! json.rawData(options: .prettyPrinted)
+            return try! json.rawData(options: .prettyPrinted)
         }
-        
-         try! data.write(to: url)
-        
-        return url
     }
-    
+
     private func encodeRecipeToJson(with id: Int64) -> JSON {
         guard let recipe = record(with: id, of: Recipe.self) else {
             return JSON()
@@ -111,6 +117,10 @@ public extension BackAppData {
         }
         if step.notes != "" {
             json[CodingKeys.notes.rawValue].string = step.notes
+        }
+        if let durationRange = step.durationRange {
+            json[CodingKeys.minDuration.rawValue].double = durationRange.lowerBound
+            json[CodingKeys.maxDuration.rawValue].double = durationRange.upperBound
         }
         
         return json

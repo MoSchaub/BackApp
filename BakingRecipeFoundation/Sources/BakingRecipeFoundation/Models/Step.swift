@@ -17,7 +17,16 @@ public struct Step: BakingRecipeRecord {
     public var name: String = ""
     
     /// how long the step takes
+    ///- NOTE: If the duration is flexible, this is the preferred duration.
     public var duration: TimeInterval = 60
+
+    /// the shortest the step can take, or nil if its duration isn't flexible
+    ///- NOTE: Use `durationRange` to read the bounds and `setDuration(_:_:)` to change them, so they stay around `duration`.
+    public var minDuration: TimeInterval? = nil
+
+    /// the longest the step can take, or nil if its duration isn't flexible
+    ///- NOTE: Use `durationRange` to read the bounds and `setDuration(_:_:)` to change them, so they stay around `duration`.
+    public var maxDuration: TimeInterval? = nil
     
     /// what the temp of the step is
     ///- NOTE: This is only not nil if the temp is something different from the room temperature
@@ -69,12 +78,101 @@ public struct Step: BakingRecipeRecord {
     
 }
 
+//MARK: - Flexible duration
+public extension Step {
+
+    /// one of the durations of a step that can be edited
+    enum DurationKind: CaseIterable, Sendable {
+        /// `duration`, which is used when the duration isn't flexible
+        case preferred
+        /// the shortest the step can take
+        case shortest
+        /// the longest the step can take
+        case longest
+    }
+
+    /// whether the step can take longer or shorter than `duration`
+    ///
+    /// Turning it on starts with the shortest and longest duration both at `duration`,
+    /// turning it off removes them.
+    var isDurationFlexible: Bool {
+        get {
+            minDuration != nil || maxDuration != nil
+        }
+        set {
+            if newValue {
+                minDuration = durationRange?.lowerBound ?? duration
+                maxDuration = durationRange?.upperBound ?? duration
+            } else {
+                minDuration = nil
+                maxDuration = nil
+            }
+        }
+    }
+
+    /// the shortest to the longest duration of the step, or nil if its duration isn't flexible
+    ///- NOTE: This always contains `duration`, even if the stored bounds don't, for example in an imported recipe.
+    var durationRange: ClosedRange<TimeInterval>? {
+        guard isDurationFlexible else { return nil }
+        let lowerBound = Swift.min(minDuration ?? duration, duration)
+        let upperBound = Swift.max(maxDuration ?? duration, duration)
+        return lowerBound...upperBound
+    }
+
+    /// the preferred, shortest or longest duration. For a step whose duration isn't flexible, these are all `duration`.
+    func duration(_ kind: DurationKind) -> TimeInterval {
+        switch kind {
+        case .preferred: return duration
+        case .shortest: return durationRange?.lowerBound ?? duration
+        case .longest: return durationRange?.upperBound ?? duration
+        }
+    }
+
+    /// Sets the preferred, shortest or longest duration and moves the others so that
+    /// shortest ≤ preferred ≤ longest still holds.
+    ///
+    /// Setting the shortest or longest duration makes the duration flexible.
+    mutating func setDuration(_ value: TimeInterval, _ kind: DurationKind) {
+        let range = durationRange
+        switch kind {
+        case .preferred:
+            duration = value
+            if let range {
+                minDuration = Swift.min(range.lowerBound, value)
+                maxDuration = Swift.max(range.upperBound, value)
+            }
+        case .shortest:
+            minDuration = value
+            duration = Swift.max(duration, value)
+            maxDuration = Swift.max(range?.upperBound ?? duration, duration)
+        case .longest:
+            maxDuration = value
+            duration = Swift.min(duration, value)
+            minDuration = Swift.min(range?.lowerBound ?? duration, duration)
+        }
+    }
+}
+
 //MARK: - Formatted Properties
 public extension Step {
     
     /// duration of the step formatted with the right unit
+    ///- NOTE: For a flexible duration, this is the preferred duration. Use `formattedDurationRange` to show the range.
     var formattedDuration: String {
         Int(duration/60).formattedDuration
+    }
+
+    /// the shortest to the longest duration, e.g. "2 h – 3 h", or `formattedDuration` if the duration isn't flexible
+    var formattedDurationRange: String {
+        guard let range = durationRange, range.lowerBound < range.upperBound else {
+            return formattedDuration
+        }
+        return Strings.durationRange(Int(range.lowerBound/60).formattedDuration, Int(range.upperBound/60).formattedDuration)
+    }
+
+    /// the preferred, shortest or longest duration formatted with the right unit
+    func formattedDuration(_ kind: DurationKind) -> String {
+        Int(duration(kind)/60).formattedDuration
     }
     
     /// the temperature of the step formatted with Celsius
@@ -117,6 +215,8 @@ public extension Step {
         public static let recipeId = Column(CodingKeys.recipeId)
         public static let superStepId = Column(CodingKeys.superStepId)
         public static let number = Column(CodingKeys.number)
+        public static let minDuration = Column(CodingKeys.minDuration)
+        public static let maxDuration = Column(CodingKeys.maxDuration)
     }
     
     /// Arange the selected columns and lock their order
@@ -138,7 +238,9 @@ public extension Step {
             Columns.superStepId,
             Columns.number,
             Columns.isKneadingStep,
-            Columns.endTemp
+            Columns.endTemp,
+            Columns.minDuration,
+            Columns.maxDuration
         ]
     }
 }
@@ -159,6 +261,8 @@ public extension Step {
         number = row[7]
         isKneadingStep = row[8] ?? false
         endTemp = row[9] ?? nil
+        minDuration = row[10] ?? nil
+        maxDuration = row[11] ?? nil
     }
 }
 

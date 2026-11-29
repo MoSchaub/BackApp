@@ -35,7 +35,8 @@ extension Step {
             cornerLabel.attributedText = NSAttributedString(string: BackAppData.shared.formattedStartDate(for: self, with: recipeId), attributes: [.font: UIFont.preferredFont(forTextStyle: .body)])
             cornerLabel.textColor = .primaryCellTextColor
         } else {
-            cornerLabel.attributedText = NSAttributedString(string: formattedDuration, attributes: [.font:UIFont.preferredFont(forTextStyle: .subheadline)])
+            // the range for a flexible duration, e.g. "2 h – 3 h"
+            cornerLabel.attributedText = NSAttributedString(string: formattedDurationRange, attributes: [.font:UIFont.preferredFont(forTextStyle: .subheadline)])
             cornerLabel.textColor = .secondaryCellTextColor
         }
 

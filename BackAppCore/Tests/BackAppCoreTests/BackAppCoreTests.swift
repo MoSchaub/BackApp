@@ -65,7 +65,7 @@ struct BackAppCoreTests {
     func stepDatabaseSchema() throws {
         try assertTableSchema(
             existsName: "Step",
-            expectedColumns: ["id", "name", "duration", "isKneadingStep", "temperature", "notes", "recipeId", "superStepId", "number", "endTemp"]
+            expectedColumns: ["id", "name", "duration", "isKneadingStep", "temperature", "notes", "recipeId", "superStepId", "number", "endTemp", "minDuration", "maxDuration"]
         )
     }
 

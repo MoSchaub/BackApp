@@ -95,6 +95,14 @@ public struct BackAppData: Sendable {
             })
         }
 
+        // fourth migration: flexible step durations
+        migrator.registerMigration("v4") { db in
+            try db.alter(table: "Step") { t in
+                t.add(column: Step.Columns.minDuration.name, .double)
+                t.add(column: Step.Columns.maxDuration.name, .double)
+            }
+        }
+
 
         return migrator
     }

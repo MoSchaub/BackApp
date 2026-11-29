@@ -463,6 +463,29 @@
         }
       }
     },
+    "durationRange" : {
+      "comment" : "The shortest to the longest duration of a step; both arguments are formatted durations",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ – %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ – %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ – %2$@"
+          }
+        }
+      }
+    },
     "dynamicTemp" : {
       "localizations" : {
         "de" : {
@@ -658,6 +681,29 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Favoris"
+          }
+        }
+      }
+    },
+    "flexibleDuration" : {
+      "comment" : "Switch in the step detail that lets a step take longer or shorter than its duration",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "flexible Dauer"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "flexible duration"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Durée flexible"
           }
         }
       }
@@ -1156,6 +1202,29 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Licences"
+          }
+        }
+      }
+    },
+    "longestDuration" : {
+      "comment" : "The longest a step with a flexible duration can take",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "längste Dauer"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "longest duration"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Durée maximale"
           }
         }
       }
@@ -1840,6 +1909,29 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Partager"
+          }
+        }
+      }
+    },
+    "shortestDuration" : {
+      "comment" : "The shortest a step with a flexible duration can take",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kürzeste Dauer"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "shortest duration"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Durée minimale"
           }
         }
       }

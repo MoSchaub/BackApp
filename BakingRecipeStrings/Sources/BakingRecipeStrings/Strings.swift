@@ -88,6 +88,9 @@ public struct Strings {
     public static var addFavorite = NSLocalizedString("addFavorite", bundle: .module, comment: "")
     public static var removeFavorite = NSLocalizedString("removeFavorite", bundle: .module, comment: "")
     public static var endTemp = NSLocalizedString("endTemp", bundle: .module, comment: "")
+    public static let flexibleDuration = NSLocalizedString("flexibleDuration", bundle: .module, comment: "Switch in the step detail that lets a step take longer or shorter than its duration")
+    public static let shortestDuration = NSLocalizedString("shortestDuration", bundle: .module, comment: "The shortest a step with a flexible duration can take")
+    public static let longestDuration = NSLocalizedString("longestDuration", bundle: .module, comment: "The longest a step with a flexible duration can take")
     public static var duplicate = NSLocalizedString("duplicate", bundle: .module, comment: "")
     public static var addRecipe = NSLocalizedString("addRecipe", bundle: .module, comment: "")
     public static var license = NSLocalizedString("License", bundle: .module, comment: "")
@@ -138,6 +141,11 @@ public struct Strings {
     /// Message after importing recipes from a file
     public static func recipesImported(_ count: Int) -> String {
         String.localizedStringWithFormat(NSLocalizedString("recipesImportedCount", bundle: .module, comment: "Alert message after importing recipes from a file"), count)
+    }
+
+    /// The shortest to the longest duration of a step, e.g. "2 h – 3 h 30 min"
+    public static func durationRange(_ shortest: String, _ longest: String) -> String {
+        String.localizedStringWithFormat(NSLocalizedString("durationRange", bundle: .module, comment: "The shortest to the longest duration of a step; both arguments are formatted durations"), shortest, longest)
     }
 
     /// Last line of an exported recipe, e.g. "Done: 08.11.26, 14:00"

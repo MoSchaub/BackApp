@@ -24,3 +24,14 @@ public class RoleDetailItem<Role: Equatable>: DetailItem {
         super.init(name: name, detailLabel: detailLabel)
     }
 }
+
+/// An item for the expanded picker below a fixed row, e. g. the duration picker below the duration row.
+/// `role` is the role of the row the picker belongs to.
+public class RolePickerItem<Role: Equatable>: Item {
+    public let role: Role
+
+    public init(role: Role) {
+        self.role = role
+        super.init()
+    }
+}

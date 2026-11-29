@@ -36,6 +36,12 @@ enum AccessibilityID {
 
     static let stepDurationCell = "stepDurationCell"
     static let stepDurationPicker = "stepDurationPicker"
+    /// The switch row that makes a step's duration flexible
+    static let flexibleDurationSwitch = "flexibleDurationSwitch"
+    static let shortestDurationCell = "shortestDurationCell"
+    static let shortestDurationPicker = "shortestDurationPicker"
+    static let longestDurationCell = "longestDurationCell"
+    static let longestDurationPicker = "longestDurationPicker"
     static let addIngredientCell = "addIngredientCell"
 
     // MARK: Ingredient detail
