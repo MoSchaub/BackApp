@@ -24,11 +24,15 @@ class RecipeListDataSource: UITableViewDiffableDataSource<HomeSection, BackAppDa
 
     private var recipesListPublisher: AnyCancellable!
 
+    /// the database the list shows
+    private let appData: BackAppData
+
     /// called on the main thread after every update of the table view,
     /// e.g. to select the recipe shown in the split view's secondary column again
     var didApplySnapshot: (() -> Void)?
 
-    init(tableView: UITableView) {
+    init(tableView: UITableView, appData: BackAppData) {
+        self.appData = appData
 
         super.init(tableView: tableView) { (_, _, recipeListItem) -> UITableViewCell? in
             RecipeCell(name: recipeListItem.recipe.formattedName, minuteLabel: Strings.stepsCount(recipeListItem.stepCount), imageData: recipeListItem.recipe.imageData, reuseIdentifier: Strings.recipeCell)
@@ -49,7 +53,7 @@ class RecipeListDataSource: UITableViewDiffableDataSource<HomeSection, BackAppDa
     }
 
     private func attachRecipeListPublisher() {
-        self.recipesListPublisher = BackAppData.shared.recipeListPublisher
+        self.recipesListPublisher = self.appData.recipeListPublisher
             .sink(receiveCompletion: { _ in }) { recipeListItems in
                 self.update(recipeListItems: recipeListItems)
             }
@@ -101,7 +105,7 @@ class RecipeListDataSource: UITableViewDiffableDataSource<HomeSection, BackAppDa
         // get the recipe
         guard let recipe = self.itemIdentifier(for: indexPath)?.recipe else { return }
         //delete it
-        BackAppData.shared.delete(recipe)
+        self.appData.delete(recipe)
     }
 
     //wether a row can be deleted or not
@@ -120,7 +124,7 @@ class RecipeListDataSource: UITableViewDiffableDataSource<HomeSection, BackAppDa
         guard destinationIndexPath.row < snapshot.numberOfItems(inSection: .recipes) else { reset(); return }
         guard destinationIndexPath.section == 0 && snapshot.numberOfSections == 1 || destinationIndexPath.section == 1 && snapshot.numberOfSections == 2 else { reset(); return}
         guard snapshot.numberOfItems(inSection: .recipes) > sourceIndexPath.row else { reset(); return }
-        BackAppData.shared.moveRecipe(from: sourceIndexPath.row, to: destinationIndexPath.row)
+        self.appData.moveRecipe(from: sourceIndexPath.row, to: destinationIndexPath.row)
     }
 
     //wether a row can be moved or not

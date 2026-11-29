@@ -224,7 +224,7 @@ private extension RecipeListViewController {
     // MARK: - DataSource
 
     private func makeDataSource() -> DataSource {
-        RecipeListDataSource(tableView: tableView)
+        RecipeListDataSource(tableView: tableView, appData: appData)
     }
 }
 
