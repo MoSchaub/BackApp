@@ -5,14 +5,14 @@
 ### New
 
 - **The app reopens your last recipe.** If iOS closes the app in the background, you come back to the recipe you were looking at instead of the recipe list. Recipes you deleted in the meantime are not reopened. (#29, #49)
-- **New recipes open next to the list.** Adding a recipe opens its editor in the detail column on iPad and like any other screen on iPhone, instead of covering the whole screen. Changes are saved as you type, so there's no Cancel or Save button anymore. Going back shows the new recipe, or removes it if you didn't enter anything. On iPad, picking another recipe also removes a new recipe without input.
+- **New recipes open next to the list.** Adding a recipe opens its editor in the detail column on iPad and like any other screen on iPhone, instead of covering the whole screen. Changes are saved as you type, so there's no Cancel or Save button anymore. Going back shows the new recipe, or removes it if you didn't enter anything. On iPad, picking another recipe also removes a new recipe without input. (#60)
 
 ### Fixes
 
 - **Importing recipes on iPad works again.** Opening a recipe file from the Files app could open the app in a new window without importing anything. The same happened when a file launched the app. If a file can't be read, you now get an error message instead of nothing. (#35, #44)
 - **The recipe list marks the open recipe.** When the list is shown next to a recipe (on iPad, and on larger iPhones in landscape) and the app reopened your last recipe, or the list reloaded, no recipe in the list was selected. The open recipe's row now stays selected, and is scrolled into view when the app reopens it. Opening the import dialog, adding or cancelling a new recipe, or deleting another recipe no longer clears the selection. (#56)
 - **Selected and focused rows are easier to see.** With a hardware keyboard on iPad, the focus ring around a recipe in the list was a sharp rectangle that didn't fit the rounded rows. It now follows their rounded corners. Selected rows in all lists now stand out more from the other rows. In dark mode their text no longer turns white, which was hard to read. (#56)
-- **The Done button shows up while editing a recipe on iPhone.** Typing in a recipe's name or quantity showed the settings button instead of Done.
+- **The Done button shows up while editing a recipe on iPhone.** Typing in a recipe's name or quantity showed the settings button instead of Done. (#60)
 - **Reordering steps next to substeps works.** Dragging a step next to a substep could move the wrong step, or nothing at all. (#37, #43)
 - **The step list updates after reordering.** After dragging a step, its substeps stayed behind, and the list could show the old order again. The list now stays in edit mode after each move, doesn't jump, and steps can't be dropped on the add step row. Edit mode ends when you leave the screen. (#55)
 - **Durations and start times account for nested substeps.** A step's total duration followed the substep with the longest duration of its own, not the longest chain of substeps. So a short substep with long substeps of its own was left out, and some substeps were scheduled after their parent step. (#48)
