@@ -149,9 +149,10 @@ final class ReadmeScreenshots: XCTestCase {
 
     // MARK: - Helpers
 
-    /// Whether the recipe list and the recipe are shown side by side (iPad, unfolded iPhone Duo).
+    /// Whether the recipe list is shown next to the recipe (iPad, unfolded iPhone Duo),
+    /// the same check as `BackAppUITestCase.showsRecipeList`.
     private var isSplitView: Bool {
-        app.navigationBars.allElementsBoundByIndex.filter { $0.exists && !$0.frame.isEmpty }.count > 1
+        app.buttons[AccessibilityID.addRecipeButton].firstMatch.isHittable
     }
 
     /// Goes from the schedule back to the recipe detail.
@@ -168,8 +169,13 @@ final class ReadmeScreenshots: XCTestCase {
         }
     }
 
-    private func goBack() {
-        app.navigationBars.firstMatch.buttons.element(boundBy: 0).tap()
+    /// Taps the system back button. Found by its system identifier and waited for, because on
+    /// the iPhone Duo it sits in the bar at the side, not in the navigation bar, and appears a
+    /// moment after the screen (like `BackAppUITestCase.goBack`).
+    private func goBack(file: StaticString = #filePath, line: UInt = #line) {
+        let back = app.buttons["BackButton"].firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: timeout), "no back button", file: file, line: line)
+        back.tap()
         waitForAnimations()
     }
 
