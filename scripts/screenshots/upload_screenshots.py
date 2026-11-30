@@ -227,9 +227,18 @@ def main():
     if args.list_sets:
         print(f"screenshot sets of version {version['attributes']['versionString']}")
         for locale, localization_id in sorted(localizations.items()):
-            for screenshot_set in asc.all(f"/appStoreVersionLocalizations/{localization_id}/appScreenshotSets"):
-                count = len(asc.all(f"/appScreenshotSets/{screenshot_set['id']}/appScreenshots"))
-                print(f"  {locale} {screenshot_set['attributes']['screenshotDisplayType']}: {count} screenshots")
+            sets = asc.all(f"/appStoreVersionLocalizations/{localization_id}/appScreenshotSets")
+            if not sets:
+                print(f"  {locale}: no screenshot sets")
+            for screenshot_set in sets:
+                screenshots = asc.all(f"/appScreenshotSets/{screenshot_set['id']}/appScreenshots")
+                sizes = {}
+                for screenshot in screenshots:
+                    asset = screenshot["attributes"].get("imageAsset") or {}
+                    size = f"{asset.get('width')}x{asset.get('height')}"
+                    sizes[size] = sizes.get(size, 0) + 1
+                print(f"  {locale} {screenshot_set['attributes']['screenshotDisplayType']}: "
+                      f"{len(screenshots)} screenshots {sizes}")
         return
     print(f"uploading to version {version['attributes']['versionString']}")
 
