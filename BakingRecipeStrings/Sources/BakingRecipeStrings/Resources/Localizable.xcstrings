@@ -1211,6 +1211,29 @@
         }
       }
     },
+    "more" : {
+      "comment" : "Accessibility label and title of the button that opens Edit and Settings in the sidebar",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus"
+          }
+        }
+      }
+    },
     "name" : {
       "localizations" : {
         "de" : {

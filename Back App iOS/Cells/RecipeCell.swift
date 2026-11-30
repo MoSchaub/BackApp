@@ -73,9 +73,12 @@ private extension RecipeCell {
             return nil
         }
         let height = self.bounds.height
-        // The accessory shows the photo aspect filled, so decode it a few times
-        // larger than the accessory instead of at full camera resolution.
-        let maxPixelSize = height * 3 * UITraitCollection.current.displayScale
+        // Decode the photo much smaller than full camera resolution, but large enough for the accessory:
+        // this runs from init, before the row knows its height (taller with large Dynamic Type)
+        // or its display scale (0 while unspecified, which decoded a single pixel), so assume
+        // a generous row height and the largest display scale.
+        let thumbnailWidth = max(height, 88) * 1.5
+        let maxPixelSize = thumbnailWidth * 3
         guard let image = UIImage.downsampled(from: imageData, maxPixelSize: maxPixelSize) else {
             return nil
         }

@@ -25,6 +25,8 @@ public enum AccessibilityID {
     public static let settingsButton = "settingsButton"
     /// The pencil that starts editing the list, or in the sidebar its action in the overflow menu
     public static let editRecipeListAction = "editRecipeListAction"
+    /// The ⋯ button of the sidebar, its menu holds Edit and Settings
+    public static let moreButton = "moreButton"
 
     // MARK: Recipe detail
 

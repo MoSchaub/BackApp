@@ -9,7 +9,7 @@ protocol BackAppCoordinatorDelegate {
     func cordinatorDidCompleteStart()
 }
 
-final class BackAppCoordinator: NSObject, Coordinator, RecipeListCoordinatorDelegate {
+final class BackAppCoordinator: Coordinator, RecipeListCoordinatorDelegate {
 
     var childCoordinators: [Coordinator] = []
 
@@ -20,6 +20,9 @@ final class BackAppCoordinator: NSObject, Coordinator, RecipeListCoordinatorDele
     internal var appData: BackAppData
 
     private let window: UIWindow
+
+    /// keeps the placeholder in the detail column while no recipe is shown, the split view only holds it weakly
+    private var splitViewDelegate: RecipeSplitViewDelegate?
 
     init(windowScene: UIWindowScene) {
         self.window = UIWindow(windowScene: windowScene)
@@ -34,7 +37,6 @@ final class BackAppCoordinator: NSObject, Coordinator, RecipeListCoordinatorDele
         }
 
         self.appData = BackAppData.shared
-        super.init()
 
         splitViewController.preferredDisplayMode = .oneBesideSecondary
         if #available(iOS 26.0, *) {
@@ -42,19 +44,22 @@ final class BackAppCoordinator: NSObject, Coordinator, RecipeListCoordinatorDele
         }
 
         // show a placeholder in the detail column until a recipe is selected
-        let placeholder = Self.makePlaceholder()
+        let placeholder = RecipeSplitViewDelegate.makePlaceholder()
         if splitViewController.style == .unspecified {
             splitViewController.viewControllers = [navigationController, placeholder]
         } else {
             splitViewController.setViewController(navigationController, for: .primary)
             splitViewController.setViewController(placeholder, for: .secondary)
         }
-        splitViewController.delegate = self
+        let splitViewDelegate = RecipeSplitViewDelegate(
+            isShowingRecipe: { [weak self] in self?.recipeListViewController?.shownRecipeId != nil },
+            didCollapseOrExpand: { [weak self] in self?.recipeListViewController?.configureNavigationBar() })
+        splitViewController.delegate = splitViewDelegate
+        self.splitViewDelegate = splitViewDelegate
     }
 
-    /// The placeholder for the split view's detail column, wrapped in a navigation controller like the recipe detail
-    static func makePlaceholder() -> UINavigationController {
-        UINavigationController(rootViewController: RecipePlaceholderViewController())
+    private var recipeListViewController: RecipeListViewController? {
+        childCoordinators.lazy.compactMap { ($0 as? RecipeListCoordinator)?.recipeListViewController }.first
     }
 
     func start() {
@@ -93,37 +98,4 @@ final class BackAppCoordinator: NSObject, Coordinator, RecipeListCoordinatorDele
 
     func stop() {}
     
-}
-
-// MARK: - Split view
-
-extension BackAppCoordinator: UISplitViewControllerDelegate {
-
-    private func isPlaceholder(_ viewController: UIViewController?) -> Bool {
-        (viewController as? UINavigationController)?.viewControllers.first is RecipePlaceholderViewController
-            || viewController is RecipePlaceholderViewController
-    }
-
-    // Column style (iOS 26+): when the split view collapses (iPhone, folding the Duo, narrow iPad window),
-    // show the recipe list instead of the placeholder.
-    func splitViewController(_ svc: UISplitViewController,
-                             topColumnForCollapsingToProposedTopColumn proposedTopColumn: UISplitViewController.Column) -> UISplitViewController.Column {
-        isPlaceholder(svc.viewController(for: .secondary)) ? .primary : proposedTopColumn
-    }
-
-    // Classic style: drop the placeholder when collapsing instead of pushing it onto the list
-    func splitViewController(_ splitViewController: UISplitViewController,
-                             collapseSecondary secondaryViewController: UIViewController,
-                             onto primaryViewController: UIViewController) -> Bool {
-        isPlaceholder(secondaryViewController)
-    }
-
-    // Classic style: when expanding with only the list on screen, show the placeholder next to it
-    func splitViewController(_ splitViewController: UISplitViewController,
-                             separateSecondaryFrom primaryViewController: UIViewController) -> UIViewController? {
-        guard let primary = primaryViewController as? UINavigationController, primary.viewControllers.count <= 1 else {
-            return nil
-        }
-        return Self.makePlaceholder()
-    }
 }

@@ -57,22 +57,17 @@ class BackAppUITestCase: XCTestCase {
     // MARK: - Helpers
 
     /// Opens the settings from the recipe list.
-    /// In the sidebar the settings are an action in the navigation bar's overflow menu (⋯), on the iPhone a button.
+    /// In the sidebar the settings are an action in the menu of the ⋯ button, on the iPhone a button.
     func openSettings(file: StaticString = #filePath, line: UInt = #line) {
         guard isSplitView else {
             settingsButton.tap()
             return
         }
-        // the system overflow button has no identifier, only its label
-        let overflowButton = app.navigationBars.buttons["More"].firstMatch
-        guard overflowButton.waitForExistence(timeout: timeout) else {
-            XCTFail("overflow menu button not found in\n\(app.debugDescription)", file: file, line: line)
-            return
-        }
-        overflowButton.tap()
+        let moreButton = app.buttons[AccessibilityID.moreButton].firstMatch
+        assertExists(moreButton, file: file, line: line)
+        moreButton.tap()
 
-        let settingsAction = app.buttons.matching(
-            NSPredicate(format: "identifier == %@ OR label == %@", AccessibilityID.settingsButton, "Settings")).firstMatch
+        let settingsAction = app.buttons[AccessibilityID.settingsButton].firstMatch
         assertExists(settingsAction, file: file, line: line)
         settingsAction.tap()
     }

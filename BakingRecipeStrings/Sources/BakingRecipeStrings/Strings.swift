@@ -72,6 +72,8 @@ public struct Strings {
     public static let startDate = NSLocalizedString("startDate", bundle: .module, comment: "")
     public static let endDate = NSLocalizedString("endDate", bundle: .module, comment: "")
     public static let settings = NSLocalizedString("settings", bundle: .module, comment: "")
+    /// title of the button that opens Edit and Settings in the sidebar
+    public static let more = NSLocalizedString("more", bundle: .module, comment: "")
     public static let kneadingHeating = NSLocalizedString("kneadingHeating", bundle: .module, comment: "")
     public static let kneadingHeatCellPlaceholder = NSLocalizedString("kneadingHeatCellPlaceholder", bundle: .module, comment: "")
     public static let language = NSLocalizedString("language", bundle: .module, comment: "")

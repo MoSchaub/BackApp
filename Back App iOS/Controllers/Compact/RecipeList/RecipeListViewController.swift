@@ -102,7 +102,7 @@ class RecipeListViewController: UITableViewController {
                 }
                 // the recipe is gone, so show the placeholder in the detail column again
                 if let splitViewController = self.splitViewController, !splitViewController.isCollapsed {
-                    splitViewController.showDetailViewController(BackAppCoordinator.makePlaceholder(), sender: self)
+                    splitViewController.showDetailViewController(RecipeSplitViewDelegate.makePlaceholder(), sender: self)
                 }
                 self.setShownRecipe(id: nil)
             }
@@ -152,22 +152,37 @@ class RecipeListViewController: UITableViewController {
         // and `clearsSelectionOnViewWillAppear` deselects its row
         let isCollapsed = splitViewController?.isCollapsed ?? true
         if isCollapsed {
-            // the list also starts to appear when the user starts swiping back,
-            // the recipe is only no longer shown once that swipe wasn't cancelled
+            // The list also starts to appear when the user starts swiping back, when the split view expands
+            // (e.g. unfolding the iPhone Duo) while it still counts as collapsed, and on launch right before a
+            // restored recipe is pushed. So the recipe is only no longer shown once the swipe wasn't cancelled,
+            // the split view is still collapsed and the list is the top screen.
+            let forgetShownRecipeIfStillCollapsed = { [weak self] in
+                guard let self, self.splitViewController?.isCollapsed ?? true,
+                      self.navigationController?.topViewController === self
+                else { return }
+                self.shownRecipeId = nil
+            }
             if let transitionCoordinator {
                 transitionCoordinator.animate(alongsideTransition: nil) { context in
                     if !context.isCancelled {
-                        self.shownRecipeId = nil
+                        forgetShownRecipeIfStillCollapsed()
                     }
                 }
             } else {
-                shownRecipeId = nil
+                DispatchQueue.main.async(execute: forgetShownRecipeIfStillCollapsed)
             }
         }
         // in an expanded split view the list also appears again after a full screen presentation,
         // e.g. the editor for a new recipe, the selected row still marks the shown recipe there
         clearsSelectionOnViewWillAppear = isCollapsed
         super.viewWillAppear(animated)
+    }
+
+    override func viewIsAppearing(_ animated: Bool) {
+        super.viewIsAppearing(animated)
+        // the bar layout depends on whether the split view is collapsed, which is only known from here on:
+        // the bar built on load could otherwise stay in the wrong layout until the next size change
+        configureNavigationBar()
     }
 
     override func viewDidAppear(_ animated: Bool) {
