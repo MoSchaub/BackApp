@@ -19,6 +19,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 CONFIG="$HERE/config.json"
 RAW_DIR="$ROOT/build/appstore-screenshots/raw"
+RESULTS_DIR="$ROOT/build/appstore-screenshots/results"
+mkdir -p "$RESULTS_DIR"
 DERIVED_DATA="$ROOT/build/appstore-screenshots/DerivedData"
 SCHEME="Back App Debug"
 TEST_ID="Back App iOSUITests/ReadmeScreenshots/testTakeReadmeScreenshots"
@@ -201,18 +203,33 @@ for key in $DEVICES; do
             serve_screenshots "$udid" "$out" &
             server=$!
         fi
-        TEST_RUNNER_SCREENSHOT_DIR="$out" \
-        TEST_RUNNER_SCREENSHOT_LANGUAGE="$lang" \
-        TEST_RUNNER_SCREENSHOT_ORIENTATION="$orientation" \
-        TEST_RUNNER_SCREENSHOT_CAPTURE="$([[ -n "$pose" ]] && echo host || echo device)" \
-        xcodebuild test-without-building \
-            -project "$ROOT/BackApp.xcodeproj" \
-            -scheme "$SCHEME" \
-            -destination "id=$udid" \
-            -derivedDataPath "$DERIVED_DATA" \
-            -only-testing:"$TEST_ID" \
-            -testLanguage "$lang" \
-            -quiet
+        # The first UI test on a freshly booted simulator can fail with "Timed out while loading
+        # Accessibility" (seen with iOS 26.5 on GitHub Actions), so try once more before giving up.
+        # The test results show why a capture failed, the workflow uploads them then.
+        for attempt in 1 2; do
+            result="$RESULTS_DIR/$key-$lang-$attempt.xcresult"
+            rm -rf "$result"
+            if TEST_RUNNER_SCREENSHOT_DIR="$out" \
+                TEST_RUNNER_SCREENSHOT_LANGUAGE="$lang" \
+                TEST_RUNNER_SCREENSHOT_ORIENTATION="$orientation" \
+                TEST_RUNNER_SCREENSHOT_CAPTURE="$([[ -n "$pose" ]] && echo host || echo device)" \
+                xcodebuild test-without-building \
+                    -project "$ROOT/BackApp.xcodeproj" \
+                    -scheme "$SCHEME" \
+                    -destination "id=$udid" \
+                    -derivedDataPath "$DERIVED_DATA" \
+                    -only-testing:"$TEST_ID" \
+                    -testLanguage "$lang" \
+                    -resultBundlePath "$result" \
+                    -quiet; then
+                break
+            fi
+            if [[ $attempt == 2 ]]; then
+                echo "✗ capturing $key ($lang) failed twice, see $RESULTS_DIR" >&2
+                exit 1
+            fi
+            echo "    capturing failed, trying again"
+        done
         [[ -n "$server" ]] && { kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; }
         echo "    $(ls "$out" | wc -l | tr -d ' ') screenshots"
         check_aspect "$key" "$out"
