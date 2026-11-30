@@ -14,13 +14,14 @@ Devices without a display type and locales the version doesn't have are skipped.
 Uses the App Store Connect API with an API key (Users and Access > Integrations):
     ASC_KEY_ID        key ID
     ASC_ISSUER_ID     issuer ID
-    ASC_PRIVATE_KEY   contents of the .p8 file (or ASC_PRIVATE_KEY_PATH: its path)
+    ASC_PRIVATE_KEY   contents of the .p8 file, as text or base64 (or ASC_PRIVATE_KEY_PATH: its path)
 
     upload_screenshots.py --dry-run            # check files and mapping, no key needed
     upload_screenshots.py [--version 1.4] [--devices iphone_6_3 ipad_13]
 """
 
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -186,6 +187,9 @@ def main():
     private_key = os.environ.get("ASC_PRIVATE_KEY")
     if not private_key and os.environ.get("ASC_PRIVATE_KEY_PATH"):
         private_key = Path(os.environ["ASC_PRIVATE_KEY_PATH"]).read_text()
+    if private_key and "BEGIN PRIVATE KEY" not in private_key:
+        # the GitHub secret may hold the .p8 file base64 encoded
+        private_key = base64.b64decode(private_key).decode()
     missing = [name for name, value in (("ASC_KEY_ID", os.environ.get("ASC_KEY_ID")),
                                         ("ASC_ISSUER_ID", os.environ.get("ASC_ISSUER_ID")),
                                         ("ASC_PRIVATE_KEY", private_key)) if not value]

@@ -69,9 +69,9 @@ jobs:
         # only when asked for, it replaces the screenshots in App Store Connect
         if: ${{ github.event.inputs.upload == 'true' }}
         env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          ASC_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.APPSTORE_API_KEY }}
           APP_VERSION: ${{ github.event.inputs.app_version }}
           DEVICES: ${{ github.event.inputs.devices }}
         # inputs go through environment variables, not into the script text

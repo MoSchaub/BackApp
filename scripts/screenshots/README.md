@@ -64,8 +64,10 @@ role App Manager), given as environment variables:
 | `ASC_ISSUER_ID` | the issuer ID |
 | `ASC_PRIVATE_KEY` | the contents of the `.p8` file (or `ASC_PRIVATE_KEY_PATH` with its path) |
 
-On GitHub, add them as repository secrets with the same names and tick **upload** when running
-the **App Store Screenshots** workflow. Without the tick it only creates the artifact.
+On GitHub the workflow takes them from the repository secrets `APPSTORE_KEY_ID`,
+`APPSTORE_ISSUER_ID` and `APPSTORE_API_KEY` (the `.p8` as text or base64), the same key the
+release workflow uses. Tick **upload** when running the **App Store Screenshots** workflow;
+without the tick it only creates the artifact.
 
 ## iPhone Duo
 
