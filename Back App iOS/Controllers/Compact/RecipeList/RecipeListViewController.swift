@@ -151,7 +151,9 @@ class RecipeListViewController: UITableViewController {
         // navigating back to the list in a collapsed split view: no recipe is shown anymore,
         // and `clearsSelectionOnViewWillAppear` deselects its row
         let isCollapsed = splitViewController?.isCollapsed ?? true
-        if isCollapsed {
+        // on its first appearance no recipe was shown before it, and a restored recipe pushed right after
+        // mustn't be forgotten by the deferred check below
+        if isCollapsed, !isMovingToParent {
             // The list also starts to appear when the user starts swiping back, when the split view expands
             // (e.g. unfolding the iPhone Duo) while it still counts as collapsed, and on launch right before a
             // restored recipe is pushed. So the recipe is only no longer shown once the swipe wasn't cancelled,

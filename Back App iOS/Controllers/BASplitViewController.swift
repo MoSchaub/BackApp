@@ -10,11 +10,25 @@ class BASplitViewController: UISplitViewController {
         super.viewDidLoad()
 
         // the list rebuilds its navigation bar and selection when the split view collapses or expands,
-        // e.g. when folding or unfolding the iPhone Duo. Registering keeps UIKit's own trait handling intact,
-        // unlike overriding the deprecated traitCollectionDidChange without calling super.
-        registerForTraitChanges([UITraitHorizontalSizeClass.self]) { (self: Self, previousTraitCollection: UITraitCollection) in
-            guard self.traitCollection.horizontalSizeClass != previousTraitCollection.horizontalSizeClass else { return }
-            NotificationCenter.default.post(name: .horizontalSizeClassDidChange, object: nil)
+        // e.g. when folding or unfolding the iPhone Duo. Registering keeps UIKit's own trait handling intact.
+        // The deployment target follows Xcode's recommendation, which can be below iOS 17.
+        if #available(iOS 17.0, *) {
+            registerForTraitChanges([UITraitHorizontalSizeClass.self]) { (self: Self, previousTraitCollection: UITraitCollection) in
+                self.horizontalSizeClassMayHaveChanged(from: previousTraitCollection)
+            }
         }
+    }
+
+    // before iOS 17, deprecated since
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if #unavailable(iOS 17.0) {
+            horizontalSizeClassMayHaveChanged(from: previousTraitCollection)
+        }
+    }
+
+    private func horizontalSizeClassMayHaveChanged(from previousTraitCollection: UITraitCollection?) {
+        guard traitCollection.horizontalSizeClass != previousTraitCollection?.horizontalSizeClass else { return }
+        NotificationCenter.default.post(name: .horizontalSizeClassDidChange, object: nil)
     }
 }
