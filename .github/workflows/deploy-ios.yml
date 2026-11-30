@@ -39,11 +39,17 @@ jobs:
         # certificate and the provisioning profile, so none are stored in the secrets
         run: |
           KEY_PATH="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
-          printf '%s' "$ASC_PRIVATE_KEY" > "$KEY_PATH"
+          # the secret holds the .p8 file either as text or base64 encoded
+          if [[ "$ASC_PRIVATE_KEY" == *"BEGIN PRIVATE KEY"* ]]; then
+            printf '%s\n' "$ASC_PRIVATE_KEY" > "$KEY_PATH"
+          else
+            printf '%s' "$ASC_PRIVATE_KEY" | base64 --decode > "$KEY_PATH"
+          fi
+          grep -q "BEGIN PRIVATE KEY" "$KEY_PATH" || { echo "APPSTORE_API_KEY is not a .p8 key" >&2; exit 1; }
           echo "ASC_KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
         env:
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          ASC_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.APPSTORE_API_KEY }}
 
       - name: Build archive
         run: |
@@ -75,8 +81,8 @@ jobs:
             "DEVELOPMENT_TEAM[sdk=iphoneos*]=$TEAM_ID" | tee xcodebuild.log | xcpretty
         env:
           TEAM_ID: ${{ secrets.TEAM_ID }}
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
 
       - name: Show archive errors
         # xcpretty hides xcodebuild's error messages, e.g. about signing
@@ -116,8 +122,8 @@ jobs:
           EVENT: ${{ github.event_name }}
           UPLOAD: ${{ github.event.inputs.upload }}
           TEAM_ID: ${{ secrets.TEAM_ID }}
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
 
       - name: Remove the API key
         if: always()
