@@ -11,7 +11,8 @@ on:
 
 jobs:
   build-and-upload:
-    runs-on: macos-latest
+    # the Xcode 27 image: macos-latest only has Xcode 26, which lacks the iPhone Duo simulator
+    runs-on: xcode-27
 
     steps:
       - name: Select newest xcode version
