@@ -146,9 +146,10 @@ extension HostSceneTests {
             try await splitView.show(horizontalSizeClass: .regular)
             let (recipeId, editor) = try await addRecipe()
             try await waitUntil { nameField(in: editor) != nil }
-            let nameField = try #require(nameField(in: editor))
-            nameField.becomeFirstResponder()
-            nameField.text = "Rye"
+            // not named like nameField(in:), older Swift compilers report a circular reference
+            let field = try #require(nameField(in: editor))
+            field.becomeFirstResponder()
+            field.text = "Rye"
 
             // the name is only saved after the user left the recipe
             TextFieldCell.updateQueue.suspend()
