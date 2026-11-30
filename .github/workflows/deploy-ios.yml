@@ -60,7 +60,8 @@ jobs:
           echo "build number $BUILD_NUMBER"
           xcodebuild clean -project BackApp.xcodeproj -scheme "Back App Release" -configuration Release
           # an archive is for devices; without a destination xcodebuild picks a simulator and fails.
-          # The project signs manually for local builds, here Xcode signs automatically with the API key.
+          # The project signs manually for local builds, here Xcode signs automatically with the API key;
+          # settings on the command line override the project's conditional ones (they can't take conditions).
           xcodebuild archive \
             -project BackApp.xcodeproj \
             -scheme "Back App Release" \
@@ -74,11 +75,8 @@ jobs:
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             CODE_SIGN_STYLE=Automatic \
             CODE_SIGN_IDENTITY="Apple Development" \
-            "CODE_SIGN_IDENTITY[sdk=iphoneos*]=Apple Development" \
             PROVISIONING_PROFILE_SPECIFIER="" \
-            "PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]=" \
-            DEVELOPMENT_TEAM="$TEAM_ID" \
-            "DEVELOPMENT_TEAM[sdk=iphoneos*]=$TEAM_ID" | tee xcodebuild.log | xcpretty
+            DEVELOPMENT_TEAM="$TEAM_ID" | tee xcodebuild.log | xcpretty
         env:
           TEAM_ID: ${{ secrets.TEAM_ID }}
           ASC_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
