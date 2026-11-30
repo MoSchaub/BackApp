@@ -4,6 +4,11 @@
     "de",
     "fr"
   ],
+  "app_store_locales": {
+    "en": "en-US",
+    "de": "de-DE",
+    "fr": "fr-FR"
+  },
   "pose_command": "duoctl -d {udid} {pose}",
   "screenshot_command": "duoctl -d {udid} screenshot {path}",
   "devices": {
@@ -22,7 +27,8 @@
       "bezel": 0.032,
       "dynamic_island": true,
       "buttons": true,
-      "bleed": 0.14
+      "bleed": 0.14,
+      "app_store_display_type": "APP_IPHONE_61"
     },
     "iphone_duo_outer": {
       "description": "iPhone Duo, outer display",
@@ -39,7 +45,8 @@
       "bezel": 0.032,
       "dynamic_island": false,
       "buttons": true,
-      "bleed": 0.12
+      "bleed": 0.12,
+      "app_store_display_type": null
     },
     "iphone_duo_inner": {
       "description": "iPhone Duo, inner (unfolded) display",
@@ -57,7 +64,8 @@
       "bezel": 0.022,
       "dynamic_island": false,
       "buttons": false,
-      "bleed": 0.1
+      "bleed": 0.1,
+      "app_store_display_type": null
     },
     "ipad_13": {
       "description": "iPad 13\" display",
@@ -75,7 +83,8 @@
       "bezel": 0.022,
       "dynamic_island": false,
       "buttons": false,
-      "bleed": 0.1
+      "bleed": 0.1,
+      "app_store_display_type": "APP_IPAD_PRO_3GEN_129"
     }
   },
   "style": {
