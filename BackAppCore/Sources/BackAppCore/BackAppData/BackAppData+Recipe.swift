@@ -100,6 +100,21 @@ public extension BackAppData {
             return newRecipe
         }
     }
+
+    /// whether the recipe still looks like it did after `addBlankRecipe()`: no name, info, image or steps,
+    /// and the default quantity, difficulty and settings. False if the recipe doesn't exist.
+    func isBlankRecipe(id recipeId: Int64) -> Bool {
+        guard let recipe = record(with: recipeId, of: Recipe.self) else { return false }
+        let blank = Recipe(number: recipe.number)
+        return recipe.name.isEmpty
+            && recipe.info.isEmpty
+            && recipe.imageData == nil
+            && recipe.times == blank.times
+            && recipe.difficulty == blank.difficulty
+            && recipe.inverted == blank.inverted
+            && recipe.isFavorite == blank.isFavorite
+            && steps(with: recipeId).isEmpty
+    }
 }
 
 //MARK: - Recipe Properties

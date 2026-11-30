@@ -29,12 +29,15 @@ class EditRecipeViewController: BackAppVC {
             self.appData.record(with: recipeId) ?? Recipe.example.recipe
         }
         set {
+            // after the recipe was deleted the getter returns the example, a cell can still report a change then
+            guard newValue.id == recipeId else { return }
             if newValue != self.recipe {
-                appData.update(newValue) { _ in
+                appData.update(newValue) { error in
                     self.updateNavBar()
-                    if !self.recipeChanged, self.creating {
-                        self.recipeChanged = true
-                    }
+                    // nothing was saved, e.g. the recipe was deleted while a cell still reported a change
+                    guard error == nil else { return }
+                    // the completion runs on the database queue, the first input builds the recipe's detail screen
+                    DispatchQueue.main.async { self.registerUserInput() }
                 }
             }
         }
@@ -43,24 +46,28 @@ class EditRecipeViewController: BackAppVC {
     // wether swipe delete action is in progress
     private lazy var singleRowDeleteMode = false
 
-    // wether the recipe is freshly created
-    private var creating: Bool
+    /// whether the user changed the recipe or added a step in this editor
+    private(set) var hasUserInput = false
 
-    // wether the recipe already has been changed
-    private var recipeChanged: Bool = false
+    /// called once, on the first change by the user, e.g. to keep a new recipe that is no longer blank
+    var didReceiveFirstInput: (() -> Void)?
 
     // func for dissmissing after pressing delete button
     private var dismissDetail: (() -> ())?
 
     //initializer
-    init(recipeId: Int64, creating: Bool, appData: BackAppData, dismissDetail: (() -> ())? = nil ) {
-        self.creating = creating
+    init(recipeId: Int64, appData: BackAppData, dismissDetail: (() -> ())? = nil ) {
         self.recipeId = recipeId
         self.dismissDetail = dismissDetail
         super.init(appData: appData)
+    }
 
-        //because a the controller is presented in a nav controller
-        self.navigationController?.presentationController?.delegate = self
+    /// remembers that the user changed something and reports the first change
+    func registerUserInput() {
+        guard !hasUserInput else { return }
+        hasUserInput = true
+        didReceiveFirstInput?()
+        didReceiveFirstInput = nil
     }
 
     required init?(coder: NSCoder) {
@@ -128,43 +135,20 @@ class EditRecipeViewController: BackAppVC {
     }
 
     override func setRightBarButtonItems() {
-        if creating {
-            let saveItem = UIBarButtonItem(barButtonSystemItem: .save, target: self, action: #selector(self.dissmiss))
-            saveItem.accessibilityIdentifier = AccessibilityID.saveRecipeButton
-            self.navigationItem.rightBarButtonItems = [saveItem]
-        } else {
-            if UITraitCollection.current.horizontalSizeClass == .regular { // ipad and large iphone landscape
-
-                // fill navbar with buttons
-                self.navigationItem.rightBarButtonItems = [shareItem(), favouriteItem(), deleteItem()]
-            } else { // normal iphone format and small ipad
-
-                // do default stuff
-                super.setRightBarButtonItems()
-            }
-        }
-    }
-
-    override func setLeftBarButtonItems() {
-        if creating {
-            let cancelItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(self.cancel))
-            cancelItem.accessibilityIdentifier = AccessibilityID.cancelRecipeButton
-            self.navigationItem.leftBarButtonItem = cancelItem
-        }
+        // keep the items `setupToolbar` put in the navigation bar:
+        // share, favourite and delete on iPad and large iPhones in landscape, the settings button otherwise
     }
 
     override func setupToolbar() {
-        if !creating {
-            self.setUpItemToolbar(item1: shareItem(), item2: favouriteItem(), item3: deleteItem(), openSettings: {
-                let settingsViewController = SettingsViewController(appData: self.appData)
-                let nav = UINavigationController(rootViewController: settingsViewController)
-                if #available(iOS 15.0, *) {
-                    nav.sheetPresentationController?.detents = [.medium(), .large()]
-                }
-                nav.modalPresentationStyle = .pageSheet
-                self.present(nav, animated: true)
-            })
-        }
+        self.setUpItemToolbar(item1: shareItem(), item2: favouriteItem(), item3: deleteItem(), openSettings: {
+            let settingsViewController = SettingsViewController(appData: self.appData)
+            let nav = UINavigationController(rootViewController: settingsViewController)
+            if #available(iOS 15.0, *) {
+                nav.sheetPresentationController?.detents = [.medium(), .large()]
+            }
+            nav.modalPresentationStyle = .pageSheet
+            self.present(nav, animated: true)
+        })
     }
 
     override func updateNavBarTitle() {
@@ -325,53 +309,6 @@ extension EditRecipeViewController {
 }
 
 
-// MARK: - Show Alert when Cancel was pressed and recipe modified to prevent data loss
-
-extension EditRecipeViewController: UIAdaptivePresentationControllerDelegate {
-
-    func presentationControllerWillDismiss(_ presentationController: UIPresentationController) {
-        handleCancelButtonPress()
-    }
-
-    ///Presents an alert if the user is creating a new recipe and presses cancel if he really wants to cancel to prevent data loss else just dissmisses
-    private func handleCancelButtonPress() {
-        if creating, recipeChanged {
-            //show alert
-            showAlert()
-        } else {
-
-            // make sure the textFieldObserver is stopped
-            if let cell = tableView.cellForRow(at: IndexPath(row: 0, section: 0)) as? TextFieldCell, cell.textField.isEditing {
-                cell.textField.endEditing(true)
-            }
-            appData.delete(recipe)
-            dissmiss()
-        }
-    }
-
-    private func showAlert() {
-        let alertVC = UIAlertController(title: Strings.Alert_ActionCancel, message: Strings.CancelRecipeMessage, preferredStyle: .alert)
-        alertVC.view.accessibilityIdentifier = AccessibilityID.cancelRecipeAlert
-
-        alertVC.addAction(UIAlertAction(title: Strings.Alert_ActionDelete, style: .destructive) {_ in
-            alertVC.dismiss(animated: false)
-            self.appData.delete(self.recipe)
-            self.dissmiss()
-        })
-
-        alertVC.addAction(UIAlertAction(title: Strings.Alert_ActionSave, style: .default) {_ in
-            alertVC.dismiss(animated: false)
-            self.dissmiss()
-        })
-
-        alertVC.addAction(UIAlertAction(title: Strings.Alert_ActionCancel, style: .cancel) { _ in
-            alertVC.dismiss(animated: true)
-        })
-
-        self.navigationController?.present(alertVC, animated: true )
-    }
-}
-
 // MARK: helpers for navbarItems
 
 private extension EditRecipeViewController {
@@ -386,19 +323,13 @@ private extension EditRecipeViewController {
         present(vc, animated: true)
     }
 
-    @objc private func cancel() {
-        handleCancelButtonPress()
-    }
-
     @objc private func deletePressed(sender: UIBarButtonItem) {
         let sheet = UIAlertController(preferredStyle: .actionSheet)
 
         sheet.addAction(UIAlertAction(title: Strings.Alert_ActionDelete, style: .destructive, handler: { _ in
             sheet.dismiss(animated: true) {
-                if !self.creating {
-                    self.appData.delete(self.recipe)
-                    self.dismissDetail!()
-                }
+                self.appData.delete(self.recipe)
+                self.dismissDetail?()
             }
         }))
 
@@ -409,10 +340,6 @@ private extension EditRecipeViewController {
         sheet.popoverPresentationController?.barButtonItem = sender
 
         present(sheet, animated: true)
-    }
-
-    @objc private func dissmiss() {
-        navigationController?.dismiss(animated: true, completion: nil)
     }
 }
 
@@ -509,7 +436,7 @@ private extension EditRecipeViewController {
             // insert it
             appData.insert(&step)
 
-            self.recipeChanged = true
+            registerUserInput()
         }
 
         let stepDetailVC = StepDetailViewController(stepId: step.id!, appData: appData)

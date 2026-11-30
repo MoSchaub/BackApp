@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import Testing
+import GRDB
 @testable import Back_App
-@preconcurrency import BackAppCore
+@preconcurrency @testable import BackAppCore
 import BakingRecipeFoundation
 import SwiftUI
 
@@ -12,9 +13,13 @@ import SwiftUI
     
     var sut: ScheduleFormViewController
     
-    @MainActor init() {
-        let appData = BackAppData.shared(includeTestingRecipe: true)
-        let recipeId = appData.allRecipes.first(where: { $0.name == Recipe.example.recipe.name})!.id!
+    @MainActor init() throws {
+        // own in-memory database: resetting the shared one while other suites use it
+        // made this binding update a recipe that no longer existed ("record not found")
+        let appData = try BackAppData(DatabaseQueue())
+        var recipe = Recipe.example.recipe
+        appData.insert(&recipe)
+        let recipeId = try #require(recipe.id)
         let recipeBinding = Binding {
             return appData.record(with: recipeId, of: Recipe.self) ?? Recipe.example.recipe
         } set: {

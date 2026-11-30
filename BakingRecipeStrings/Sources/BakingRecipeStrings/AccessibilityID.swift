@@ -32,9 +32,6 @@ public enum AccessibilityID {
 
     // MARK: Edit recipe
 
-    public static let saveRecipeButton = "saveRecipeButton"
-    public static let cancelRecipeButton = "cancelRecipeButton"
-    public static let cancelRecipeAlert = "cancelRecipeAlert"
     public static let recipeQuantityField = "recipeQuantityField"
     public static let addStepCell = "addStepCell"
     /// The Edit/Done button in the header of the steps section

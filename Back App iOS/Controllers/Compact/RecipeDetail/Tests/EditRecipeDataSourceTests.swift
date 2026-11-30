@@ -39,7 +39,7 @@ struct EditRecipeDataSourceTests {
         sauerteig.superStepId = hauptteig.id
         appData.insert(&sauerteig)
 
-        sut = EditRecipeViewController(recipeId: recipeId, creating: false, appData: appData)
+        sut = EditRecipeViewController(recipeId: recipeId, appData: appData)
         sut.beginAppearanceTransition(true, animated: false)
     }
 
