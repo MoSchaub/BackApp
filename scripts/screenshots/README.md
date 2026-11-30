@@ -38,6 +38,35 @@ ready to drag into App Store Connect. They can also be generated on GitHub via
 the **App Store Screenshots** workflow (Actions → Run workflow); the images are
 uploaded as the `app-store-screenshots` artifact.
 
+## Uploading to App Store Connect
+
+`upload_screenshots.py` replaces the screenshots of the editable App Store version
+(prepare for submission, or rejected) with the ones in `build/appstore-screenshots/final`,
+per language and device, in file order:
+
+```bash
+build/appstore-screenshots/venv/bin/python scripts/screenshots/upload_screenshots.py --dry-run
+build/appstore-screenshots/venv/bin/python scripts/screenshots/upload_screenshots.py [--version 1.4] [--devices iphone_6_3]
+```
+
+`--dry-run` checks the files, their sizes and the mapping without a key. The mapping is in
+`config.json`: `app_store_locales` maps the languages to App Store Connect locales, and each
+device's `app_store_display_type` is its screenshot display type in App Store Connect. Devices
+without a display type (currently the iPhone Duo) and locales the version doesn't have are
+skipped. Check the display types on the first upload, App Store Connect rejects a wrong one.
+
+It needs an App Store Connect API key (Users and Access → Integrations → App Store Connect API,
+role App Manager), given as environment variables:
+
+| Variable | Value |
+|---|---|
+| `ASC_KEY_ID` | the key ID |
+| `ASC_ISSUER_ID` | the issuer ID |
+| `ASC_PRIVATE_KEY` | the contents of the `.p8` file (or `ASC_PRIVATE_KEY_PATH` with its path) |
+
+On GitHub, add them as repository secrets with the same names and tick **upload** when running
+the **App Store Screenshots** workflow. Without the tick it only creates the artifact.
+
 ## iPhone Duo
 
 Both Duo sizes are captured on the iPhone Duo simulator (Xcode 27.2+) with

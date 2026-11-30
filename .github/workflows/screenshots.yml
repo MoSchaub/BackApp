@@ -11,6 +11,15 @@ on:
         description: "Device keys from scripts/screenshots/config.json (empty = all)"
         required: false
         default: ""
+      upload:
+        description: "Replace the screenshots of the editable App Store version in App Store Connect"
+        type: boolean
+        required: false
+        default: false
+      app_version:
+        description: "App Store version to upload to, e.g. 1.4 (empty = the editable version)"
+        required: false
+        default: ""
 
 jobs:
   screenshots:
@@ -55,3 +64,17 @@ jobs:
         with:
           name: app-store-screenshots
           path: build/appstore-screenshots/final
+
+      - name: Upload to App Store Connect
+        # only when asked for, it replaces the screenshots in App Store Connect
+        if: ${{ github.event.inputs.upload == 'true' }}
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          APP_VERSION: ${{ github.event.inputs.app_version }}
+          DEVICES: ${{ github.event.inputs.devices }}
+        # inputs go through environment variables, not into the script text
+        run: |
+          build/appstore-screenshots/venv/bin/python scripts/screenshots/upload_screenshots.py \
+            ${APP_VERSION:+--version "$APP_VERSION"} ${DEVICES:+--devices $DEVICES}
