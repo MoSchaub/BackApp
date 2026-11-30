@@ -77,6 +77,18 @@ def collect(config: dict, folder: Path, devices: list[str] | None) -> list[dict]
     return uploads
 
 
+class ApiError(SystemExit):
+    """a failed App Store Connect request; stops the script unless caught"""
+
+    def __init__(self, message: str, code: int):
+        super().__init__(message)
+        self.code = code
+
+
+class UnsupportedDisplayType(Exception):
+    pass
+
+
 class AppStoreConnect:
     """minimal App Store Connect API client with a JSON web token from an API key"""
 
@@ -96,7 +108,8 @@ class AppStoreConnect:
             with urllib.request.urlopen(request) as response:
                 text = response.read()
         except urllib.error.HTTPError as error:
-            raise SystemExit(f"{method} {url} failed with {error.code}: {error.read().decode(errors='replace')}")
+            raise ApiError(f"{method} {url} failed with {error.code}: {error.read().decode(errors='replace')}",
+                           error.code)
         return json.loads(text) if text else {}
 
     def all(self, path: str) -> list[dict]:
@@ -128,11 +141,17 @@ def replace_screenshots(asc: AppStoreConnect, localization_id: str, display_type
     sets = asc.all(f"/appStoreVersionLocalizations/{localization_id}/appScreenshotSets")
     screenshot_set = next((s for s in sets if s["attributes"]["screenshotDisplayType"] == display_type), None)
     if screenshot_set is None:
-        screenshot_set = asc.request("POST", "/appScreenshotSets", {"data": {
-            "type": "appScreenshotSets",
-            "attributes": {"screenshotDisplayType": display_type},
-            "relationships": {"appStoreVersionLocalization": {
-                "data": {"type": "appStoreVersionLocalizations", "id": localization_id}}}}})["data"]
+        try:
+            screenshot_set = asc.request("POST", "/appScreenshotSets", {"data": {
+                "type": "appScreenshotSets",
+                "attributes": {"screenshotDisplayType": display_type},
+                "relationships": {"appStoreVersionLocalization": {
+                    "data": {"type": "appStoreVersionLocalizations", "id": localization_id}}}}})["data"]
+        except ApiError as error:
+            if error.code not in (400, 409, 422):
+                raise
+            # App Store Connect doesn't know the display type (yet)
+            raise UnsupportedDisplayType(str(error)) from error
     set_id = screenshot_set["id"]
 
     for old in asc.all(f"/appScreenshotSets/{set_id}/appScreenshots"):
@@ -169,11 +188,13 @@ def main():
     parser.add_argument("--devices", nargs="*", help="only these device keys from config.json")
     parser.add_argument("--version", help="version string to upload to, default: the editable version")
     parser.add_argument("--dry-run", action="store_true", help="only check the files and the mapping")
+    parser.add_argument("--list-sets", action="store_true",
+                        help="only list the screenshot sets in App Store Connect with their display types")
     args = parser.parse_args()
 
     config = json.loads(args.config.read_text())
-    uploads = collect(config, args.dir, args.devices)
-    if not uploads:
+    uploads = [] if args.list_sets else collect(config, args.dir, args.devices)
+    if not uploads and not args.list_sets:
         raise SystemExit(f"no screenshots in {args.dir}")
 
     ready = [u for u in uploads if not u["problems"]]
@@ -181,7 +202,7 @@ def main():
         target = f"{upload['locale'] or '?'} {upload['display_type'] or '?'}"
         status = "skipped: " + "; ".join(upload["problems"]) if upload["problems"] else "ready"
         print(f"{upload['lang']}/{upload['device']}: {len(upload['files'])} screenshots -> {target} ({status})")
-    if args.dry_run or not ready:
+    if args.dry_run or not (ready or args.list_sets):
         return
 
     private_key = os.environ.get("ASC_PRIVATE_KEY")
@@ -201,17 +222,33 @@ def main():
     if not apps:
         raise SystemExit(f"no app with bundle ID {BUNDLE_ID}")
     version = editable_version(asc, apps[0]["id"], args.version)
-    print(f"uploading to version {version['attributes']['versionString']}")
     localizations = {l["attributes"]["locale"]: l["id"]
                      for l in asc.all(f"/appStoreVersions/{version['id']}/appStoreVersionLocalizations")}
+    if args.list_sets:
+        print(f"screenshot sets of version {version['attributes']['versionString']}")
+        for locale, localization_id in sorted(localizations.items()):
+            for screenshot_set in asc.all(f"/appStoreVersionLocalizations/{localization_id}/appScreenshotSets"):
+                count = len(asc.all(f"/appScreenshotSets/{screenshot_set['id']}/appScreenshots"))
+                print(f"  {locale} {screenshot_set['attributes']['screenshotDisplayType']}: {count} screenshots")
+        return
+    print(f"uploading to version {version['attributes']['versionString']}")
 
+    rejected = []
     for upload in ready:
         localization_id = localizations.get(upload["locale"])
         if localization_id is None:
             print(f"{upload['lang']}/{upload['device']}: skipped, the version has no {upload['locale']} localization")
             continue
         print(f"{upload['lang']}/{upload['device']} -> {upload['locale']} {upload['display_type']}")
-        replace_screenshots(asc, localization_id, upload["display_type"], upload["files"])
+        try:
+            replace_screenshots(asc, localization_id, upload["display_type"], upload["files"])
+        except UnsupportedDisplayType as error:
+            print(f"{upload['lang']}/{upload['device']}: skipped, App Store Connect rejected "
+                  f"{upload['display_type']}: {error}")
+            rejected.append(f"{upload['lang']}/{upload['device']}")
+    if rejected:
+        # the others are uploaded, but the run should still show the problem
+        raise SystemExit("rejected display types for " + ", ".join(rejected))
 
 
 if __name__ == "__main__":
