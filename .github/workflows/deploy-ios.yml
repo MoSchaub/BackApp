@@ -81,6 +81,19 @@ jobs:
         env:
           TEAM_ID: ${{ secrets.TEAM_ID }}
 
+      - name: Show archive errors
+        # xcpretty hides xcodebuild's error messages, e.g. about signing
+        if: failure()
+        run: |
+          grep -E "error:|warning: .*(sign|provision|certificate)" xcodebuild.log | sort -u | head -50 || true
+
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: xcodebuild.log
+
       - name: Export IPA
         run: |
           xcodebuild -exportArchive \
