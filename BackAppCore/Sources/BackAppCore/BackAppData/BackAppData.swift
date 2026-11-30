@@ -17,7 +17,11 @@ public extension Database.ColumnType {
     static let real = Database.ColumnType.init(rawValue: "REAL")
 }
 
-public struct BackAppData {
+// Sendable: the only stored property is `dbWriter`, and the `DatabaseWriter`
+// protocol requires Sendable in GRDB 7 (connections manage their own
+// synchronization). This allows the `@Sendable` closures of
+// `ValueObservation.tracking` (see BackAppData+Recipe) to capture `self`.
+public struct BackAppData: Sendable {
     
     
     /// Creates an `BackAppData`, and make sure the database schema is ready.
@@ -146,9 +150,9 @@ public extension BackAppData {
             try dbWriter.write { db in
                 _ = try record.delete(db)
 
-                if record is Recipe {
-                    //dissmiss splitVC
-                    NotificationCenter.default.post(name: .homeShouldPopSplitVC, object: nil)
+                if let recipe = record as? Recipe {
+                    //dissmiss splitVC if it shows the deleted recipe, the object is the id of the deleted recipe
+                    NotificationCenter.default.post(name: .homeShouldPopSplitVC, object: recipe.id)
                 }
             }
         } catch {

@@ -29,12 +29,15 @@ class EditRecipeViewController: BackAppVC {
             self.appData.record(with: recipeId) ?? Recipe.example.recipe
         }
         set {
+            // after the recipe was deleted the getter returns the example, a cell can still report a change then
+            guard newValue.id == recipeId else { return }
             if newValue != self.recipe {
-                appData.update(newValue) { _ in
+                appData.update(newValue) { error in
                     self.updateNavBar()
-                    if !self.recipeChanged, self.creating {
-                        self.recipeChanged = true
-                    }
+                    // nothing was saved, e.g. the recipe was deleted while a cell still reported a change
+                    guard error == nil else { return }
+                    // the completion runs on the database queue, the first input builds the recipe's detail screen
+                    DispatchQueue.main.async { self.registerUserInput() }
                 }
             }
         }
@@ -43,24 +46,28 @@ class EditRecipeViewController: BackAppVC {
     // wether swipe delete action is in progress
     private lazy var singleRowDeleteMode = false
 
-    // wether the recipe is freshly created
-    private var creating: Bool
+    /// whether the user changed the recipe or added a step in this editor
+    private(set) var hasUserInput = false
 
-    // wether the recipe already has been changed
-    private var recipeChanged: Bool = false
+    /// called once, on the first change by the user, e.g. to keep a new recipe that is no longer blank
+    var didReceiveFirstInput: (() -> Void)?
 
     // func for dissmissing after pressing delete button
     private var dismissDetail: (() -> ())?
 
     //initializer
-    init(recipeId: Int64, creating: Bool, appData: BackAppData, dismissDetail: (() -> ())? = nil ) {
-        self.creating = creating
+    init(recipeId: Int64, appData: BackAppData, dismissDetail: (() -> ())? = nil ) {
         self.recipeId = recipeId
         self.dismissDetail = dismissDetail
         super.init(appData: appData)
+    }
 
-        //because a the controller is presented in a nav controller
-        self.navigationController?.presentationController?.delegate = self
+    /// remembers that the user changed something and reports the first change
+    func registerUserInput() {
+        guard !hasUserInput else { return }
+        hasUserInput = true
+        didReceiveFirstInput?()
+        didReceiveFirstInput = nil
     }
 
     required init?(coder: NSCoder) {
@@ -74,9 +81,40 @@ class EditRecipeViewController: BackAppVC {
         snapshot.appendItems([recipe.imageItem, recipe.infoStripItem(appData: appData)], toSection: .imageControlStrip)
         snapshot.appendItems([recipe.amountItem()], toSection: .times)
         snapshot.appendItems(recipe.stepItems(appData: appData), toSection: .steps)
-        snapshot.appendItems([DetailItem(name: Strings.addStep, detailLabel: "")],toSection: .steps)
+        snapshot.appendItems([RoleDetailItem(role: EditRecipeRow.addStep, name: Strings.addStep)],toSection: .steps)
         snapshot.appendItems([recipe.infoItem], toSection: .info)
         dataSource.apply(snapshot, animatingDifferences: animated)
+    }
+
+    /// replaces the step rows with the stored order, without animation
+    ///
+    /// The other rows get new random ids on every `updateDataSource(animated:)`, so rebuilding the whole
+    /// snapshot would delete and insert them and make the table jump while the user reorders steps.
+    ///
+    /// After a drag the table already shows the new order, but the data source's snapshot still has the old one.
+    /// Applying a diff would move the rows a second time and show the old order again, so this reloads
+    /// the table from the snapshot instead.
+    func updateStepSection() {
+        var snapshot = dataSource.snapshot()
+        let rows = snapshot.itemIdentifiers(inSection: .steps)
+        snapshot.deleteItems(rows.filter { $0 is StepItem })
+
+        let stepItems = recipe.stepItems(appData: appData)
+        if let addStepItem = rows.first(where: { !($0 is StepItem) }) {
+            snapshot.insertItems(stepItems, beforeItem: addStepItem)
+        } else {
+            snapshot.appendItems(stepItems, toSection: .steps)
+        }
+        // reloading re-estimates the self-sizing rows, keep the scroll position so the table doesn't jump
+        let contentOffset = tableView.contentOffset
+        dataSource.applySnapshotUsingReloadData(snapshot)
+        tableView.layoutIfNeeded()
+        tableView.setContentOffset(contentOffset, animated: false)
+
+        // stay in edit mode after the update
+        if isEditing, !tableView.isEditing {
+            tableView.setEditing(true, animated: false)
+        }
     }
 
     // MARK: - NavigationBar
@@ -88,7 +126,9 @@ class EditRecipeViewController: BackAppVC {
 
     /// favourite item to add  the recipe to the favorites
     private func favouriteItem() -> UIBarButtonItem {
-        UIBarButtonItem(image: UIImage(systemName: recipe.isFavorite ? "star.fill" : "star"), style: .plain, target: self, action: #selector(favouriteRecipe))
+        let item = UIBarButtonItem(image: UIImage(systemName: recipe.isFavorite ? "star.fill" : "star"), style: .plain, target: self, action: #selector(favouriteRecipe))
+        item.title = recipe.isFavorite ? Strings.removeFavorite : Strings.addFavorite
+        return item
     }
 
     /// delete item; deletes the recipe and dissmisses
@@ -97,39 +137,20 @@ class EditRecipeViewController: BackAppVC {
     }
 
     override func setRightBarButtonItems() {
-        if creating {
-            self.navigationItem.rightBarButtonItems = [UIBarButtonItem(barButtonSystemItem: .save, target: self, action: #selector(self.dissmiss))]
-        } else {
-            if UITraitCollection.current.horizontalSizeClass == .regular { // ipad and large iphone landscape
-
-                // fill navbar with buttons
-                self.navigationItem.rightBarButtonItems = [shareItem(), favouriteItem(), deleteItem()]
-            } else { // normal iphone format and small ipad
-
-                // do default stuff
-                super.setRightBarButtonItems()
-            }
-        }
-    }
-
-    override func setLeftBarButtonItems() {
-        if creating {
-            self.navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(self.cancel))
-        }
+        // keep the items `setupToolbar` put in the navigation bar:
+        // share, favourite and delete on iPad and large iPhones in landscape, the settings button otherwise
     }
 
     override func setupToolbar() {
-        if !creating {
-            self.setUpItemToolbar(item1: shareItem(), item2: favouriteItem(), item3: deleteItem(), openSettings: {
-                let settingsViewController = SettingsViewController(appData: self.appData)
-                let nav = UINavigationController(rootViewController: settingsViewController)
-                if #available(iOS 15.0, *) {
-                    nav.sheetPresentationController?.detents = [.medium(), .large()]
-                }
-                nav.modalPresentationStyle = .pageSheet
-                self.present(nav, animated: true)
-            })
-        }
+        self.setUpItemToolbar(item1: shareItem(), item2: favouriteItem(), item3: deleteItem(), openSettings: {
+            let settingsViewController = SettingsViewController(appData: self.appData)
+            let nav = UINavigationController(rootViewController: settingsViewController)
+            if #available(iOS 15.0, *) {
+                nav.sheetPresentationController?.detents = [.medium(), .large()]
+            }
+            nav.modalPresentationStyle = .pageSheet
+            self.present(nav, animated: true)
+        })
     }
 
     override func updateNavBarTitle() {
@@ -148,9 +169,10 @@ class EditRecipeViewController: BackAppVC {
 
     override func attachPublishers() {
         super.attachPublishers()
-        NotificationCenter.default.publisher(for: .editRecipeShouldUpdate)
+        // only react to this table's data source, other edit screens may show different recipes
+        NotificationCenter.default.publisher(for: .editRecipeShouldUpdate, object: dataSource)
             .sink { _ in
-                self.updateDataSource(animated: false)
+                self.updateStepSection()
             }
             .store(in: &tokens)
         NotificationCenter.default.publisher(for: .horizontalSizeClassDidChange)
@@ -176,7 +198,9 @@ private extension EditRecipeViewController {
             if let textFieldItem = item as? TextFieldItem {
 
                 //name text field
-                return TextFieldCell(text: textFieldItem.text, placeholder: Strings.name, reuseIdentifier: Strings.nameCell, textChanded: { self.recipe.name = $0 })
+                let cell = TextFieldCell(text: textFieldItem.text, placeholder: Strings.name, reuseIdentifier: Strings.nameCell, textChanded: { self.recipe.name = $0 })
+                cell.textField.accessibilityIdentifier = AccessibilityID.nameField
+                return cell
             } else if let imageItem = item as? ImageItem {
 
                 //imageCell
@@ -205,13 +229,19 @@ private extension EditRecipeViewController {
 
                 // add step cell
                 cell.textLabel?.text = detailItem.text
-                cell.accessoryType = .disclosureIndicator
+                cell.accessibilityIdentifier = (detailItem as? RoleDetailItem<EditRecipeRow>)?.role == .addStep ? AccessibilityID.addStepCell : nil
+                // rows can't be selected in edit mode, so don't show the chevron there.
+                // `editingAccessoryType` doesn't apply, the row itself isn't editable (`canEditRowAt`),
+                // so the section is reloaded in `setEditing` and the accessory set here.
+                cell.accessoryType = self.isEditing ? .none : .disclosureIndicator
 
                 // gray out the text if editMode enabled
                 if self.isEditing {
                     cell.textLabel?.textColor = UIColor.secondaryCellTextColor
+                    cell.accessibilityTraits.insert(.notEnabled)
                 } else {
                     cell.textLabel?.textColor = UIColor.primaryCellTextColor
+                    cell.accessibilityTraits.remove(.notEnabled)
                 }
                 return cell
             }
@@ -219,6 +249,7 @@ private extension EditRecipeViewController {
         }
         dataSource.defaultRowAnimation = .none
         dataSource.recipeId = self.recipe.id
+        dataSource.appData = self.appData
 
         return dataSource
     }
@@ -249,59 +280,36 @@ extension EditRecipeViewController {
         self.singleRowDeleteMode = false;
     }
 
+    /// reloads the step rows and the header with its Edit/Done button
     private func reloadStepSection() {
         var snapshot = dataSource.snapshot()
         snapshot.reloadSections([.steps])
-        dataSource.apply(snapshot, animatingDifferences: true)
-    }
-}
-
-
-// MARK: - Show Alert when Cancel was pressed and recipe modified to prevent data loss
-
-extension EditRecipeViewController: UIAdaptivePresentationControllerDelegate {
-
-    func presentationControllerWillDismiss(_ presentationController: UIPresentationController) {
-        handleCancelButtonPress()
+        dataSource.apply(snapshot, animatingDifferences: false)
     }
 
-    ///Presents an alert if the user is creating a new recipe and presses cancel if he really wants to cancel to prevent data loss else just dissmisses
-    private func handleCancelButtonPress() {
-        if creating, recipeChanged {
-            //show alert
-            showAlert()
-        } else {
-
-            // make sure the textFieldObserver is stopped
-            if let cell = tableView.cellForRow(at: IndexPath(row: 0, section: 0)) as? TextFieldCell, cell.textField.isEditing {
-                cell.textField.endEditing(true)
-            }
-            appData.delete(recipe)
-            dissmiss()
+    /// edit mode only lasts while the screen is shown
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        if isEditing {
+            setEditing(false, animated: false)
         }
     }
 
-    private func showAlert() {
-        let alertVC = UIAlertController(title: Strings.Alert_ActionCancel, message: Strings.CancelRecipeMessage, preferredStyle: .alert)
+    /// only offers step rows as drop targets, never the add step row or other sections
+    override func tableView(_ tableView: UITableView, targetIndexPathForMoveFromRowAt sourceIndexPath: IndexPath, toProposedIndexPath proposedDestinationIndexPath: IndexPath) -> IndexPath {
+        guard let stepsSection = RecipeDetailSection.allCases.firstIndex(of: .steps) else { return sourceIndexPath }
+        let lastStepRow = dataSource.snapshot().itemIdentifiers(inSection: .steps).filter { $0 is StepItem }.count - 1
+        guard lastStepRow >= 0 else { return sourceIndexPath }
 
-        alertVC.addAction(UIAlertAction(title: Strings.Alert_ActionDelete, style: .destructive) {_ in
-            alertVC.dismiss(animated: false)
-            self.appData.delete(self.recipe)
-            self.dissmiss()
-        })
-
-        alertVC.addAction(UIAlertAction(title: Strings.Alert_ActionSave, style: .default) {_ in
-            alertVC.dismiss(animated: false)
-            self.dissmiss()
-        })
-
-        alertVC.addAction(UIAlertAction(title: Strings.Alert_ActionCancel, style: .cancel) { _ in
-            alertVC.dismiss(animated: true)
-        })
-
-        self.navigationController?.present(alertVC, animated: true )
+        if proposedDestinationIndexPath.section < stepsSection {
+            return IndexPath(row: 0, section: stepsSection)
+        } else if proposedDestinationIndexPath.section > stepsSection {
+            return IndexPath(row: lastStepRow, section: stepsSection)
+        }
+        return IndexPath(row: min(proposedDestinationIndexPath.row, lastStepRow), section: stepsSection)
     }
 }
+
 
 // MARK: helpers for navbarItems
 
@@ -317,19 +325,13 @@ private extension EditRecipeViewController {
         present(vc, animated: true)
     }
 
-    @objc private func cancel() {
-        handleCancelButtonPress()
-    }
-
     @objc private func deletePressed(sender: UIBarButtonItem) {
         let sheet = UIAlertController(preferredStyle: .actionSheet)
 
         sheet.addAction(UIAlertAction(title: Strings.Alert_ActionDelete, style: .destructive, handler: { _ in
             sheet.dismiss(animated: true) {
-                if !self.creating {
-                    self.appData.delete(self.recipe)
-                    self.dismissDetail!()
-                }
+                self.appData.delete(self.recipe)
+                self.dismissDetail?()
             }
         }))
 
@@ -341,19 +343,20 @@ private extension EditRecipeViewController {
 
         present(sheet, animated: true)
     }
-
-    @objc private func dissmiss() {
-        navigationController?.dismiss(animated: true, completion: nil)
-    }
 }
 
 extension EditRecipeViewController {
     override func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
         guard RecipeDetailSection.allCases[section] == .steps else { return nil }
         let steps = appData.steps(with: recipe.id!)
-        return customHeader(enabled: !steps.isEmpty, title: Strings.steps, frame: tableView.frame)
+        return customHeader(enabled: !steps.isEmpty, title: Strings.steps, frame: tableView.frame, editButtonIdentifier: AccessibilityID.editStepsButton)
     }
 
+}
+
+/// fixed rows of the edit recipe screen that are not backed by recipe data
+enum EditRecipeRow {
+    case addStep
 }
 
 // MARK: - Cell Selection
@@ -365,10 +368,8 @@ extension EditRecipeViewController {
                 imageTapped(sender: indexPath)
             } else if let stepItem = item as? StepItem {
                 showStepDetail(id: Int64(stepItem.id))
-            } else if let detailItem = item as? DetailItem {
-                if detailItem.text == Strings.addStep {
-                    showStepDetail(id: nil)
-                }
+            } else if let rowItem = item as? RoleDetailItem<EditRecipeRow>, rowItem.role == .addStep {
+                showStepDetail(id: nil)
             }
         }
     }
@@ -437,7 +438,7 @@ private extension EditRecipeViewController {
             // insert it
             appData.insert(&step)
 
-            self.recipeChanged = true
+            registerUserInput()
         }
 
         let stepDetailVC = StepDetailViewController(stepId: step.id!, appData: appData)

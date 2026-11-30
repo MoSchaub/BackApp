@@ -131,7 +131,9 @@ private extension BackAppVC {
     func doneButtonItem() -> UIBarButtonItem? {
         guard self.editingTextField != nil || self.editingTextView != nil else { return nil }
 
-        return UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(doneButtonItemPressed))
+        let item = UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(doneButtonItemPressed))
+        item.accessibilityIdentifier = AccessibilityID.doneButton
+        return item
     }
 
     private func items() -> [UIBarButtonItem] {
@@ -169,6 +171,8 @@ private extension BackAppVC {
 internal extension BackAppVC {
     func updateNavBar() {
         DispatchQueue.main.async {
+            // the toolbar setup can put items in the navigation bar, so it comes first: the done button replaces them
+            self.setupToolbar()
             if !self.items().isEmpty {
                 self.navigationItem.rightBarButtonItems = self.items()
             } else {
@@ -176,7 +180,6 @@ internal extension BackAppVC {
             }
             self.setLeftBarButtonItems()
             self.updateNavBarTitle()
-            self.setupToolbar()
         }
     }
 }

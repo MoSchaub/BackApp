@@ -22,11 +22,18 @@ public extension Notification.Name {
 
 // Feeds the list of recipes
 public extension BackAppData {
-    struct RecipeListItem: Decodable, Hashable, FetchableRecord {
+    /// one row of the recipe list: a recipe annotated with the number of its steps
+    /// - Note: `Sendable` because values travel from the database observation
+    ///   (`recipeListPublisher`) to the UI.
+    struct RecipeListItem: Decodable, Hashable, FetchableRecord, Sendable {
         public let recipe: Recipe
         public let stepCount: Int
 
-        static var request = Recipe.annotated(with: Recipe.steps.count).orderedByNumber
+        // computed rather than stored: a mutable `static var` is shared
+        // mutable state, which GRDB 7's concurrency checking rejects
+        static var request: QueryInterfaceRequest<Recipe> {
+            Recipe.annotated(with: Recipe.steps.count).orderedByNumber
+        }
     }
 
     private func recipeList(db: Database) throws -> [RecipeListItem] {
@@ -92,6 +99,21 @@ public extension BackAppData {
             try newRecipe.insert(db)
             return newRecipe
         }
+    }
+
+    /// whether the recipe still looks like it did after `addBlankRecipe()`: no name, info, image or steps,
+    /// and the default quantity, difficulty and settings. False if the recipe doesn't exist.
+    func isBlankRecipe(id recipeId: Int64) -> Bool {
+        guard let recipe = record(with: recipeId, of: Recipe.self) else { return false }
+        let blank = Recipe(number: recipe.number)
+        return recipe.name.isEmpty
+            && recipe.info.isEmpty
+            && recipe.imageData == nil
+            && recipe.times == blank.times
+            && recipe.difficulty == blank.difficulty
+            && recipe.inverted == blank.inverted
+            && recipe.isFavorite == blank.isFavorite
+            && steps(with: recipeId).isEmpty
     }
 }
 

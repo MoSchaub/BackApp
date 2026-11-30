@@ -23,7 +23,7 @@ struct RecipeDetailViewTest {
             let appData = BackAppData.shared(includeTestingRecipe: true)
             let recipe = try #require(appData.allRecipes.first(where: { $0.name == Recipe.example.recipe.name }))
             let recipeId = try #require(recipe.id)
-            let editVC = EditRecipeViewController(recipeId: recipeId, creating: false, appData: appData)
+            let editVC = EditRecipeViewController(recipeId: recipeId, appData: appData)
             return RecipeDetailViewController(recipeId: recipeId, editVC: editVC, recipeName: recipe.name)
         }
     }

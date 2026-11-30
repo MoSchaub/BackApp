@@ -15,11 +15,13 @@ import BackAppCore
 @available(iOS 13.0, *)
 public extension UIViewController {
     
-    func customHeader(enabled: Bool, title: String, frame: CGRect) -> UIStackView {
+    /// - Parameter editButtonIdentifier: accessibility identifier of the Edit/Done button, for UI tests
+    func customHeader(enabled: Bool, title: String, frame: CGRect, editButtonIdentifier: String? = nil) -> UIStackView {
         func customEditButton(enabled: Bool, in frame: CGRect) -> UIButton {
             let editButton = UIButton(frame: CGRect(x: frame.size.width - 60, y: 10, width: 50, height: 30))
             editButton.setAttributedTitle(attributedTitleForEditButton(isEnabled: enabled), for: .normal)
-            editButton.addTarget(self, action: #selector(toggleEditMode), for: .touchDown)
+            editButton.addTarget(self, action: #selector(toggleEditMode), for: .touchUpInside)
+            editButton.accessibilityIdentifier = editButtonIdentifier
             editButton.isEnabled = enabled
             
             return editButton

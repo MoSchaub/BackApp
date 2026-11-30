@@ -34,7 +34,12 @@ public class CustomCell: UITableViewCell {
         
         textLabel?.textColor = .primaryCellTextColor
         detailTextLabel?.textColor = .secondaryCellTextColor
-        
+
+        // the labels switch to their highlighted color (white by default) while the cell is selected,
+        // which is unreadable on the light selected background in dark mode
+        textLabel?.highlightedTextColor = .primaryCellTextColor
+        detailTextLabel?.highlightedTextColor = .secondaryCellTextColor
+
         selectedBackgroundView = UIView(backgroundColor: UIColor.selectedCellBackgroundColor!)
         
         selectionStyle = .blue
@@ -67,6 +72,16 @@ public class CustomCell: UITableViewCell {
         }
     }
     
+    /// tints the reorder control in edit mode, the system gray is barely visible on the cell background
+    public override func layoutSubviews() {
+        super.layoutSubviews()
+
+        if isEditing, let reorderControlImageView, let image = reorderControlImageView.image, image.renderingMode != .alwaysTemplate {
+            reorderControlImageView.image = image.withRenderingMode(.alwaysTemplate)
+        }
+        reorderControlImageView?.tintColor = .secondaryCellTextColor
+    }
+
     public func chevronUpCell(text: String) {
         let image = UIImage(systemName: "chevron.up")
         image?.applyingSymbolConfiguration(.init(textStyle: .body, scale: .large))
