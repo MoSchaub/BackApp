@@ -10,6 +10,8 @@ For every language in config.json (mapped to an App Store Connect locale by
 "app_store_locales") and every device with an "app_store_display_type", it replaces
 the screenshots of that display type in the editable App Store version, in file order.
 Devices without a display type and locales the version doesn't have are skipped.
+"app_store_sets" puts screenshots of several devices into one display type, in the
+listed order: the iPhone Duo has one type for its outer and inner display.
 
 Uses the App Store Connect API with an API key (Users and Access > Integrations):
     ASC_KEY_ID        key ID
@@ -66,7 +68,9 @@ def collect(config: dict, folder: Path, devices: list[str] | None) -> list[dict]
             if not locale:
                 problems.append(f"no App Store Connect locale for '{lang}' in app_store_locales")
             if not display_type:
-                problems.append("no app_store_display_type")
+                in_set = next((name for name, screenshot_set in config.get("app_store_sets", {}).items()
+                               if any(entry.startswith(key + "/") for entry in screenshot_set["screenshots"])), None)
+                problems.append(f"part of the set {in_set}" if in_set else "no app_store_display_type")
             width, height = device["size"]
             expected = {(width, height), (height, width)}
             for file in files:
@@ -74,6 +78,26 @@ def collect(config: dict, folder: Path, devices: list[str] | None) -> list[dict]
                     problems.append(f"{file.name} is {png_size(file)}, expected {width} × {height}")
             uploads.append({"lang": lang, "locale": locale, "device": key, "display_type": display_type,
                             "files": files, "problems": problems})
+        for key, screenshot_set in config.get("app_store_sets", {}).items():
+            entries = [entry.split("/", 1) for entry in screenshot_set["screenshots"]]
+            if devices and key not in devices and not any(device in devices for device, _ in entries):
+                continue
+            files, problems = [], []
+            if not locale:
+                problems.append(f"no App Store Connect locale for '{lang}' in app_store_locales")
+            for device, screen in entries:
+                file = folder / lang / device / f"{screen}.png"
+                if not file.exists():
+                    problems.append(f"{device}/{file.name} is missing")
+                    continue
+                width, height = config["devices"][device]["size"]
+                if png_size(file) not in {(width, height), (height, width)}:
+                    problems.append(f"{device}/{file.name} is {png_size(file)}, expected {width} × {height}")
+                files.append(file)
+            if not files:
+                continue
+            uploads.append({"lang": lang, "locale": locale, "device": key,
+                            "display_type": screenshot_set["display_type"], "files": files, "problems": problems})
     return uploads
 
 

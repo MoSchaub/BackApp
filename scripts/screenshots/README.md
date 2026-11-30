@@ -51,9 +51,13 @@ build/appstore-screenshots/venv/bin/python scripts/screenshots/upload_screenshot
 
 `--dry-run` checks the files, their sizes and the mapping without a key. The mapping is in
 `config.json`: `app_store_locales` maps the languages to App Store Connect locales, and each
-device's `app_store_display_type` is its screenshot display type in App Store Connect. Devices
-without a display type (currently the iPhone Duo) and locales the version doesn't have are
-skipped. Check the display types on the first upload, App Store Connect rejects a wrong one.
+device's `app_store_display_type` is its screenshot display type in App Store Connect.
+`app_store_sets` builds one display type from the screenshots of several devices: the iPhone Duo
+has a single type, `APP_IPHONE_DUO`, for its outer and inner display, holding at most 10
+screenshots, so the set picks the 6 most important ones of both. Locales the version doesn't
+have are skipped, and so is a display type App Store Connect rejects. `--list-sets` (or the
+workflow's **list_sets** option) prints the display types the version already has, e.g. to find
+the type of a new device after uploading its screenshots once by hand.
 
 It needs an App Store Connect API key (Users and Access → Integrations → App Store Connect API,
 role App Manager), given as environment variables:
