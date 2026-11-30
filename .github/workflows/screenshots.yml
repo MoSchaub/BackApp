@@ -41,6 +41,14 @@ jobs:
           DEVICES: ${{ github.event.inputs.devices }}
         run: scripts/screenshots/make_screenshots.sh $DEVICES
 
+      - name: Upload test results
+        # shows why capturing failed, e.g. which screen a UI test step didn't find
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshot-test-results
+          path: build/appstore-screenshots/results
+
       - name: Upload screenshots
         uses: actions/upload-artifact@v4
         with:
