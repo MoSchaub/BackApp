@@ -95,13 +95,14 @@ class RecipeListViewController: UITableViewController {
 
         NotificationCenter.default.publisher(for: .homeShouldPopSplitVC).sink { notification in
             DispatchQueue.main.async {
-                // a deleted recipe is only closed if it is the shown one, e.g. cancelling
-                // a new recipe deletes it while another recipe is shown
+                // a deleted recipe is only closed if it is the shown one, e.g. a blank new recipe
+                // is deleted after another recipe was shown
                 if let deletedRecipeId = notification.object as? Int64, deletedRecipeId != self.shownRecipeId {
                     return
                 }
-                if self.splitViewController?.viewControllers.count ?? 2 > 1 {
-                    _ = self.splitViewController?.viewControllers.popLast()
+                // the recipe is gone, so show the placeholder in the detail column again
+                if let splitViewController = self.splitViewController, !splitViewController.isCollapsed {
+                    splitViewController.showDetailViewController(RecipeSplitViewDelegate.makePlaceholder(), sender: self)
                 }
                 self.setShownRecipe(id: nil)
             }
@@ -112,8 +113,9 @@ class RecipeListViewController: UITableViewController {
             self?.updateShownRecipeSelection()
         }
 
-        // the split view collapsed or expanded
+        // the split view collapsed or expanded: the sidebar uses a different navigation bar layout
         NotificationCenter.default.publisher(for: .horizontalSizeClassDidChange).sink { [weak self] _ in
+            self?.configureNavigationBar()
             DispatchQueue.main.async {
                 self?.updateShownRecipeSelection()
             }
@@ -134,6 +136,12 @@ class RecipeListViewController: UITableViewController {
 #endif
     }
 
+    override func setEditing(_ editing: Bool, animated: Bool) {
+        super.setEditing(editing, animated: animated)
+        // the bar shows Done while editing instead of the pencil (or, in the sidebar, instead of +)
+        configureNavigationBar()
+    }
+
     override func loadView() {
         super.loadView()
         _ = dataSource
@@ -144,22 +152,37 @@ class RecipeListViewController: UITableViewController {
         // and `clearsSelectionOnViewWillAppear` deselects its row
         let isCollapsed = splitViewController?.isCollapsed ?? true
         if isCollapsed {
-            // the list also starts to appear when the user starts swiping back,
-            // the recipe is only no longer shown once that swipe wasn't cancelled
+            // The list also starts to appear when the user starts swiping back, when the split view expands
+            // (e.g. unfolding the iPhone Duo) while it still counts as collapsed, and on launch right before a
+            // restored recipe is pushed. So the recipe is only no longer shown once the swipe wasn't cancelled,
+            // the split view is still collapsed and the list is the top screen.
+            let forgetShownRecipeIfStillCollapsed = { [weak self] in
+                guard let self, self.splitViewController?.isCollapsed ?? true,
+                      self.navigationController?.topViewController === self
+                else { return }
+                self.shownRecipeId = nil
+            }
             if let transitionCoordinator {
                 transitionCoordinator.animate(alongsideTransition: nil) { context in
                     if !context.isCancelled {
-                        self.shownRecipeId = nil
+                        forgetShownRecipeIfStillCollapsed()
                     }
                 }
             } else {
-                shownRecipeId = nil
+                DispatchQueue.main.async(execute: forgetShownRecipeIfStillCollapsed)
             }
         }
         // in an expanded split view the list also appears again after a full screen presentation,
         // e.g. the editor for a new recipe, the selected row still marks the shown recipe there
         clearsSelectionOnViewWillAppear = isCollapsed
         super.viewWillAppear(animated)
+    }
+
+    override func viewIsAppearing(_ animated: Bool) {
+        super.viewIsAppearing(animated)
+        // the bar layout depends on whether the split view is collapsed, which is only known from here on:
+        // the bar built on load could otherwise stay in the wrong layout until the next size change
+        configureNavigationBar()
     }
 
     override func viewDidAppear(_ animated: Bool) {

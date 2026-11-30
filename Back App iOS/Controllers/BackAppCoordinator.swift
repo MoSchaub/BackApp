@@ -21,6 +21,9 @@ final class BackAppCoordinator: Coordinator, RecipeListCoordinatorDelegate {
 
     private let window: UIWindow
 
+    /// keeps the placeholder in the detail column while no recipe is shown, the split view only holds it weakly
+    private var splitViewDelegate: RecipeSplitViewDelegate?
+
     init(windowScene: UIWindowScene) {
         self.window = UIWindow(windowScene: windowScene)
 
@@ -29,20 +32,34 @@ final class BackAppCoordinator: Coordinator, RecipeListCoordinatorDelegate {
         
         if #available(iOS 26.0, *) {
             self.splitViewController = BASplitViewController(style: UISplitViewController.Style.doubleColumn)
-            splitViewController.preferredDisplayMode = .oneBesideSecondary
-            splitViewController.displayModeButtonVisibility = .never
         } else {
             self.splitViewController = BASplitViewController()
-            if #available(iOS 14.0, *) {
-                splitViewController.preferredDisplayMode = .oneBesideSecondary
-            } else {
-                splitViewController.preferredDisplayMode = .allVisible
-            }
         }
-        
-        splitViewController.viewControllers = [navigationController]
 
         self.appData = BackAppData.shared
+
+        splitViewController.preferredDisplayMode = .oneBesideSecondary
+        if #available(iOS 26.0, *) {
+            splitViewController.displayModeButtonVisibility = .never
+        }
+
+        // show a placeholder in the detail column until a recipe is selected
+        let placeholder = RecipeSplitViewDelegate.makePlaceholder()
+        if splitViewController.style == .unspecified {
+            splitViewController.viewControllers = [navigationController, placeholder]
+        } else {
+            splitViewController.setViewController(navigationController, for: .primary)
+            splitViewController.setViewController(placeholder, for: .secondary)
+        }
+        let splitViewDelegate = RecipeSplitViewDelegate(
+            isShowingRecipe: { [weak self] in self?.recipeListViewController?.shownRecipeId != nil },
+            didCollapseOrExpand: { [weak self] in self?.recipeListViewController?.configureNavigationBar() })
+        splitViewController.delegate = splitViewDelegate
+        self.splitViewDelegate = splitViewDelegate
+    }
+
+    private var recipeListViewController: RecipeListViewController? {
+        childCoordinators.lazy.compactMap { ($0 as? RecipeListCoordinator)?.recipeListViewController }.first
     }
 
     func start() {
@@ -82,4 +99,3 @@ final class BackAppCoordinator: Coordinator, RecipeListCoordinatorDelegate {
     func stop() {}
     
 }
-

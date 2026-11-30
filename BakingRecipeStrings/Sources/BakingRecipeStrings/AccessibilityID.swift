@@ -15,11 +15,18 @@ public enum AccessibilityID {
     public static let nameField = "nameField"
     /// The navigation bar Done button shown while editing a text field
     public static let doneButton = "doneButton"
+    /// The identifier UIKit gives the system back button of a navigation bar
+    public static let systemBackButton = "BackButton"
 
     // MARK: Recipe list
 
     public static let addRecipeButton = "addRecipeButton"
+    /// The settings button, or in the sidebar its action in the overflow menu
     public static let settingsButton = "settingsButton"
+    /// The pencil that starts editing the list, or in the sidebar its action in the overflow menu
+    public static let editRecipeListAction = "editRecipeListAction"
+    /// The ⋯ button of the sidebar, its menu holds Edit and Settings
+    public static let moreButton = "moreButton"
 
     // MARK: Recipe detail
 

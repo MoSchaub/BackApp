@@ -55,6 +55,7 @@ final class ReadmeScreenshots: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
+        applyRequestedOrientation()
 
         // Rotation has no effect on the iPhone Duo (and isn't needed: its inner display is
         // landscape by default), so only rotate when the test takes the screenshots itself.
@@ -221,11 +222,13 @@ final class ReadmeScreenshots: XCTestCase {
     /// Taps `element` and waits for `screen` to appear.
     /// On slow simulators a tap right after scrolling can be lost (it only stops the scrolling),
     /// so tap once more if `element` is still on screen.
-    private func tap(_ element: XCUIElement, until screen: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        element.tap()
+    /// `offset` is the normalized position in `element` to tap, the center by default.
+    private func tap(_ element: XCUIElement, at offset: CGVector = CGVector(dx: 0.5, dy: 0.5), until screen: XCUIElement,
+                     file: StaticString = #filePath, line: UInt = #line) {
+        element.coordinate(withNormalizedOffset: offset).tap()
         if !screen.waitForExistence(timeout: timeout / 2), element.isHittable {
             waitForAnimations()
-            element.tap()
+            element.coordinate(withNormalizedOffset: offset).tap()
         }
         XCTAssertTrue(screen.waitForExistence(timeout: timeout), "\(screen) did not appear after tapping \(element)",
                       file: file, line: line)

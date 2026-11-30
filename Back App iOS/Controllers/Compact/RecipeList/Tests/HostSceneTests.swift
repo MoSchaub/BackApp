@@ -52,6 +52,7 @@ enum HostSceneTests {
         let coordinator: RecipeListCoordinator
         let windowScene: UIWindowScene
         let window: UIWindow
+        private let splitViewDelegate: RecipeSplitViewDelegate
 
         init() throws {
             appData = try BackAppData(DatabaseQueue())
@@ -60,12 +61,18 @@ enum HostSceneTests {
             splitViewController = BASplitViewController(style: .doubleColumn)
             splitViewController.preferredDisplayMode = .oneBesideSecondary
             splitViewController.setViewController(navigationController, for: .primary)
-            splitViewController.setViewController(UIViewController(), for: .secondary)
+            splitViewController.setViewController(RecipeSplitViewDelegate.makePlaceholder(), for: .secondary)
 
-            coordinator = RecipeListCoordinator(navigationController: navigationController,
-                                                splitViewController: splitViewController,
-                                                delegate: AppDataProvider(appData: appData))
+            let coordinator = RecipeListCoordinator(navigationController: navigationController,
+                                                    splitViewController: splitViewController,
+                                                    delegate: AppDataProvider(appData: appData))
             coordinator.start()
+            self.coordinator = coordinator
+
+            splitViewDelegate = RecipeSplitViewDelegate(
+                isShowingRecipe: { [weak coordinator] in coordinator?.recipeListViewController?.shownRecipeId != nil },
+                didCollapseOrExpand: { [weak coordinator] in coordinator?.recipeListViewController?.configureNavigationBar() })
+            splitViewController.delegate = splitViewDelegate
 
             // a window without a scene is never on screen, so popping back to the list wouldn't call its
             // viewWillAppear, and the recipe screen saves the state restoration activity in the window's scene

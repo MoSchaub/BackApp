@@ -72,10 +72,16 @@ private extension RecipeCell {
         guard let imageData = imageData else {
             return nil
         }
-        guard let image = UIImage(data: imageData, scale: 0.01) else {
+        let height = self.bounds.height
+        // Decode the photo much smaller than full camera resolution, but large enough for the accessory:
+        // this runs from init, before the row knows its height (taller with large Dynamic Type)
+        // or its display scale (0 while unspecified, which decoded a single pixel), so assume
+        // a generous row height and the largest display scale.
+        let thumbnailWidth = max(height, 88) * 1.5
+        let maxPixelSize = thumbnailWidth * 3
+        guard let image = UIImage.downsampled(from: imageData, maxPixelSize: maxPixelSize) else {
             return nil
         }
-        let height = self.bounds.height
         let imageView = UIImageView(frame: CGRect(origin: .zero, size: CGSize(width: height * 1.5, height: height)))
         
         
