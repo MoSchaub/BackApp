@@ -14,7 +14,8 @@ on:
 
 jobs:
   screenshots:
-    runs-on: macos-latest
+    # the Xcode 27 image: macos-latest only has Xcode 26, which lacks the iPhone Duo simulator
+    runs-on: xcode-27
     timeout-minutes: 90
 
     steps:

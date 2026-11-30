@@ -8,10 +8,19 @@ on:
   push:
     branches:
       - master
+  # run by hand to check that the app archives and exports, without uploading it
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Upload the build to App Store Connect"
+        type: boolean
+        required: false
+        default: false
 
 jobs:
   build-and-upload:
-    runs-on: macos-latest
+    # the Xcode 27 image: macos-latest only has Xcode 26, which lacks the iPhone Duo simulator
+    runs-on: xcode-27
 
     steps:
       - name: Select newest xcode version
@@ -25,59 +34,95 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Decode and install certificate
+      - name: Install the App Store Connect API key
+        # Xcode signs automatically with this key: it creates or renews the distribution
+        # certificate and the provisioning profile, so none are stored in the secrets
         run: |
-          echo "$CERTIFICATE_BASE64" | base64 --decode > certificate.p12
-          
-          security create-keychain -p "" build.keychain
-          security default-keychain -s build.keychain
-          security unlock-keychain -p "" build.keychain
-          security import certificate.p12 -k build.keychain -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple: -s -k "" build.keychain
+          KEY_PATH="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+          # the secret holds the .p8 file either as text or base64 encoded
+          if [[ "$ASC_PRIVATE_KEY" == *"BEGIN PRIVATE KEY"* ]]; then
+            printf '%s\n' "$ASC_PRIVATE_KEY" > "$KEY_PATH"
+          else
+            printf '%s' "$ASC_PRIVATE_KEY" | base64 --decode > "$KEY_PATH"
+          fi
+          grep -q "BEGIN PRIVATE KEY" "$KEY_PATH" || { echo "APPSTORE_API_KEY is not a .p8 key" >&2; exit 1; }
+          echo "ASC_KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
         env:
-          CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE }}
-          CERTIFICATE_PASSWORD: ${{ secrets.CERTIFICATE_PASSWORD }}
-
-      - name: Decode and install provisioning profile
-        run: |
-          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
-          echo "$PROVISIONING_PROFILE_BASE64" | base64 --decode > ~/Library/MobileDevice/Provisioning\ Profiles/BackAppStoreConnect.mobileprovision
-        env:
-          PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE }}
-
-      - name: Set up keychain for codesigning
-        run: |
-          security list-keychains -d user -s build.keychain
+          ASC_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.APPSTORE_API_KEY }}
 
       - name: Build archive
         run: |
+          # fail when xcodebuild fails, not only when xcpretty does
+          set -o pipefail
+          # every upload needs a new build number: the date and time always increase
+          BUILD_NUMBER="$(date -u +%Y%m%d.%H%M)"
+          echo "build number $BUILD_NUMBER"
           xcodebuild clean -project BackApp.xcodeproj -scheme "Back App Release" -configuration Release
+          # an archive is for devices; without a destination xcodebuild picks a simulator and fails.
+          # The project signs manually for local builds, here Xcode signs automatically with the API key;
+          # settings on the command line override the project's conditional ones (they can't take conditions).
           xcodebuild archive \
             -project BackApp.xcodeproj \
             -scheme "Back App Release" \
+            -destination "generic/platform=iOS" \
             -archivePath $PWD/build/BackApp.xcarchive \
             -configuration Release \
-            CODE_SIGN_STYLE=Manual \
-            PROVISIONING_PROFILE_SPECIFIER="BackAppStoreConnect" \
-            DEVELOPMENT_TEAM="$TEAM_ID" \
-            OTHER_CODE_SIGN_FLAGS="--keychain build.keychain" | tee xcodebuild.log | xcpretty
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            CODE_SIGN_STYLE=Automatic \
+            CODE_SIGN_IDENTITY="Apple Development" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            DEVELOPMENT_TEAM="$TEAM_ID" | tee xcodebuild.log | xcpretty
         env:
           TEAM_ID: ${{ secrets.TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
 
-      - name: Export IPA
+      - name: Show archive errors
+        # xcpretty hides xcodebuild's error messages, e.g. about signing
+        if: failure()
         run: |
+          grep -E "error:|warning: .*(sign|provision|certificate)" xcodebuild.log | sort -u | head -50 || true
+
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: xcodebuild.log
+
+      - name: Export and upload
+        # exporting with the destination "upload" sends the build to App Store Connect;
+        # always after a push to master, by hand only when asked for
+        run: |
+          set -o pipefail
+          DESTINATION=export
+          if [[ "$EVENT" == "push" || "$UPLOAD" == "true" ]]; then
+            DESTINATION=upload
+          fi
+          echo "export destination: $DESTINATION"
+          cp exportOptions.plist "$RUNNER_TEMP/exportOptions.plist"
+          plutil -replace destination -string "$DESTINATION" "$RUNNER_TEMP/exportOptions.plist"
+          plutil -insert teamID -string "$TEAM_ID" "$RUNNER_TEMP/exportOptions.plist"
           xcodebuild -exportArchive \
             -archivePath $PWD/build/BackApp.xcarchive \
             -exportPath $PWD/build/export \
-            -exportOptionsPlist exportOptions.plist
-
-      - name: Upload to App Store
+            -exportOptionsPlist "$RUNNER_TEMP/exportOptions.plist" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
         env:
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APP_SPECIFIC_PASSWORD: ${{ secrets.APP_SPECIFIC_PASSWORD }}
-        run: |
-          xcrun altool --upload-app \
-            -f build/export/*.ipa \
-            -t ios \
-            -u "$APPLE_ID" \
-            -p "$APP_SPECIFIC_PASSWORD"
+          EVENT: ${{ github.event_name }}
+          UPLOAD: ${{ github.event.inputs.upload }}
+          TEAM_ID: ${{ secrets.TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+
+      - name: Remove the API key
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8

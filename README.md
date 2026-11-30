@@ -39,7 +39,7 @@ The app is available in English and German. Translations into other languages ar
 
 ## Building the app
 
-You need a Mac with a recent version of Xcode. The app runs on iOS and iPadOS 15 or later.
+You need a Mac with a recent version of Xcode. The app runs on iOS and iPadOS 17 or later.
 
 1. Clone the repository and open `BackApp.xcodeproj`.
 2. Select the **Back App Debug** scheme and an iPhone or iPad simulator.
