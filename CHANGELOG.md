@@ -5,7 +5,7 @@
 ### New
 
 - **The app reopens your last recipe.** If iOS closes the app in the background, you come back to the recipe you were looking at instead of the recipe list. Recipes you deleted in the meantime are not reopened. (#29, #49)
-- **New recipes open next to the list.** Adding a recipe opens its editor in the detail column on iPad and like any other screen on iPhone, instead of covering the whole screen. Changes are saved as you type, so there's no Cancel or Save button anymore. Going back shows the new recipe, or removes it if you didn't enter anything. On iPad, picking another recipe also removes a new recipe without input. (#60)
+- **New recipes open next to the list.** Adding a recipe opens its editor in the detail column on iPad and like any other screen on iPhone, instead of covering the whole screen. Changes are saved as you type, so there's no Cancel or Save button anymore. Going back shows the new recipe, or removes it if you didn't enter anything. On iPad, picking another recipe also removes a new recipe without input. If iOS closes the app in the background while you're adding a recipe, the app reopens the new recipe. (#60)
 
 ### Fixes
 

@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import BackAppCore
 import BakingRecipeFoundation
 
 final class RecipeListCoordinator: Coordinator {
@@ -74,6 +75,12 @@ extension RecipeListCoordinator: RecipeListViewDelegate {
                       let recipe = delegate.appData.record(with: recipeId, of: Recipe.self)
                 else { return }
                 delegate.appData.delete(recipe)
+
+                // don't reopen it after a relaunch, SQLite may give its id to the next recipe
+                if let windowScene = splitViewController.view.window?.windowScene,
+                   RecipeStateRestoration.recipeId(from: windowScene.userActivity) == recipeId {
+                    windowScene.userActivity = nil
+                }
             }
         }
     }

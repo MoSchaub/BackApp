@@ -65,7 +65,7 @@ final class BackAppCoordinator: Coordinator, RecipeListCoordinatorDelegate {
               let recipeListCoordinator = childCoordinators.lazy.compactMap({ $0 as? RecipeListCoordinator }).first
         else { return }
 
-        recipeListCoordinator.showRecipeDetail(for: recipe, animated: false)
+        recipeListCoordinator.restore(recipe)
     }
 
     /// imports the recipe files at the given urls

@@ -60,17 +60,58 @@ extension HostSceneTests {
             #expect(savedRecipeId == nil)
         }
 
-        /// the new recipe's detail screen only appears after Back, so its first input saves it instead
-        @Test func newRecipeIsSavedAfterItsFirstInput() async throws {
-            try await splitView.show(horizontalSizeClass: .regular)
+        /// shows the editor of a new recipe like the add button, returns its id
+        private func addRecipe() async throws -> Int64 {
             try splitView.coordinator.showNewRecipe(from: splitView.recipeList)
             try await waitUntil { splitView.detailViewControllers.last is EditRecipeViewController }
-            let editor = try #require(splitView.detailViewControllers.last as? EditRecipeViewController)
-            let newRecipeId = try #require(try splitView.recipeList.shownRecipeId)
+            return try #require(try splitView.recipeList.shownRecipeId)
+        }
 
-            editor.registerUserInput()
+        /// the new recipe's detail screen only appears after Back, so it is saved when its editor is shown
+        @Test func newRecipeIsSavedRightAway() async throws {
+            try await splitView.show(horizontalSizeClass: .regular)
+
+            let newRecipeId = try await addRecipe()
 
             #expect(savedRecipeId == newRecipeId)
+        }
+
+        @Test func deletedBlankRecipeIsForgotten() async throws {
+            try await splitView.show(horizontalSizeClass: .compact)
+            try splitView.coordinator.showNewRecipe(from: splitView.recipeList)
+            try await waitUntil { splitView.navigationController.topViewController is EditRecipeViewController }
+            let newRecipeId = try #require(try splitView.recipeList.shownRecipeId)
+
+            splitView.navigationController.popViewController(animated: true)
+
+            try await waitUntil { !splitView.recipeIds.contains(newRecipeId) && savedRecipeId == nil }
+            #expect(!splitView.recipeIds.contains(newRecipeId))
+            #expect(savedRecipeId == nil)
+        }
+
+        /// e.g. iOS terminated the app while the user looked at a new recipe they hadn't typed into yet
+        @Test func restoringABlankRecipeOpensItsEditorAgain() async throws {
+            try await splitView.show(horizontalSizeClass: .regular)
+            let blankRecipe = try splitView.appData.addBlankRecipe()
+            let blankRecipeId = try #require(blankRecipe.id)
+
+            splitView.coordinator.restore(blankRecipe)
+
+            #expect(splitView.detailViewControllers.last is EditRecipeViewController)
+            #expect(try splitView.recipeList.shownRecipeId == blankRecipeId)
+            // it is still deleted if the user leaves it blank
+            splitView.coordinator.showRecipeDetail(for: recipe)
+            try await waitUntil { !splitView.recipeIds.contains(blankRecipeId) }
+            #expect(!splitView.recipeIds.contains(blankRecipeId))
+        }
+
+        @Test func restoringARecipeWithInputShowsIt() async throws {
+            try await splitView.show(horizontalSizeClass: .regular)
+
+            splitView.coordinator.restore(recipe)
+
+            #expect(splitView.detailViewControllers.first is RecipeDetailViewController)
+            #expect(try splitView.recipeList.shownRecipeId == recipe.id)
         }
     }
 }
