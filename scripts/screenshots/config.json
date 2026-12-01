@@ -9,6 +9,20 @@
     "de": "de-DE",
     "fr": "fr-FR"
   },
+  "app_store_sets": {
+    "iphone_duo": {
+      "description": "iPhone Duo: one display type for both displays, the most important screens first",
+      "display_type": "APP_IPHONE_DUO",
+      "screenshots": [
+        "iphone_duo_inner/2_recipeDetail",
+        "iphone_duo_inner/3_schedule",
+        "iphone_duo_outer/1_recipeList",
+        "iphone_duo_inner/4_editRecipe",
+        "iphone_duo_outer/5_stepDetail",
+        "iphone_duo_inner/6_ingredientDetail"
+      ]
+    }
+  },
   "pose_command": "duoctl -d {udid} {pose}",
   "screenshot_command": "duoctl -d {udid} screenshot {path}",
   "devices": {
