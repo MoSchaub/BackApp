@@ -100,9 +100,11 @@ public extension BackAppData {
         
         //add the recipe
         insert(&recipe)
+        // nothing was saved, insert logged the error
+        guard let recipeId = recipe.id else { return }
         if let stepsJson = json[CodingKeys.steps.rawValue].array {
             //decode and import the steps
-            _ = stepsJson.map { decodeAndImportStep(from: $0, with: recipe.id!, and: nil) }
+            _ = stepsJson.map { decodeAndImportStep(from: $0, with: recipeId, and: nil) }
         }
     }
     
@@ -128,23 +130,28 @@ public extension BackAppData {
         
         //insert into the database
         insert(&step)
+        // nothing was saved, insert logged the error; skip the substeps and ingredients
+        guard let stepId = step.id else { return }
 
         //substeps
         if let substepsJson = json[CodingKeys.substeps.rawValue].array {
 
             //do the same thing to the substeps
-            _ = substepsJson.map { decodeAndImportStep(from: $0, with: recipeId, and: step.id) }
+            _ = substepsJson.map { decodeAndImportStep(from: $0, with: recipeId, and: stepId) }
         }
         //ingredients
         if let ingredientsJson = json[CodingKeys.ingredients.rawValue].array {
 
             //import the ingredients used in this step
-            let ingredients = ingredientsJson.map { decodeAndImportIngredient(from: $0, with: step.id!)  }
-            try! dbWriter.write { db in
-                _ = ingredients.map {
-                    var ingredient = $0
-                    try! ingredient.insert(db)
+            let ingredients = ingredientsJson.map { decodeAndImportIngredient(from: $0, with: stepId)  }
+            do {
+                try dbWriter.write { db in
+                    for var ingredient in ingredients {
+                        try ingredient.insert(db)
+                    }
                 }
+            } catch {
+                print("importing the ingredients failed: \(error.localizedDescription)")
             }
             NotificationCenter.default.post(name: .recipesChanged, object: nil)
         }

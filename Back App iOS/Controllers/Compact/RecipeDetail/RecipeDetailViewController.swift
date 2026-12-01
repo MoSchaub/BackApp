@@ -258,13 +258,16 @@ class RecipeDetailViewController: UITableViewController {
     //MARK: Navbar Helpers
 
     @objc private func shareRecipeFile(sender: UIBarButtonItem) {
-        let vc = UIActivityViewController(activityItems: [BackAppData.shared.exportRecipesToFile(recipes: [self.recipeDetailItem!.recipe])], applicationActivities: nil)
+        // the buttons stay visible for a moment after the recipe was deleted
+        guard let recipe = self.recipeDetailItem?.recipe else { return }
+        guard let url = BackAppData.shared.exportRecipesToFile(recipes: [recipe]) else { return }
+        let vc = UIActivityViewController(activityItems: [url], applicationActivities: nil)
         vc.popoverPresentationController?.barButtonItem = sender
         present(vc, animated: true)
     }
 
     @objc private func favouriteRecipe() {
-        var recipe = self.recipeDetailItem!.recipe
+        guard var recipe = self.recipeDetailItem?.recipe else { return }
         BackAppData.shared.toggleFavorite(for: &recipe)
     }
 
@@ -274,14 +277,8 @@ class RecipeDetailViewController: UITableViewController {
 
 
     public func startRecipe() {
-        let recipeBinding = Binding(get: {
-            return BackAppData.shared.record(with: self.recipeId, of: Recipe.self)!
-        }) { (newValue) in
-            //here I need to modify the recipe
-            try! BackAppData.shared.dbWriter.write { db in
-                try newValue.update(db)
-            }
-        }
+        guard let recipe = BackAppData.shared.record(with: self.recipeId, of: Recipe.self),
+              let recipeBinding = try? BackAppData.shared.recordBinding(for: recipe) else { return }
         let scheduleForm = ScheduleFormViewController(recipe: recipeBinding, appData: BackAppData.shared)
 
         navigationController?.pushViewController(scheduleForm, animated: true)

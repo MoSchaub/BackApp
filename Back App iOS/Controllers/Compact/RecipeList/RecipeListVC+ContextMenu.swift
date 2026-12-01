@@ -20,7 +20,8 @@ extension RecipeListViewController {
 
         // pull up the share recipe sheet
         let share = UIAction(title: Strings.share, image: UIImage(systemName: "square.and.arrow.up")) { action in
-            let vc = UIActivityViewController(activityItems: [self.appData.exportRecipesToFile(recipes: [recipe])], applicationActivities: nil)
+            guard let url = self.appData.exportRecipesToFile(recipes: [recipe]) else { return }
+            let vc = UIActivityViewController(activityItems: [url], applicationActivities: nil)
             vc.popoverPresentationController?.sourceView = self.tableView.cellForRow(at: indexPath)
             self.present(vc, animated: true)
         }
@@ -41,7 +42,8 @@ extension RecipeListViewController {
         // jump to scheduleForm
         let start = UIAction(title: Strings.startRecipe, image: UIImage(systemName: "play")) { action in
 
-            let scheduleFormVC = ScheduleFormViewController(recipe: try! self.appData.recordBinding(for: recipe), appData: self.appData)
+            guard let recipeBinding = try? self.appData.recordBinding(for: recipe) else { return }
+            let scheduleFormVC = ScheduleFormViewController(recipe: recipeBinding, appData: self.appData)
 
             let nv = UINavigationController(rootViewController: scheduleFormVC)
 
