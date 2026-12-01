@@ -74,15 +74,18 @@ extension Step {
 
 
     func ingredientStackViews(scaleFactor: Double?) -> [UIView] {
-        self.ingredients(reader: BackAppData.shared.databaseReader).enumerated().map { (index, ingredient) in
-            ingredient.stackView(scaleFactor: scaleFactor, tempText: ingredient.tempText(in: self), even: index % 2 == 0)
+        let ingredients = self.ingredients(reader: BackAppData.shared.databaseReader)
+        // the temperature is the same for every bulk liquid of the step and calculating it reads the database
+        // several times, so it is calculated once and only if the step has a bulk liquid that shows it
+        let bulkLiquidTempText = ingredients.first { $0.type == .bulkLiquid }?.tempText(in: self) ?? ""
+        return ingredients.enumerated().map { (index, ingredient) in
+            ingredient.stackView(scaleFactor: scaleFactor, tempText: bulkLiquidTempText, even: index % 2 == 0)
         }
     }
 
     func substepStackViews(scaleFactor: Double?) -> [UIView] {
-        self.sortedSubsteps(reader: BackAppData.shared.databaseReader).enumerated().map { (index, substep) in
-            let ingredientCount = self.ingredientCount(reader: BackAppData.shared.databaseReader)
-            
+        let ingredientCount = self.ingredientCount(reader: BackAppData.shared.databaseReader)
+        return self.sortedSubsteps(reader: BackAppData.shared.databaseReader).enumerated().map { (index, substep) in
             var even = index % 2 == 0
             if ingredientCount % 2 != 0 {
                 even.toggle()
