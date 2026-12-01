@@ -50,12 +50,28 @@ extension Step {
     /// - Parameter scaleFactor: the scalefactor for the amount, This determines wether it shows the date or the duration in the corner and wether there is spacing between the ingredients
     /// - Parameter editing: whether to show the notes label 
     func vstack(scaleFactor: Double? = nil, editing: Bool = false) -> UIStackView {
+        vstack(rows: ingredientStackViews(scaleFactor: scaleFactor) + substepStackViews(scaleFactor: scaleFactor),
+               showDate: scaleFactor != nil, editing: editing)
+    }
+
+    /// vertical stack view for the step in recipe detail from rows read with the recipe, without reading the database
+    func vstack(rows: StepRows) -> UIStackView {
+        let ingredientRows = rows.ingredients.enumerated().map { (index, row) in
+            stepSubRow(formattedName: row.name, tempText: row.tempText, amountText: row.amountText, even: index % 2 == 0)
+        }
+        let substepRows = rows.substeps.enumerated().map { (index, row) in
+            stepSubRow(formattedName: row.name, tempText: row.tempText, amountText: row.amountText,
+                       even: (index % 2 == 0) != rows.hasOddIngredientCount)
+        }
+        return vstack(rows: ingredientRows + substepRows, showDate: false, editing: false)
+    }
+
+    private func vstack(rows: [UIView], showDate: Bool, editing: Bool) -> UIStackView {
         var subviews = [UIView]()
 
         //first line
-        subviews.append(firstLineHStack(showDate: scaleFactor != nil))
-        subviews.append(contentsOf: ingredientStackViews(scaleFactor: scaleFactor))
-        subviews.append(contentsOf: substepStackViews(scaleFactor: scaleFactor))
+        subviews.append(firstLineHStack(showDate: showDate))
+        subviews.append(contentsOf: rows)
 
         if !editing && !notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             let notesLabel = UILabel(frame: .zero)
@@ -68,7 +84,7 @@ extension Step {
 
         let totalVStack = UIStackView(arrangedSubviews: subviews)
         totalVStack.axis = .vertical
-        totalVStack.spacing = scaleFactor != nil ? 5 : 0
+        totalVStack.spacing = showDate ? 5 : 0
         return totalVStack
     }
 

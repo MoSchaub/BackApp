@@ -41,6 +41,9 @@ class RecipeDetailViewController: UITableViewController {
     //storing all publishers
     private var tokens = Set<AnyCancellable>()
 
+    /// observes the recipe in the database
+    private var recipeObservation: AnyCancellable?
+
     /// id of the recipe used to get the recipeDetailItem or a recipe binding
     let recipeId: Int64
 
@@ -73,6 +76,7 @@ class RecipeDetailViewController: UITableViewController {
 
     deinit {
         _ = tokens.map { $0.cancel() }
+        recipeObservation?.cancel()
     }
 
     // MARK: - LifeCycle
@@ -145,7 +149,9 @@ class RecipeDetailViewController: UITableViewController {
             } else if let stepItem = item as? StepItem {
 
                 //steps
-                return StepCell(vstack: stepItem.step.vstack(), reuseIdentifier: Strings.stepCell, editMode: false)
+                // the rows are read with the recipe, so building the cell doesn't read the database
+                let vstack = stepItem.rows.map { stepItem.step.vstack(rows: $0) } ?? stepItem.step.vstack()
+                return StepCell(vstack: vstack, reuseIdentifier: Strings.stepCell, editMode: false)
             } else if let textItem = item as? TextItem {
                 if let infoItem = textItem as? InfoItem {
 
@@ -192,6 +198,12 @@ class RecipeDetailViewController: UITableViewController {
             snapshot.appendItems([recipeDetailItem.recipe.infoItem], toSection: .info)
         }
 
+        // the step items keep their ids when the step changes, so the shown rows are built again with the new texts,
+        // e.g. after editing an ingredient or changing the room temperature
+        if dataSource.snapshot().sectionIdentifiers.contains(.steps) {
+            snapshot.reloadSections([.steps])
+        }
+
         //apply the snapshot
         self.dataSource.apply(snapshot, animatingDifferences: true)
     }
@@ -204,18 +216,21 @@ class RecipeDetailViewController: UITableViewController {
             }
             .store(in: &tokens)
 
-        BackAppData.shared.recipeInfoPublisher(for: recipeId)
+        observeRecipe()
+        Standarts.standartsChangedPublisher.receive(on: DispatchQueue.main).sink { [weak self] _ in
+            // the step rows' temperatures depend on the room temperature and kneading heating, which aren't in the
+            // database; observing again reads the recipe with them
+            self?.observeRecipe()
+        }.store(in: &tokens)
+    }
+
+    private func observeRecipe() {
+        recipeObservation = BackAppData.shared.recipeInfoPublisher(for: recipeId)
             .sink(receiveCompletion: { completion in
                 print(completion)
-            }) { recipeDetailItem in
-                self.recipeDetailItem = recipeDetailItem
+            }) { [weak self] recipeDetailItem in
+                self?.recipeDetailItem = recipeDetailItem
             }
-            .store(in: &tokens)
-        Standarts.standartsChangedPublisher.sink { _ in
-            var snapshot = self.dataSource.snapshot()
-            snapshot.reloadSections([.steps])
-            self.dataSource.apply(snapshot)
-        }.store(in: &tokens)
     }
 
     // MARK: Navbar

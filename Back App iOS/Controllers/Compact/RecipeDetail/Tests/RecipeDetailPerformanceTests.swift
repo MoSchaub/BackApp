@@ -6,6 +6,7 @@ import Foundation
 import Testing
 import UIKit
 import Combine
+import GRDB
 @testable import Back_App
 @preconcurrency @testable import BackAppCore
 import BakingRecipeFoundation
@@ -112,38 +113,69 @@ struct RecipeDetailPerformanceTests {
         return durations.sorted()[runs / 2]
     }
 
-    /// Prints how long the phases take, run it with `TEST_RUNNER_MEASURE_RECIPE_DETAIL=1 xcodebuild test …`.
-    /// Not part of the normal runs: it uses the shared database, because the step rows read from it,
-    /// and other tests reset that database.
+    /// the first content of the recipe's detail screen, it is read in the background
+    static func detailItem(of recipeId: Int64, in appData: BackAppData) async throws -> BackAppData.RecipeDetailItem {
+        for try await item in appData.recipeInfoPublisher(for: recipeId).values {
+            return try #require(item)
+        }
+        throw CancellationError()
+    }
+
+    @Test func stepRowsAreReadWithTheRecipe() async throws {
+        let appData = try BackAppData(DatabaseQueue())
+        let recipeId = try Self.insertBigRecipe(into: appData, imageData: nil)
+
+        let item = try await Self.detailItem(of: recipeId, in: appData)
+        let stepItem = try #require(item.stepItems.first { $0.step.name == "Step 0" })
+        let rows = try #require(stepItem.rows)
+
+        // what the rows showed when they read the database themselves
+        let temperature = try stepItem.step.bulkLiquidTemperature(roomTemp: Standarts.roomTemp, kneadingHeating: Standarts.kneadingHeating,
+                                                                  databaseReader: appData.databaseReader)
+        let temperatureText = Measurement(value: temperature, unit: UnitTemperature.celsius).formatted
+        #expect(rows.ingredients.map(\.name) == (0..<6).map { "Ingredient \($0)" })
+        // only bulk liquids show the water temperature, the first ingredient is flour
+        #expect(rows.ingredients.map(\.tempText) == [nil] + Array(repeating: temperatureText, count: 5))
+        #expect(rows.ingredients.allSatisfy { $0.amountText == Ingredient.scaledFormattedAmount(100, with: 1) })
+
+        let substeps = stepItem.step.sortedSubsteps(reader: appData.databaseReader)
+        #expect(rows.substeps.map(\.name) == substeps.map(\.formattedName))
+        #expect(rows.substeps.map(\.tempText) == substeps.map { $0.formattedEndTemp(roomTemp: Standarts.roomTemp) })
+        #expect(rows.substeps.map(\.amountText) == substeps.map { $0.totalFormattedMass(reader: appData.databaseReader) })
+        #expect(rows.hasOddIngredientCount == false)
+    }
+
+    /// Prints how long the phases take, how long opening blocks the main thread and when the steps can be seen.
+    /// Run it with `TEST_RUNNER_MEASURE_RECIPE_DETAIL=1 xcodebuild test …`. Not part of the normal runs:
+    /// it uses the shared database, which the recipe screen reads from and other tests reset.
     @Test(.enabled(if: ProcessInfo.processInfo.environment["MEASURE_RECIPE_DETAIL"] != nil))
-    func openingABigRecipeWithAPhoto() throws {
+    func openingABigRecipeWithAPhoto() async throws {
         let appData = BackAppData.shared
         let photo = try Self.examplePhoto()
         let recipeId = try Self.insertBigRecipe(into: appData, imageData: photo)
         defer { appData.delete(appData.record(with: recipeId, of: Recipe.self)!) }
 
-        var tokens = Set<AnyCancellable>()
-        var item: BackAppData.RecipeDetailItem?
-        let info = Self.measure {
-            appData.recipeInfoPublisher(for: recipeId).sink(receiveCompletion: { _ in }) { item = $0 }.store(in: &tokens)
-            tokens.removeAll()
+        // the read the observation runs in the background
+        var readItem: BackAppData.RecipeDetailItem?
+        let info = try Self.measure {
+            readItem = try appData.databaseReader.read { db in try appData.recipeInfo(recipeId: recipeId, db: db) }
         }
-        let detailItem = try #require(item)
+        let detailItem = try #require(readItem)
 
         let image = Self.measure {
             ImageCell.removeCachedImages()
             _ = ImageCell(reuseIdentifier: Strings.imageCell, data: photo)
         }
 
-        let stepRowsBuilt = Self.measure {
+        let stepRowsBuilt = try Self.measure {
             for stepItem in detailItem.stepItems {
-                _ = stepItem.step.vstack()
+                _ = stepItem.step.vstack(rows: try #require(stepItem.rows))
             }
         }
 
-        let steps = Self.measure {
+        let steps = try Self.measure {
             for stepItem in detailItem.stepItems {
-                let cell = StepCell(vstack: stepItem.step.vstack(), reuseIdentifier: Strings.stepCell, editMode: false)
+                let cell = StepCell(vstack: stepItem.step.vstack(rows: try #require(stepItem.rows)), reuseIdentifier: Strings.stepCell, editMode: false)
                 cell.frame = CGRect(x: 0, y: 0, width: 400, height: 300)
                 cell.layoutIfNeeded()
             }
@@ -151,18 +183,25 @@ struct RecipeDetailPerformanceTests {
 
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
         window.makeKeyAndVisible()
-        let screen = Self.measure {
+        var blocked = [Double](), shown = [Double]()
+        for _ in 0..<7 {
             // like opening the recipe for the first time
             ImageCell.removeCachedImages()
-            let recipeName = detailItem.recipe.formattedName
+            let start = CFAbsoluteTimeGetCurrent()
             let detail = RecipeDetailViewController(recipeId: recipeId,
                                                     editVC: EditRecipeViewController(recipeId: recipeId, appData: appData),
-                                                    recipeName: recipeName)
+                                                    recipeName: detailItem.recipe.formattedName)
             window.rootViewController = UINavigationController(rootViewController: detail)
             window.layoutIfNeeded()
+            blocked.append((CFAbsoluteTimeGetCurrent() - start) * 1000)
+            while detail.tableView.numberOfSections < 2 {
+                try await Task.sleep(nanoseconds: 1_000_000)
+            }
+            window.layoutIfNeeded()
+            shown.append((CFAbsoluteTimeGetCurrent() - start) * 1000)
         }
 
-        print(String(format: "PERF database %.1f ms | image cell %.1f ms | %d step cells %.1f ms (rows built %.1f ms) | whole screen %.1f ms",
-                     info, image, detailItem.stepItems.count, steps, stepRowsBuilt, screen))
+        print(String(format: "PERF database %.1f ms | image cell %.1f ms | %d step cells %.1f ms (rows built %.1f ms) | screen: main thread blocked %.1f ms, steps shown after %.1f ms",
+                     info, image, detailItem.stepItems.count, steps, stepRowsBuilt, blocked.sorted()[3], shown.sorted()[3]))
     }
 }

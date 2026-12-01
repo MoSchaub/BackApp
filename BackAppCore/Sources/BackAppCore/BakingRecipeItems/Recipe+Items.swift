@@ -34,7 +34,7 @@ public extension Recipe {
     }
 
     internal func stepItems(db: Database) throws -> [StepItem] {
-        try self.reoderedSteps(db: db).map { StepItem(step: $0) }
+        try self.reoderedSteps(db: db).map { try StepItem(step: $0, db: db) }
     }
     
     func stepItems(appData: BackAppData, editing: Bool = false) -> [StepItem] {
