@@ -74,7 +74,14 @@ class EditRecipeViewController: BackAppVC {
         fatalError(Strings.init_coder_not_implemented)
     }
 
+    /// whether the recipe is still in the database; after it was deleted the getter returns the example,
+    /// which has no id, so the rows can't be built from it and the screen keeps showing the old ones
+    private var recipeExists: Bool {
+        appData.record(with: recipeId, of: Recipe.self) != nil
+    }
+
     override func updateDataSource(animated: Bool) {
+        guard recipeExists else { return }
         var snapshot = NSDiffableDataSourceSnapshot<RecipeDetailSection, Item>()
         snapshot.appendSections(RecipeDetailSection.allCases)
         snapshot.appendItems([recipe.nameItem()], toSection: .name)
@@ -95,6 +102,7 @@ class EditRecipeViewController: BackAppVC {
     /// Applying a diff would move the rows a second time and show the old order again, so this reloads
     /// the table from the snapshot instead.
     func updateStepSection() {
+        guard recipeExists else { return }
         var snapshot = dataSource.snapshot()
         let rows = snapshot.itemIdentifiers(inSection: .steps)
         snapshot.deleteItems(rows.filter { $0 is StepItem })
@@ -248,7 +256,7 @@ private extension EditRecipeViewController {
             return UITableViewCell()
         }
         dataSource.defaultRowAnimation = .none
-        dataSource.recipeId = self.recipe.id
+        dataSource.recipeId = self.recipeId
         dataSource.appData = self.appData
 
         return dataSource
@@ -320,7 +328,9 @@ private extension EditRecipeViewController {
     }
 
     @objc private func shareRecipeFile(sender: UIBarButtonItem) {
-        let vc = UIActivityViewController(activityItems: [appData.exportRecipesToFile(recipes: [self.recipe])], applicationActivities: nil)
+        // after the recipe was deleted self.recipe is the example without an id and nothing is exported
+        guard let url = appData.exportRecipesToFile(recipes: [self.recipe]) else { return }
+        let vc = UIActivityViewController(activityItems: [url], applicationActivities: nil)
         vc.popoverPresentationController?.barButtonItem = sender
         present(vc, animated: true)
     }
@@ -348,7 +358,8 @@ private extension EditRecipeViewController {
 extension EditRecipeViewController {
     override func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
         guard RecipeDetailSection.allCases[section] == .steps else { return nil }
-        let steps = appData.steps(with: recipe.id!)
+        // recipeId, not recipe.id: after the recipe was deleted the getter returns the example without an id
+        let steps = appData.steps(with: recipeId)
         return customHeader(enabled: !steps.isEmpty, title: Strings.steps, frame: tableView.frame, editButtonIdentifier: AccessibilityID.editStepsButton)
     }
 
@@ -428,11 +439,16 @@ private extension EditRecipeViewController {
     }
 
     private func showStepDetail(id: Int64?) {
-        var step = id == nil ? Step(recipeId: self.recipe.id!, number: 0) : appData.record(with: id!, of: Step.self)!
-
-        // insert the new step
-        if id == nil {
-
+        var step: Step
+        if let id {
+            // the row can still show a step that was just deleted
+            guard let existing = appData.record(with: id, of: Step.self) else {
+                updateDataSource(animated: false)
+                return
+            }
+            step = existing
+        } else {
+            step = Step(recipeId: recipeId, number: 0)
             step.number = (appData.notSubsteps(for: self.recipeId).last?.number ?? -1) + 1
 
             // insert it
@@ -440,8 +456,10 @@ private extension EditRecipeViewController {
 
             registerUserInput()
         }
+        // nothing was saved, e.g. the recipe was deleted in the meantime
+        guard let stepId = step.id else { return }
 
-        let stepDetailVC = StepDetailViewController(stepId: step.id!, appData: appData)
+        let stepDetailVC = StepDetailViewController(stepId: stepId, appData: appData)
 
         //navigate to the conroller
         navigationController?.pushViewController(stepDetailVC, animated: true)

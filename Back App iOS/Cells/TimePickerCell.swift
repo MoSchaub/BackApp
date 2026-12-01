@@ -19,10 +19,11 @@ public class TimePickerCell: CustomCell {
     ///currently selected duration
     private var time: TimeInterval {
         get {
-            return appData.record(with: stepId, of: Step.self)!.duration
+            // the step can be deleted while the picker is still visible
+            return appData.record(with: stepId, of: Step.self)?.duration ?? 0
         }
         set {
-            var newStep = appData.record(with: stepId, of: Step.self)!
+            guard var newStep = appData.record(with: stepId, of: Step.self) else { return }
             newStep.duration = newValue
             self.appData.update(newStep) { _ in
                 NotificationCenter.default.post(Notification(name: .stepChanged))

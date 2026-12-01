@@ -15,13 +15,22 @@ class StepDetailViewController: BackAppVC {
     
     private let stepId: Int64
     
+    /// the step as last read from the database, still shown after the step was deleted
+    /// while this screen is visible, e.g. when a discarded new step is removed
+    private var lastKnownStep: Step
+
     /// the step whose details are shown
     private var step: Step {
         get {
-            return appData.record(with: stepId, of: Step.self)!
+            if let step = appData.record(with: stepId, of: Step.self) {
+                lastKnownStep = step
+            }
+            return lastKnownStep
         }
         
         set {
+            // after the step was deleted a cell can still report a change, there is nothing to save then
+            guard appData.record(with: stepId, of: Step.self) != nil else { return }
             self.appData.update(newValue) { _ in
                 self.updateNavBarTitle()
             }
@@ -50,6 +59,9 @@ class StepDetailViewController: BackAppVC {
     
     init(stepId: Int64, appData: BackAppData) {
         self.stepId = stepId
+        var step = appData.record(with: stepId, of: Step.self) ?? Step(recipeId: 0, number: 0)
+        step.id = stepId
+        self.lastKnownStep = step
         super.init(appData: appData)
     }
     
@@ -258,10 +270,19 @@ private extension StepDetailViewController {
         
         let newNumber = (appData.ingredients(with: self.stepId).last?.number ?? -1) + 1
         
-        var ingredient = id == nil ? Ingredient(stepId: self.stepId, name: "", amount: 0, type: .other, number: newNumber) : appData.record(with: id!, of: Ingredient.self)!
-        
-        if id == nil {
+        var ingredient: Ingredient
+        if let id {
+            // the row can still show an ingredient that was just deleted
+            guard let existing = appData.record(with: id, of: Ingredient.self) else {
+                updateDataSource(animated: false)
+                return
+            }
+            ingredient = existing
+        } else {
+            ingredient = Ingredient(stepId: self.stepId, name: "", amount: 0, type: .other, number: newNumber)
             appData.insert(&ingredient)
+            // nothing was saved, e.g. the step was deleted in the meantime
+            guard ingredient.id != nil else { return }
         }
         let vc = IngredientDetailViewController(ingredient: ingredient, appData: appData) { newValue in
             self.appData.update(newValue)
@@ -283,7 +304,8 @@ private extension StepDetailViewController {
         if datePickerShown {
             
             var snapshot = dataSource.snapshot()
-            snapshot.deleteItems([snapshot.itemIdentifiers(inSection: .durationTemp).first(where: { !($0 is DetailItem) })!])
+            guard let pickerItem = snapshot.itemIdentifiers(inSection: .durationTemp).first(where: { !($0 is DetailItem) }) else { return }
+            snapshot.deleteItems([pickerItem])
             self.dataSource.apply(snapshot, animatingDifferences: false)
             
             reloadDurationTempSection()
@@ -497,7 +519,7 @@ extension StepDetailViewController: TempPickerCellDelegate {
         if cell.id == "rt" {
             return self.step.temperature ?? Standarts.roomTemp
         } else {
-            return self.step.endTemp!
+            return self.step.endTemp ?? self.step.temperature ?? Standarts.roomTemp
         }
     }
     

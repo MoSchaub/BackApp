@@ -73,7 +73,9 @@ public struct Recipe: BakingRecipeRecord {
     
     /// timesText + indivialMass given a total Mass, e. g. 12 pieces, 11 g each
     public func timesTextWithIndivialMass(with totalMass: Double) -> String {
-        Strings.piecesWithMass(self.timesText, mass: (totalMass/Double(self.times!.description)!).formattedMass)
+        // times is nil in old data, like timesText count it as one piece then
+        let pieces = NSDecimalNumber(decimal: self.times ?? 1).doubleValue
+        return Strings.piecesWithMass(self.timesText, mass: (totalMass/pieces).formattedMass)
     }
 
     /// the number of pieces with the plural form of the displayed (rounded) number, e. g. "12 pieces"

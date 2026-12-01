@@ -34,14 +34,16 @@ public extension BackAppData {
     }
     
     ///exports all recipes to a file
-    /// - Returns: the url the file is written to
-    func exportAllRecipesToFile() -> URL {
+    /// - Returns: the url the file is written to, nil if it couldn't be written
+    func exportAllRecipesToFile() -> URL? {
         return exportRecipesToFile(recipes: self.allRecipes)
     }
     
     //encodes recipes with its steps and ingredients to a .bakingAppRecipeFile
-    func exportRecipesToFile(recipes: [Recipe]) -> URL {
-        let recipesJSON = recipes.map { encodeRecipeToJson(with: $0.id!) }
+    /// - Returns: the url the file is written to, nil if it couldn't be written, e.g. when the device is full
+    func exportRecipesToFile(recipes: [Recipe]) -> URL? {
+        // a recipe without an id isn't in the database (anymore), there is nothing to export
+        let recipesJSON = recipes.compactMap(\.id).map { encodeRecipeToJson(with: $0) }
         
         let json: JSON = [
             CodingKeys.recipes.rawValue:recipesJSON
@@ -49,16 +51,14 @@ public extension BackAppData {
         
         let url = FileManager.default.documentsDirectory.appendingPathComponent("exportedRecipes.bakingAppRecipe")
         
-        let data: Data
-        if #available(iOS 11.0, *) {
-            data = try! json.rawData(options: .sortedKeys)
-        } else {
-            data = try! json.rawData(options: .prettyPrinted)
+        do {
+            let data = try json.rawData(options: .sortedKeys)
+            try data.write(to: url)
+            return url
+        } catch {
+            print("exporting the recipes failed: \(error.localizedDescription)")
+            return nil
         }
-        
-         try! data.write(to: url)
-        
-        return url
     }
     
     private func encodeRecipeToJson(with id: Int64) -> JSON {

@@ -279,7 +279,7 @@ public extension Step {
                                   """)
 
         //convert the ids to steps
-        var steps = try stepIds.map{ try Step.all().filter(key: ["id":$0]).fetchOne(db)!}
+        var steps = try stepIds.compactMap { try Step.fetchOne(db, key: $0) }
 
         //update the numbers
         for (index,step) in steps.enumerated() {
