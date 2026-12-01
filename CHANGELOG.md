@@ -8,7 +8,7 @@
 - **Exporting and importing recipes don't crash when something goes wrong.** If the export file can't be written, for example because the device is full, nothing is shared instead of the app crashing. A recipe file that can't be saved completely is imported as far as possible. (#74)
 - **Recipes without a quantity open again.** A recipe saved without a number of pieces crashed when it was opened; it now counts as one piece. (#74)
 - **Imported recipes keep their difficulty.** Importing a recipe file read the difficulty from the recipe's description instead of its own field, so imported recipes, including the bundled examples, always became easy. The app doesn't show the difficulty yet, but it's no longer lost on export and import. (#78)
-- **Recipes open faster.** Opening a big recipe with a photo waited for the photo to be decoded and calculated each step's water temperature once per ingredient. The photo now loads in the background and fades in, opening the recipe again shows it right away, and the water temperature is calculated once per step. In a measurement with 12 steps and a camera photo, the recipe screen was ready about half as fast as before.
+- **Recipes open faster.** Opening a big recipe with a photo waited for the photo to be decoded and calculated each step's water temperature once per ingredient. The photo now loads in the background and fades in, opening the recipe again shows it right away, and the water temperature is calculated once per step. In a measurement with 12 steps and a camera photo, the recipe screen was ready in about half the time.
 
 ### Under the hood
 
