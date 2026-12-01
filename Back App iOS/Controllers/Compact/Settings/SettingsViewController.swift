@@ -140,7 +140,8 @@ extension SettingsViewController {
     }
     
     @objc private func exportAllRecipes(sender: UIView) {
-        let ac = UIActivityViewController(activityItems: [appData.exportAllRecipesToFile()], applicationActivities: nil)
+        guard let url = appData.exportAllRecipesToFile() else { return }
+        let ac = UIActivityViewController(activityItems: [url], applicationActivities: nil)
         
         ac.popoverPresentationController?.sourceView = sender
         present(ac,animated: true, completion: deselectRow)
