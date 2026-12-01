@@ -86,7 +86,7 @@ public extension BackAppData {
             recipe.info = info
         }
         
-        let difficultyNumber = json[CodingKeys.info.rawValue].intValue
+        let difficultyNumber = json[CodingKeys.difficulty.rawValue].intValue
         recipe.difficulty = Difficulty(rawValue: difficultyNumber) ?? .easy
         
         recipe.times = Decimal(json[CodingKeys.times.rawValue].doubleValue)
