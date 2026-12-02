@@ -83,8 +83,10 @@ final class ReadmeScreenshots: XCTestCase {
         // 1. recipe list
         let recipeCell = staticText(text.recipe)
         XCTAssertTrue(recipeCell.waitForExistence(timeout: timeout), "example recipes were not imported")
-        if isSplitView {
-            // iPad, unfolded iPhone Duo: show the favourite next to the list instead of the empty placeholder
+        // iPad, unfolded iPhone Duo: show the favourite next to the list instead of the empty placeholder.
+        // (`isSplitView` can't tell here: the iPhone's recipe list has a + button too.)
+        let showsDetailNextToList = app.windows.firstMatch.horizontalSizeClass == .regular
+        if showsDetailNextToList {
             staticText(text.favourite).tap()
             XCTAssertTrue(staticText(text.start).waitForExistence(timeout: timeout))
         }
@@ -94,7 +96,7 @@ final class ReadmeScreenshots: XCTestCase {
         recipeCell.tap()
         let start = staticText(text.start)
         XCTAssertTrue(start.waitForExistence(timeout: timeout))
-        if isSplitView {
+        if showsDetailNextToList {
             // the favourite's detail also has Start, so wait for this recipe's title
             let title = app.navigationBars.matching(identifierBeginningWith(text.recipe)).firstMatch
             XCTAssertTrue(title.waitForExistence(timeout: timeout), "\(text.recipe) did not open")
