@@ -203,7 +203,15 @@ run_test() {
             echo "✗ capturing $key ($lang) failed twice, see $RESULTS_DIR" >&2
             exit 1
         fi
-        echo "    capturing failed, trying again"
+        echo "    capturing failed, restarting the simulator and trying again"
+        # a simulator whose accessibility server stopped answering stays broken until it is restarted
+        [[ -n "$server" ]] && { kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; }
+        xcrun simctl shutdown "$udid" || true
+        prepare_simulator || { echo "✗ $key: the simulator did not come back" >&2; exit 1; }
+        if [[ -n "$pose" ]]; then
+            serve_screenshots "$udid" "$out" &
+            server=$!
+        fi
     done
     [[ -n "$server" ]] && { kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; }
     for dark in "$out"/dark-*.png; do
@@ -212,6 +220,18 @@ run_test() {
         mv "$dark" "$out/dark/${dark##*/dark-}"
     done
     echo "    $(find "$out" -maxdepth 1 -name '*.png' | wc -l | tr -d ' ') screenshots"
+}
+
+# Boots the simulator $udid, sets the appearance and status bar, and folds a foldable into $pose.
+prepare_simulator() {
+    xcrun simctl boot "$udid" 2>/dev/null || true
+    xcrun simctl bootstatus "$udid" -b >/dev/null
+    xcrun simctl ui "$udid" appearance light
+    xcrun simctl status_bar "$udid" override \
+        --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
+        --cellularMode active --cellularBars 4 --operatorName "" \
+        --batteryState charged --batteryLevel 100
+    [[ -z "$pose" ]] || set_pose "$udid" "$pose"
 }
 
 trap 'jobs -p | xargs kill 2>/dev/null || true' EXIT
@@ -229,16 +249,8 @@ for key in $DEVICES; do
 
     echo "▸ $key: $name ($udid)"
     orientation="$(json "print(c['devices']['$key'].get('orientation', 'portrait'))")"
-    xcrun simctl boot "$udid" 2>/dev/null || true
-    xcrun simctl bootstatus "$udid" -b >/dev/null
-    xcrun simctl ui "$udid" appearance light
-    xcrun simctl status_bar "$udid" override \
-        --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 \
-        --cellularMode active --cellularBars 4 --operatorName "" \
-        --batteryState charged --batteryLevel 100
-
     pose="$(json "print(c['devices']['$key'].get('pose', ''))")"
-    if [[ -n "$pose" ]] && ! set_pose "$udid" "$pose"; then
+    if ! prepare_simulator; then
         xcrun simctl shutdown "$udid" || true
         rm -rf "${RAW_DIR:?}/$key"   # use the fallback device instead of an earlier run's screenshots
         continue
