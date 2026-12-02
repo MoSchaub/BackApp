@@ -6,6 +6,7 @@ import SwiftUI
 import BakingRecipeFoundation
 import BackAppCore
 import BakingRecipeStrings
+import BakingRecipeUIFoundation
 import Combine
 
 typealias RecipeDetailDataSource = UITableViewDiffableDataSource<RecipeDetailSection, Item>
@@ -80,6 +81,12 @@ class RecipeDetailViewController: UITableViewController {
         super.loadView()
 
         configureNavbarTitle()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        // iPhone Duo: rows also use the space below the vertical bar's buttons
+        extendRowsBeneathTrailingBar()
     }
 
     override func viewWillAppear(_ animated: Bool) {

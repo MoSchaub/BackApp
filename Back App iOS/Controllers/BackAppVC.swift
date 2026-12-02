@@ -6,6 +6,7 @@ import UIKit
 import BackAppCore
 import Combine
 import BakingRecipeStrings
+import BakingRecipeUIFoundation
 
 /// Custom Table view controller which simplifies done button in navigationbar
 internal class BackAppVC: UITableViewController{
@@ -111,6 +112,12 @@ internal extension BackAppVC {
         registerCells()
         configureTableView()
         attachPublishers()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        // iPhone Duo: rows also use the space below the vertical bar's buttons
+        extendRowsBeneathTrailingBar()
     }
 
     override func viewWillAppear(_ animated: Bool) {

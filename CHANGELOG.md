@@ -2,6 +2,10 @@
 
 ## 1.4.1
 
+### New
+
+- **The iPhone Duo's screens use their full width.** On the recipe, the recipe editor, the schedule, and the step and ingredient screens, the content now reaches as close to the edge next to the iPhone Duo's side bar as to the other side, instead of leaving an empty strip below the side bar's buttons. The buttons float over the end of the rows, like other content that scrolls under a bar.
+
 ### Fixes
 
 - **No more crashes when a step or recipe disappears while it's open.** A step's or recipe's screen could crash when the step or recipe was deleted while the screen was still visible, for example when an empty new step or recipe was discarded, or a recipe was deleted in the list next to it on iPad. Crash reports from 1.3 showed this on the step screen and the recipe editor. The screens now keep showing the last values until you leave them, and changes to a deleted step or recipe are ignored. Sharing, the favourite button and the schedule no longer crash in that case either. (#74)
