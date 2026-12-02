@@ -83,9 +83,17 @@ jobs:
           DEVICES: ${{ github.event.inputs.devices }}
         run: scripts/screenshots/make_screenshots.sh $DEVICES
 
+      - name: Compose what was captured
+        # when capturing was cancelled (or stopped by an error), the devices that were done are
+        # still composed, so the uploaded screenshots show them
+        if: cancelled()
+        env:
+          DEVICES: ${{ github.event.inputs.devices }}
+        run: build/appstore-screenshots/venv/bin/python scripts/screenshots/compose.py ${DEVICES:+--devices $DEVICES} || true
+
       - name: Upload test results
         # shows why capturing failed, e.g. which screen a UI test step didn't find
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v4
         with:
           name: screenshot-test-results
