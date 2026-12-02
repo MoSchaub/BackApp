@@ -29,7 +29,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         guard builder.system == .main else { return }
 
         let settingsCommand = UIKeyCommand(title: Strings.appSettingsMenuItem, image: UIImage(systemName: "gear"),
-                                           action: #selector(showAppSettings(_:)),
+                                           action: #selector(BackAppWindow.showAppSettings(_:)),
                                            input: ",", modifierFlags: [.command, .alternate])
         let settingsMenu = UIMenu(options: .displayInline, children: [settingsCommand])
         if builder.menu(for: .preferences) != nil {
@@ -37,27 +37,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         } else {
             builder.insertChild(settingsMenu, atStartOfMenu: .application)
         }
-    }
-
-    /// the coordinator of the window in front, which the menu bar's commands act on
-    private var frontCoordinator: BackAppCoordinator? {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-            .filter { $0.activationState == .foregroundActive }
-        let scene = scenes.first { $0.keyWindow != nil } ?? scenes.first
-        return (scene?.delegate as? SceneDelegate)?.coordinator
-    }
-
-    /// opens the app's settings from the menu bar or with ⌥⌘,; the app delegate is at the end of every
-    /// responder chain, the scene delegates aren't part of it
-    @objc func showAppSettings(_ sender: Any?) {
-        frontCoordinator?.showSettings()
-    }
-
-    override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
-        if action == #selector(showAppSettings(_:)) {
-            return frontCoordinator?.canShowSettings ?? false
-        }
-        return super.canPerformAction(action, withSender: sender)
     }
 
     // MARK: UISceneSession Lifecycle
