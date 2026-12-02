@@ -41,6 +41,9 @@ class RecipeDetailViewController: UITableViewController {
     //storing all publishers
     private var tokens = Set<AnyCancellable>()
 
+    /// observes the recipe in the database
+    private var recipeObservation: AnyCancellable?
+
     /// id of the recipe used to get the recipeDetailItem or a recipe binding
     let recipeId: Int64
 
@@ -73,6 +76,7 @@ class RecipeDetailViewController: UITableViewController {
 
     deinit {
         _ = tokens.map { $0.cancel() }
+        recipeObservation?.cancel()
     }
 
     // MARK: - LifeCycle
@@ -145,7 +149,9 @@ class RecipeDetailViewController: UITableViewController {
             } else if let stepItem = item as? StepItem {
 
                 //steps
-                return StepCell(vstack: stepItem.step.vstack(), reuseIdentifier: Strings.stepCell, editMode: false)
+                // the rows are read with the recipe, so building the cell doesn't read the database
+                let vstack = stepItem.rows.map { stepItem.step.vstack(rows: $0) } ?? stepItem.step.vstack()
+                return StepCell(vstack: vstack, reuseIdentifier: Strings.stepCell, editMode: false)
             } else if let textItem = item as? TextItem {
                 if let infoItem = textItem as? InfoItem {
 
@@ -167,6 +173,12 @@ class RecipeDetailViewController: UITableViewController {
         self.tableView.dataSource = dataSource
     }
 
+    /// fixed ids of the rows that aren't steps, so an update can tell whether their content changed;
+    /// negative, so they can't match a step's id
+    private enum RowID {
+        static let image = -1, startRecipe = -2, infoStrip = -3, times = -4, info = -5
+    }
+
     private func updateDataSource() {
         guard let recipeDetailItem = recipeDetailItem else {
             return
@@ -178,10 +190,12 @@ class RecipeDetailViewController: UITableViewController {
         snapshot.appendSections([.imageControlStrip, .steps, .info])
 
         //image control strip
-        let imageItem = ImageItem(imageData: recipeDetailItem.recipe.imageData)
-        let startRecipeItem = DetailItem(name: Strings.startRecipe)
-        let infoStripItem = recipeDetailItem.infoStripItem
-        let timesItem = TextItem(text: recipeDetailItem.timesText)
+        let imageItem = ImageItem(id: RowID.image, imageData: recipeDetailItem.recipe.imageData)
+        let startRecipeItem = DetailItem(id: RowID.startRecipe, name: Strings.startRecipe)
+        let strip = recipeDetailItem.infoStripItem
+        let infoStripItem = InfoStripItem(id: RowID.infoStrip, weighIn: strip.weighIn,
+                                          formattedDuration: strip.formattedDuration, doughYield: strip.doughYield)
+        let timesItem = TextItem(id: RowID.times, text: recipeDetailItem.timesText)
         snapshot.appendItems([imageItem, startRecipeItem, infoStripItem, timesItem], toSection: .imageControlStrip)
 
         //steps
@@ -189,11 +203,36 @@ class RecipeDetailViewController: UITableViewController {
 
         //info
         if !recipeDetailItem.recipe.info.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            snapshot.appendItems([recipeDetailItem.recipe.infoItem], toSection: .info)
+            snapshot.appendItems([InfoItem(id: RowID.info, text: recipeDetailItem.recipe.info)], toSection: .info)
         }
+
+        // the rows keep their ids when their content changes, so the changed ones are built again,
+        // e.g. after editing an ingredient or changing the room temperature; unchanged rows stay as they are
+        let shown = Dictionary(dataSource.snapshot().itemIdentifiers.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let changed = snapshot.itemIdentifiers.filter { item in
+            guard let old = shown[item.id] else { return false }
+            return !Self.hasSameContent(old, item)
+        }
+        snapshot.reloadItems(changed)
 
         //apply the snapshot
         self.dataSource.apply(snapshot, animatingDifferences: true)
+    }
+
+    /// whether two rows with the same id show the same content
+    private static func hasSameContent(_ old: Item, _ new: Item) -> Bool {
+        switch (old, new) {
+        case let (old as StepItem, new as StepItem):
+            return old.step == new.step && old.rows == new.rows
+        case let (old as ImageItem, new as ImageItem):
+            return old.imageData == new.imageData
+        case let (old as InfoStripItem, new as InfoStripItem):
+            return old.weighIn == new.weighIn && old.formattedDuration == new.formattedDuration && old.doughYield == new.doughYield
+        case let (old as TextItem, new as TextItem):
+            return old.text == new.text
+        default:
+            return false
+        }
     }
 
     //MARK: Observer
@@ -204,18 +243,21 @@ class RecipeDetailViewController: UITableViewController {
             }
             .store(in: &tokens)
 
-        BackAppData.shared.recipeInfoPublisher(for: recipeId)
+        observeRecipe()
+        Standarts.standartsChangedPublisher.receive(on: DispatchQueue.main).sink { [weak self] _ in
+            // the step rows' temperatures depend on the room temperature and kneading heating, which aren't in the
+            // database; observing again reads the recipe with them
+            self?.observeRecipe()
+        }.store(in: &tokens)
+    }
+
+    private func observeRecipe() {
+        recipeObservation = BackAppData.shared.recipeInfoPublisher(for: recipeId)
             .sink(receiveCompletion: { completion in
                 print(completion)
-            }) { recipeDetailItem in
-                self.recipeDetailItem = recipeDetailItem
+            }) { [weak self] recipeDetailItem in
+                self?.recipeDetailItem = recipeDetailItem
             }
-            .store(in: &tokens)
-        Standarts.standartsChangedPublisher.sink { _ in
-            var snapshot = self.dataSource.snapshot()
-            snapshot.reloadSections([.steps])
-            self.dataSource.apply(snapshot)
-        }.store(in: &tokens)
     }
 
     // MARK: Navbar

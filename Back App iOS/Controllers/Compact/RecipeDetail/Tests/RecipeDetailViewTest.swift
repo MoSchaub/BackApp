@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import Foundation
 import Testing
 @testable import Back_App
 @preconcurrency import BackAppCore
@@ -14,8 +15,12 @@ struct RecipeDetailViewTest {
     
     init() async throws {
         self.sut = try await setUpSut()
-        
-        //sut.beginAppearanceTransition(true, animated: false)
+
+        // the screen reads the recipe in the background, its sections appear a moment after it was created
+        let deadline = Date().addingTimeInterval(3)
+        while await MainActor.run(body: { [sut] in sut!.tableView.numberOfSections == 0 }), Date() < deadline {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
     }
     
     func setUpSut() async throws -> RecipeDetailViewController? {
