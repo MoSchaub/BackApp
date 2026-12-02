@@ -7,8 +7,10 @@
 Reads   build/appstore-screenshots/raw/<device>/<lang>/<screen>.png
 Writes  build/appstore-screenshots/final/<lang>/<device>/<screen>.png
 
-style.mode "plain" (default, like the current App Store listing) outputs the
-full-screen capture; "framed" adds a device frame, background and captions.
+"framed" (default) puts the screen into a device frame on a soft background under a
+large headline; a screen can show a second screen behind it ("companion") and the
+app icon above the headline ("icon"). The look is chosen from "styles" in
+config.json ("style" or --style). "plain" outputs the full-screen capture.
 Every output has exactly the pixel size App Store Connect expects for that
 display class (see config.json) and is saved as RGB PNG without alpha channel.
 """
@@ -21,7 +23,7 @@ import re
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -32,21 +34,22 @@ def hex_color(value: str) -> tuple[int, int, int]:
     return tuple(int(value[i:i + 2], 16) for i in (0, 2, 4))  # type: ignore[return-value]
 
 
-def load_font(candidates: list[str], size: int) -> ImageFont.FreeTypeFont:
+def load_font(candidates: list[str], size: int, variation: str | None = "Bold") -> ImageFont.FreeTypeFont:
     for path in candidates:
         if Path(path).exists():
             font = ImageFont.truetype(path, size)
-            # San Francisco is a variable font: pick the bold instance if available
-            try:
-                font.set_variation_by_name("Bold")
-            except (OSError, ValueError, AttributeError):
-                pass
+            # San Francisco and New York are variable fonts: pick the wanted instance
+            if variation:
+                try:
+                    font.set_variation_by_name(variation)
+                except (OSError, ValueError, AttributeError):
+                    pass
             return font
     return ImageFont.load_default(size)
 
 
-def gradient(size: tuple[int, int], stops: list[str]) -> Image.Image:
-    """Diagonal gradient (top left to bottom right) through the given colour stops."""
+def gradient(size: tuple[int, int], stops: list[str], direction: str = "diagonal") -> Image.Image:
+    """Gradient through the given colour stops, top left to bottom right or top to bottom."""
     width, height = size
     colors = [hex_color(c) for c in stops]
     # render small and scale up: smooth, and fast for 3000 px canvases
@@ -54,7 +57,10 @@ def gradient(size: tuple[int, int], stops: list[str]) -> Image.Image:
     small = Image.new("RGB", (small_w, small_h))
     for y in range(small_h):
         for x in range(small_w):
-            t = (x / (small_w - 1) + y / (small_h - 1)) / 2
+            if direction == "vertical":
+                t = y / (small_h - 1)
+            else:
+                t = (x / (small_w - 1) + y / (small_h - 1)) / 2
             pos = t * (len(colors) - 1)
             i = min(int(pos), len(colors) - 2)
             f = pos - i
@@ -80,6 +86,27 @@ def add_glows(canvas: Image.Image, glows: list[dict]) -> Image.Image:
     return canvas
 
 
+def add_grain(canvas: Image.Image, amount: float) -> Image.Image:
+    """Fine paper-like noise, so large soft gradients don't look flat or band."""
+    if amount <= 0:
+        return canvas
+    noise = Image.effect_noise(canvas.size, 64).convert("RGB")   # grey noise around 128
+    grainy = ImageChops.overlay(canvas, noise)
+    return Image.blend(canvas, grainy, amount)
+
+
+# --- text ---------------------------------------------------------------------
+
+class Fonts:
+    """Regular and highlight font of a text block (highlighted words can use another face)."""
+
+    def __init__(self, regular: ImageFont.FreeTypeFont, highlight: ImageFont.FreeTypeFont):
+        self.regular, self.highlight = regular, highlight
+
+    def of(self, highlighted: bool) -> ImageFont.FreeTypeFont:
+        return self.highlight if highlighted else self.regular
+
+
 def parse_markup(text: str) -> list[tuple[str, bool]]:
     """'All your *bread recipes*' -> [('All', False), ('your', False), ('bread', True), ('recipes', True)]"""
     words, highlighted = [], False
@@ -91,55 +118,73 @@ def parse_markup(text: str) -> list[tuple[str, bool]]:
     return words
 
 
-def wrap_words(draw: ImageDraw.ImageDraw, words: list[tuple[str, bool]], font: ImageFont.FreeTypeFont,
+def line_width(draw: ImageDraw.ImageDraw, words: list[tuple[str, bool]], fonts: Fonts) -> float:
+    if not words:
+        return 0
+    space = draw.textlength(" ", font=fonts.regular)
+    return sum(draw.textlength(w, font=fonts.of(h)) for w, h in words) + space * (len(words) - 1)
+
+
+def wrap_words(draw: ImageDraw.ImageDraw, words: list[tuple[str, bool]], fonts: Fonts,
                max_width: int) -> list[list[tuple[str, bool]]]:
     lines: list[list[tuple[str, bool]]] = [[]]
     for word in words:
         candidate = lines[-1] + [word]
-        if lines[-1] and draw.textlength(" ".join(w for w, _ in candidate), font=font) > max_width:
+        if lines[-1] and line_width(draw, candidate, fonts) > max_width:
             lines.append([word])
         else:
             lines[-1] = candidate
     lines = [line for line in lines if line]
     if len(lines) == 2:
         # balance two lines instead of leaving a single word on the second one
-        def width(ws):
-            return draw.textlength(" ".join(w for w, _ in ws), font=font)
-        best = min(range(1, len(words)), key=lambda i: max(width(words[:i]), width(words[i:])))
-        if max(width(words[:best]), width(words[best:])) <= max_width:
+        best = min(range(1, len(words)), key=lambda i: max(line_width(draw, words[:i], fonts),
+                                                           line_width(draw, words[i:], fonts)))
+        if max(line_width(draw, words[:best], fonts), line_width(draw, words[best:], fonts)) <= max_width:
             lines = [words[:best], words[best:]]
     return lines
 
 
-def fit_words(draw: ImageDraw.ImageDraw, words: list[tuple[str, bool]], fonts: list[str], max_width: int,
+def fit_words(draw: ImageDraw.ImageDraw, words: list[tuple[str, bool]], font_spec: dict, max_width: int,
               start_size: int, min_size: int, max_lines: int):
     """Largest font size at which the words fit into `max_lines` lines."""
     size = start_size
     while True:
-        font = load_font(fonts, size)
-        lines = wrap_words(draw, words, font, max_width)
-        fits = len(lines) <= max_lines and all(
-            draw.textlength(" ".join(w for w, _ in line), font=font) <= max_width for line in lines)
+        fonts = Fonts(load_font(font_spec["regular"], size, font_spec.get("variation")),
+                      load_font(font_spec["highlight"], size, font_spec.get("highlight_variation")))
+        lines = wrap_words(draw, words, fonts, max_width)
+        fits = len(lines) <= max_lines and all(line_width(draw, line, fonts) <= max_width for line in lines)
         if fits or size <= min_size:
-            return font, lines
+            return fonts, lines
         size -= max(1, size // 40)
 
 
-def draw_words(draw: ImageDraw.ImageDraw, lines, font: ImageFont.FreeTypeFont, center_x: int, top: int,
+def draw_words(draw: ImageDraw.ImageDraw, lines, fonts: Fonts, center_x: int, top: int,
                color: tuple, highlight: tuple, line_spacing: float = 1.08) -> int:
-    ascent, descent = font.getmetrics()
+    """Centred lines; words of both fonts share the baseline. Returns the bottom."""
+    ascent, descent = fonts.regular.getmetrics()
     line_height = round((ascent + descent) * line_spacing)
-    space = draw.textlength(" ", font=font)
+    space = draw.textlength(" ", font=fonts.regular)
     y = top
     for line in lines:
-        total = draw.textlength(" ".join(w for w, _ in line), font=font)
-        x = center_x - total / 2
+        x = center_x - line_width(draw, line, fonts) / 2
         for word, highlighted in line:
-            draw.text((x, y), word, font=font, fill=highlight if highlighted else color)
+            font = fonts.of(highlighted)
+            draw.text((x, y + ascent), word, font=font, fill=highlight if highlighted else color, anchor="ls")
             x += draw.textlength(word, font=font) + space
         y += line_height
     return y
 
+
+def font_spec(style: dict, role: str) -> dict:
+    """Font lists of a text role ('caption' or 'subtitle'), falling back to the shared 'fonts'."""
+    regular = style.get(f"{role}_fonts") or style["fonts"]
+    return {"regular": regular,
+            "variation": style.get(f"{role}_weight", "Bold"),
+            "highlight": style.get(f"{role}_highlight_fonts") or regular,
+            "highlight_variation": style.get(f"{role}_highlight_weight", style.get(f"{role}_weight", "Bold"))}
+
+
+# --- device -------------------------------------------------------------------
 
 def rounded_mask(size: tuple[int, int], radius: int) -> Image.Image:
     # draw at 3x and downsample for smooth anti-aliased corners
@@ -153,8 +198,8 @@ def rounded_mask(size: tuple[int, int], radius: int) -> Image.Image:
 def device_frame(screen: Image.Image, device: dict, style: dict) -> Image.Image:
     """The screen inside a device: metal edge, black bezel, side buttons, Dynamic Island. RGBA."""
     sw, sh = screen.size
-    bezel = max(4, round(sw * device.get("bezel", 0.03)))
-    edge = max(3, round(bezel * 0.45))                    # metal band around the bezel
+    bezel = max(4, round(sw * device.get("bezel", 0.03) * style.get("bezel_scale", 1)))
+    edge = max(3, round(bezel * style.get("edge_ratio", 0.45)))   # metal band around the bezel
     button_depth = max(3, round(edge * 0.9))
     screen_radius = round(sw * device.get("screen_corner_radius", 0.1))
     inner_w, inner_h = sw + 2 * bezel, sh + 2 * bezel
@@ -177,7 +222,8 @@ def device_frame(screen: Image.Image, device: dict, style: dict) -> Image.Image:
                                    button_radius, fill=metal_dark)
 
     # metal band with a light top-left and darker bottom-right
-    body = gradient((outer_w, outer_h), [style.get("frame_metal_light", "#8E8E95"), style.get("frame_metal_dark", "#3A3A3F")])
+    body = gradient((outer_w, outer_h), [style.get("frame_metal_light", "#8E8E95"),
+                                         style.get("frame_metal_dark", "#3A3A3F")])
     outer_radius = screen_radius + bezel + edge
     frame.paste(body, (pad, 0), rounded_mask((outer_w, outer_h), outer_radius))
     # black bezel
@@ -196,61 +242,115 @@ def device_frame(screen: Image.Image, device: dict, style: dict) -> Image.Image:
     return frame
 
 
-def compose(raw: Image.Image, canvas_size: tuple[int, int], device: dict, style: dict,
-            caption: str, subtitle: str) -> Image.Image:
-    """Marketing screenshot: brand gradient, soft glows, headline with highlighted words and
-    the screen in a device frame that runs off the bottom edge."""
-    width, height = canvas_size
-    canvas = gradient(canvas_size, style["background"])
-    canvas = add_glows(canvas, style.get("glows", []))
-    draw = ImageDraw.Draw(canvas)
-    fonts = style["fonts"]
-    landscape = width > height
+def framed_device(raw: Image.Image, device: dict, style: dict, max_w: float, max_h: float) -> Image.Image:
+    """The raw screen in its device frame, as large as fits into max_w × max_h."""
+    raw = raw.convert("RGB")
+    bezel_ratio = device.get("bezel", 0.03) * style.get("bezel_scale", 1)
+    extra = 2 * bezel_ratio * (1 + style.get("edge_ratio", 0.45)) + 0.02   # bezel, edge and buttons
+    scale = min(max_w / (raw.width * (1 + extra)), max_h / (raw.height + extra * raw.width))
+    screen = raw.resize((round(raw.width * scale), round(raw.height * scale)), Image.LANCZOS)
+    return device_frame(screen, device, style)
 
-    # --- headline and subtitle ------------------------------------------------
+
+def drop_shadow(canvas: Image.Image, frame: Image.Image, position: tuple[int, int], style: dict) -> None:
+    """Soft shadow of the device, a bit below it."""
+    width, height = canvas.size
+    left, top = position
+    shadow_alpha = frame.getchannel("A").point(lambda a: round(a * style.get("shadow_opacity", 0.45)))
+    shadow = Image.new("L", canvas.size, 0)
+    shadow.paste(shadow_alpha, (left, top + round(frame.height * style.get("shadow_offset", 0.02))))
+    blur = frame.width * style.get("shadow_blur", 0.035)
+    shadow = shadow.resize((max(1, width // 4), max(1, height // 4)), Image.BILINEAR) \
+                   .filter(ImageFilter.GaussianBlur(blur / 4)).resize(canvas.size, Image.BILINEAR)
+    canvas.paste(Image.new("RGB", canvas.size, hex_color(style.get("shadow_color", "#0B0F2E"))), (0, 0), shadow)
+
+
+def app_icon(path: Path, size: int) -> Image.Image:
+    """The app icon with the iOS corner radius. RGBA."""
+    icon = Image.open(path).convert("RGB").resize((size, size), Image.LANCZOS)
+    result = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    result.paste(icon, (0, 0), rounded_mask((size, size), round(size * 0.225)))
+    return result
+
+
+# --- composition --------------------------------------------------------------
+
+def compose(raw: Image.Image, canvas_size: tuple[int, int], device: dict, style: dict,
+            caption: str, subtitle: str, companion: Image.Image | None = None,
+            companion_side: str = "left", icon: Path | None = None) -> Image.Image:
+    """Marketing screenshot: soft background, headline (highlighted words in their own colour
+    and face), optional subtitle and app icon, and the screen in a device frame that runs
+    off the bottom edge, optionally with a second screen behind it."""
+    width, height = canvas_size
+    canvas = gradient(canvas_size, style["background"], style.get("background_direction", "diagonal"))
+    canvas = add_glows(canvas, style.get("glows", []))
+    canvas = add_grain(canvas, style.get("grain", 0))
+    draw = ImageDraw.Draw(canvas)
+    landscape = width > height
+    sizes = style.get("text_sizes", {})
+
+    # --- icon, headline and subtitle -------------------------------------------
     unit = min(width, height * 0.62)
-    margin_x = round(width * (0.1 if landscape else 0.08))
+    margin_x = round(width * (0.1 if landscape else 0.07))
     text_width = width - 2 * margin_x
-    top = round(height * (0.055 if landscape else 0.05))
-    caption_font, caption_lines = fit_words(draw, parse_markup(caption), fonts, text_width,
-                                            round(unit * 0.105), round(unit * 0.06), max_lines=2)
-    y = draw_words(draw, caption_lines, caption_font, width // 2, top,
-                   hex_color(style["caption_color"]), hex_color(style["highlight_color"]))
-    if subtitle:
-        sub_font, sub_lines = fit_words(draw, parse_markup(subtitle), [style.get("subtitle_font", fonts[0])] + fonts,
-                                        text_width, round(unit * 0.046), round(unit * 0.032), max_lines=2)
-        y = draw_words(draw, sub_lines, sub_font, width // 2, y + round(unit * 0.015),
-                       hex_color(style["subtitle_color"]), hex_color(style["highlight_color"]), 1.15)
+    y = round(height * (0.05 if landscape else 0.045))
+    if icon and icon.exists():
+        icon_image = app_icon(icon, round(unit * sizes.get("icon", 0.16)))
+        position = ((width - icon_image.width) // 2, y)
+        drop_shadow(canvas, icon_image, position, {**style, "shadow_blur": 0.12, "shadow_offset": 0.06,
+                                                   "shadow_opacity": style.get("shadow_opacity", 0.45) * 0.8})
+        canvas.paste(icon_image, position, icon_image)
+        y += icon_image.height + round(unit * 0.035)
+    caption_fonts, caption_lines = fit_words(draw, parse_markup(caption), font_spec(style, "caption"), text_width,
+                                             round(unit * sizes.get("caption", 0.105)),
+                                             round(unit * sizes.get("caption_min", 0.06)), max_lines=2)
+    y = draw_words(draw, caption_lines, caption_fonts, width // 2, y,
+                   hex_color(style["caption_color"]), hex_color(style["highlight_color"]),
+                   style.get("caption_line_spacing", 1.08))
+    if subtitle and style.get("subtitles", True):
+        sub_fonts, sub_lines = fit_words(draw, parse_markup(subtitle), font_spec(style, "subtitle"), text_width,
+                                         round(unit * sizes.get("subtitle", 0.046)),
+                                         round(unit * sizes.get("subtitle_min", 0.032)), max_lines=2)
+        y = draw_words(draw, sub_lines, sub_fonts, width // 2, y + round(unit * 0.02),
+                       hex_color(style["subtitle_color"]), hex_color(style.get("subtitle_highlight_color",
+                                                                               style["highlight_color"])), 1.15)
     device_top = y + round(height * 0.04)
 
-    # --- device ----------------------------------------------------------------
-    raw = raw.convert("RGB")
+    # --- devices ---------------------------------------------------------------
     bleed = device.get("bleed", 0.12)        # share of the device that runs off the bottom edge
-    max_w = width * (0.72 if landscape else 0.8)
+    max_w = width * style.get("device_width_landscape" if landscape else "device_width", 0.72 if landscape else 0.8)
     max_h = (height - device_top) / (1 - bleed)
-    bezel_ratio = device.get("bezel", 0.03)
-    scale = min(max_w / (raw.width * (1 + 2.9 * bezel_ratio)),
-                max_h / (raw.height + 2.9 * bezel_ratio * raw.width))
-    screen = raw.resize((round(raw.width * scale), round(raw.height * scale)), Image.LANCZOS)
-    frame = device_frame(screen, device, style)
-    left = (width - frame.width) // 2
 
-    # soft shadow below the device
-    shadow_alpha = frame.getchannel("A").point(lambda a: round(a * style.get("shadow_opacity", 0.45)))
-    shadow = Image.new("L", canvas_size, 0)
-    offset = round(frame.height * 0.02)
-    shadow.paste(shadow_alpha, (left, device_top + offset))
-    blur = frame.width * 0.035
-    shadow = shadow.resize((width // 4, height // 4), Image.BILINEAR) \
-                   .filter(ImageFilter.GaussianBlur(blur / 4)).resize(canvas_size, Image.BILINEAR)
-    canvas.paste(Image.new("RGB", canvas_size, hex_color(style.get("shadow_color", "#0B0F2E"))), (0, 0), shadow)
+    if companion is None:
+        frame = framed_device(raw, device, style, max_w, max_h)
+        position = ((width - frame.width) // 2, device_top)
+        drop_shadow(canvas, frame, position, style)
+        canvas.paste(frame, position, frame)   # parts below the canvas are simply cut off
+        return canvas
 
-    canvas.paste(frame, (left, device_top), frame)   # parts below the canvas are simply cut off
+    # two devices: the companion behind, raised and to one side, the main screen in front, lower
+    layout = style.get("companion", {})
+    shift = width * layout.get("shift", 0.1)            # how far the devices move apart
+    drop = height * layout.get("drop", 0.05)             # how much lower the front device starts
+    front_scale = layout.get("front_scale", 0.88)       # narrower devices, so both show
+    behind_scale = layout.get("scale", 0.94)             # the one behind is a bit smaller still
+    front = framed_device(raw, device, style, max_w * front_scale, max_h - drop / (1 - bleed))
+    back = framed_device(companion, device, style, max_w * front_scale * behind_scale, max_h * behind_scale)
+    direction = -1 if companion_side == "left" else 1
+    # keep the pair centred: the front device moves to the other side
+    # the narrower devices sit lower, so they still run off the bottom edge
+    front_top = max(round(device_top + drop), height - round(front.height * (1 - bleed)))
+    back_pos = (round(width / 2 + direction * shift - back.width / 2), round(front_top - drop))
+    front_pos = (round(width / 2 - direction * shift * 0.8 - front.width / 2), front_top)
+    drop_shadow(canvas, back, back_pos, style)
+    canvas.paste(back, back_pos, back)
+    drop_shadow(canvas, front, front_pos, {**style, "shadow_opacity": style.get("shadow_opacity", 0.45) * 1.3})
+    canvas.paste(front, front_pos, front)
     return canvas
 
 
 def plain(raw: Image.Image, canvas_size: tuple[int, int]) -> Image.Image:
-    """Full-screen screenshot without frame or caption (style of the current App Store listing).
+    """Full-screen screenshot without frame or caption (style of the old App Store listing).
 
     The raw capture is scaled to the target width. If the aspect ratio differs (e.g. a
     fallback device was captured), the bottom is cropped or padded with the colour of the
@@ -267,22 +367,39 @@ def plain(raw: Image.Image, canvas_size: tuple[int, int]) -> Image.Image:
     return canvas
 
 
+def resolve_style(config: dict, name: str | None) -> tuple[str, dict]:
+    """The style dict by name from "styles" ("style" names the default); an inline "style"
+    dict (older config) still works."""
+    styles = config.get("styles", {})
+    if isinstance(config.get("style"), dict) and not name:
+        return "style", config["style"]
+    name = name or config.get("style") or next(iter(styles), None)
+    if name not in styles:
+        raise SystemExit(f"unknown style '{name}', config.json has: {', '.join(styles) or 'none'}")
+    return name, styles[name]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", type=Path, default=HERE / "config.json")
     parser.add_argument("--raw", type=Path, default=ROOT / "build" / "appstore-screenshots" / "raw")
     parser.add_argument("--out", type=Path, default=ROOT / "build" / "appstore-screenshots" / "final")
     parser.add_argument("--devices", nargs="*", help="only these device keys")
-    parser.add_argument("--mode", choices=["plain", "framed"],
-                        help="override style.mode from config.json")
+    parser.add_argument("--mode", choices=["plain", "framed"], help="override the mode from config.json")
+    parser.add_argument("--style", help="a style from config.json's styles, default: config.json's style")
     parser.add_argument("--languages", nargs="*", help="only these languages")
+    parser.add_argument("--screens", nargs="*", help="only these screen ids")
     args = parser.parse_args()
 
     config = json.loads(args.config.read_text())
-    style = config["style"]
-    mode = args.mode or style.get("mode", "framed")
+    style_name, style = resolve_style(config, args.style)
+    mode = args.mode or config.get("mode") or style.get("mode", "framed")
     languages = args.languages or config["languages"]
     devices = {k: v for k, v in config["devices"].items() if not args.devices or k in args.devices}
+    screens = [s for s in config["screens"] if not args.screens or s["id"] in args.screens]
+    icon = ROOT / style["icon"] if style.get("icon") else None
+    if mode == "framed":
+        print(f"style: {style_name}")
 
     written, missing = 0, []
     for key, device in devices.items():
@@ -296,18 +413,27 @@ def main() -> int:
         if source_key != key:
             print(f"note: {key} uses raw screenshots of {source_key} (no dedicated simulator capture)")
 
+        def load(lang: str, screen_id: str) -> Image.Image | None:
+            path = args.raw / source_key / lang / f"{screen_id}.png"
+            if not path.exists():
+                return None
+            # landscape iPad captures are stored rotated with an EXIF orientation
+            return ImageOps.exif_transpose(Image.open(path))
+
         for lang in languages:
-            for screen in config["screens"]:
-                raw_path = args.raw / source_key / lang / f"{screen['id']}.png"
-                if not raw_path.exists():
-                    missing.append(str(raw_path))
+            for screen in screens:
+                raw = load(lang, screen["id"])
+                if raw is None:
+                    missing.append(str(args.raw / source_key / lang / f"{screen['id']}.png"))
                     continue
-                # landscape iPad captures are stored rotated with an EXIF orientation
-                raw = ImageOps.exif_transpose(Image.open(raw_path))
                 if mode == "framed":
+                    companion = screen.get("companion") or {}
+                    companion_raw = load(lang, companion["screen"]) if companion.get("screen") else None
                     image = compose(raw, size, device, style,
                                     screen["caption"].get(lang, screen["caption"].get("en", "")),
-                                    screen.get("subtitle", {}).get(lang, ""))
+                                    screen.get("subtitle", {}).get(lang, ""),
+                                    companion=companion_raw, companion_side=companion.get("side", "left"),
+                                    icon=icon if screen.get("icon") else None)
                 else:
                     image = plain(raw, size)
                 assert image.size == size and image.mode == "RGB"

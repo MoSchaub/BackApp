@@ -9,10 +9,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 (For the README images see `take_screenshots.sh` in the main [README](../../README.md#updating-the-screenshots).)
 
 Generates App Store screenshots in English, German and French at the exact pixel sizes
-App Store Connect expects: each screen in a realistic device frame on a gradient in the
-app's indigo, with a headline (key words highlighted) and a subtitle. The iPad and the
-unfolded iPhone Duo are shown in landscape split view. Set `style.mode` to `plain` for
-unframed full-screen captures like the old listing.
+App Store Connect expects: each screen in a slim device frame on a warm cream-to-blush
+background, under a large serif headline with the key words in indigo italics and a short
+subtitle. The first screenshot shows the app icon above the headline, and some show a second
+screen behind the first (the `bakery` style). The iPad and the unfolded iPhone Duo are shown
+in landscape split view. The previous indigo look is still there as the `indigo` style, and
+`mode` `plain` gives unframed full-screen captures like the old listing.
 
 | Device key         | Display                               | Output size     | Simulator (first installed wins)        |
 |--------------------|---------------------------------------|-----------------|-----------------------------------------|
@@ -105,8 +107,8 @@ the App Store size, e.g. when the Duo didn't switch displays.
    yeast braid as favourite.
    Raw screens go to `build/appstore-screenshots/raw/<device>/<lang>/`.
 2. `compose.py` puts each raw screen into a device frame (metal edge, side buttons,
-   Dynamic Island on the iPhone, running off the bottom edge) on the brand gradient under
-   the headline (`framed`), or scales it to the exact target size (`plain`), and writes
+   Dynamic Island on the iPhone, running off the bottom edge) on the style's background
+   under the headline (`framed`), or scales it to the exact target size (`plain`), and writes
    an RGB PNG without alpha channel. If a fallback device with a different aspect
    ratio was used, the bottom of the screen is cropped or padded so the status and
    navigation bars stay intact.
@@ -118,10 +120,18 @@ Everything lives in `config.json`:
 - `screens`: headline (`caption`) and `subtitle` per language. Wrap words in `*asterisks*`
   to highlight them. The `id` must match the names used in
   `Back App iOSUITests/ReadmeScreenshots.swift`.
-- `style.mode`: `framed` (default) or `plain`; try either with `compose.py --mode plain`.
-- `style` (framed mode): `background` gradient stops, soft colour `glows` (position and
-  radius relative to the canvas), headline, highlight and subtitle colours, frame colours,
-  shadow and fonts.
+- `screens[].icon`: show the app icon above the headline; `screens[].companion`: show
+  another screen (`screen`) behind this one, on the `left` or `right` (`side`).
+- `mode`: `framed` (default) or `plain`; try either with `compose.py --mode plain`.
+- `style` names the look from `styles` (`bakery`, `indigo`); try another with
+  `compose.py --style indigo`. A style sets the `background` gradient stops (diagonal, or
+  `background_direction` `vertical`), soft colour `glows` (position and radius relative to the
+  canvas), paper `grain`, the headline and subtitle fonts (`caption_fonts`,
+  `caption_highlight_fonts` for the highlighted words, `subtitle_fonts`, each with a
+  `…_weight` for variable fonts like New York and SF; the first installed font wins), colours
+  and `text_sizes`, the `icon`, the device size (`device_width`, `device_width_landscape`),
+  frame colours and thickness (`bezel_scale`, `edge_ratio`), the shadow and the two-device
+  layout (`companion`: `shift`, `drop`, `scale`, `front_scale`).
 - `devices.<key>`: `dynamic_island`, side `buttons`, `bleed` (how much of the device runs
   off the bottom edge), `bezel` and `screen_corner_radius`.
 - `devices.<key>.orientation`: `portrait` (default) or `landscape`.
@@ -135,5 +145,5 @@ also added to the app's resources), add it to `languages`, add the example recip
 To iterate on the layout without re-running the simulators:
 
 ```bash
-python3 scripts/screenshots/compose.py
+python3 scripts/screenshots/compose.py [--style indigo] [--devices iphone_6_3] [--languages en] [--screens 2_recipeDetail]
 ```
