@@ -151,13 +151,7 @@ class EditRecipeViewController: BackAppVC {
 
     override func setupToolbar() {
         self.setUpItemToolbar(item1: shareItem(), item2: favouriteItem(), item3: deleteItem(), openSettings: {
-            let settingsViewController = SettingsViewController(appData: self.appData)
-            let nav = UINavigationController(rootViewController: settingsViewController)
-            if #available(iOS 15.0, *) {
-                nav.sheetPresentationController?.detents = [.medium(), .large()]
-            }
-            nav.modalPresentationStyle = .pageSheet
-            self.present(nav, animated: true)
+            self.present(SettingsViewController.makeSheet(appData: self.appData), animated: true)
         })
     }
 

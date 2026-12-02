@@ -2,6 +2,10 @@
 
 ## 1.4.1
 
+### New
+
+- **Settings from the menu bar on iPad.** With a keyboard, Baking Settings… in the app menu or ⌥⌘, opens the app's settings. The system's Baking App Settings… item with ⌘, still opens the app's page in the Settings app. The settings sheet shows a grabber to resize it, and is a smaller sheet on iPad. (#83)
+
 ### Fixes
 
 - **No more crashes when a step or recipe disappears while it's open.** A step's or recipe's screen could crash when the step or recipe was deleted while the screen was still visible, for example when an empty new step or recipe was discarded, or a recipe was deleted in the list next to it on iPad. Crash reports from 1.3 showed this on the step screen and the recipe editor. The screens now keep showing the last values until you leave them, and changes to a deleted step or recipe are ignored. Sharing, the favourite button and the schedule no longer crash in that case either. (#74)

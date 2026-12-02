@@ -8,16 +8,7 @@ import BakingRecipeFoundation
 
 extension RecipeListCoordinator {
     func navigateToSettings(from recipeListViewController: RecipeListViewController) {
-        let settingsViewController = SettingsViewController(appData: delegate.appData)
-
-        // Present settings modally in its own navigation controller as a sheet
-        let navigationController = UINavigationController(rootViewController: settingsViewController)
-        if #available(iOS 15.0, *) {
-            navigationController.sheetPresentationController?.detents = [.medium(), .large()]
-        }
-        navigationController.modalPresentationStyle = .pageSheet
-
-        recipeListViewController.present(navigationController, animated: true)
+        recipeListViewController.present(SettingsViewController.makeSheet(appData: delegate.appData), animated: true)
     }
 
     func navigateToRecipeDetail(from recipeListViewController: RecipeListViewController, with item: BackAppData.RecipeListItem) {
