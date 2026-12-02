@@ -187,13 +187,6 @@
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
       ],
       "subtitle_weight": "Regular",
-      "fonts": [
-        "/System/Library/Fonts/SFNS.ttf",
-        "/System/Library/Fonts/Supplemental/Arial.ttf",
-        "/Library/Fonts/Arial.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-      ],
       "text_sizes": {
         "caption": 0.115,
         "caption_min": 0.07,
@@ -280,13 +273,6 @@
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
       ],
       "subtitle_weight": "Regular",
-      "fonts": [
-        "/System/Library/Fonts/SFNS.ttf",
-        "/System/Library/Fonts/Supplemental/Arial.ttf",
-        "/Library/Fonts/Arial.ttf",
-        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-      ],
       "text_sizes": {
         "caption": 0.115,
         "caption_min": 0.07,

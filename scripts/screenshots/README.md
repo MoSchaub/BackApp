@@ -159,7 +159,7 @@ Everything lives in `config.json`:
   `compose.py --style indigo`. A style sets the `background` gradient stops (diagonal, or
   `background_direction` `vertical`), soft colour `glows` (position and radius relative to the
   canvas), paper `grain`, the headline and subtitle fonts (`caption_fonts`,
-  `caption_highlight_fonts` for the highlighted words, `subtitle_fonts`, each with a
+  `caption_highlight_fonts` for the highlighted words, `subtitle_fonts`, or one `fonts` list for all, each with a
   `…_weight` for variable fonts like New York and SF; the first installed font wins), colours
   and `text_sizes`, the `icon`, the device size (`device_width`, `device_width_landscape`),
   frame colours and thickness (`bezel_scale`, `edge_ratio`), the shadow and the two-device

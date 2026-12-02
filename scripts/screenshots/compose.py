@@ -403,14 +403,11 @@ def plain(raw: Image.Image, canvas_size: tuple[int, int]) -> Image.Image:
 
 
 def resolve_style(config: dict, name: str | None) -> tuple[str, dict]:
-    """The style dict by name from "styles" ("style" names the default); an inline "style"
-    dict (older config) still works."""
-    styles = config.get("styles", {})
-    if isinstance(config.get("style"), dict) and not name:
-        return "style", config["style"]
-    name = name or config.get("style") or next(iter(styles), None)
+    """The style dict by name from "styles"; "style" names the default."""
+    styles = config["styles"]
+    name = name or config["style"]
     if name not in styles:
-        raise SystemExit(f"unknown style '{name}', config.json has: {', '.join(styles) or 'none'}")
+        raise SystemExit(f"unknown style '{name}', config.json has: {', '.join(styles)}")
     return name, styles[name]
 
 
@@ -428,7 +425,7 @@ def main() -> int:
 
     config = json.loads(args.config.read_text())
     style_name, style = resolve_style(config, args.style)
-    mode = args.mode or config.get("mode") or style.get("mode", "framed")
+    mode = args.mode or config.get("mode", "framed")
     languages = args.languages or config["languages"]
     devices = {k: v for k, v in config["devices"].items() if not args.devices or k in args.devices}
     screens = [s for s in config["screens"] if not args.screens or s["id"] in args.screens]
