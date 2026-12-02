@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import UIKit
 import XCTest
 import BakingRecipeStrings
 
@@ -288,11 +289,56 @@ final class ReadmeScreenshots: XCTestCase {
         saveSnapshot(name)
         if darkScreens.contains(name) {
             // switching here saves a second run of the whole test just for the dark screens
-            XCUIDevice.shared.appearance = .dark
+            setAppearance(.dark)
             saveSnapshot("dark-\(name)")
-            XCUIDevice.shared.appearance = .light
+            setAppearance(.light)
         }
         return wantedScreens.map { !$0.isSubset(of: takenScreens) } ?? true
+    }
+
+    /// Switches the simulator's appearance and waits until the app has redrawn in it: the switch
+    /// takes effect asynchronously, and after a fixed second the screen was often still the old one.
+    private func setAppearance(_ appearance: XCUIDevice.Appearance) {
+        XCUIDevice.shared.appearance = appearance
+        guard !capturesOnHost else {
+            // on the iPhone Duo `XCUIScreen.main` may be the display that is off, so it can't tell
+            Thread.sleep(forTimeInterval: 4)
+            return
+        }
+        let dark = appearance == .dark
+        let deadline = Date().addingTimeInterval(15)
+        while screenEdgeIsDark() != dark {
+            guard Date() < deadline else {
+                XCTFail("the screen did not switch to the \(dark ? "dark" : "light") appearance")
+                return
+            }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        waitForAnimations()   // the switch cross-fades
+    }
+
+    /// Whether the strip along the top edge of the screenshot is dark. It shows the app's background
+    /// behind the status bar (or the sidebar's, on a landscape iPad whose screenshot is stored rotated).
+    private func screenEdgeIsDark() -> Bool {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage,
+              let strip = image.cropping(to: CGRect(x: 0, y: 0, width: image.width, height: max(1, image.height / 40)))
+        else { return false }
+        let size = 16
+        var pixels = [UInt8](repeating: 0, count: size * size * 4)
+        let drawn: Bool = pixels.withUnsafeMutableBytes { buffer in
+            guard let context = CGContext(data: buffer.baseAddress, width: size, height: size, bitsPerComponent: 8,
+                                          bytesPerRow: size * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return false }
+            context.draw(strip, in: CGRect(x: 0, y: 0, width: size, height: size))
+            return true
+        }
+        guard drawn else { return false }
+        var brightness = 0
+        for pixel in stride(from: 0, to: pixels.count, by: 4) {
+            brightness += (Int(pixels[pixel]) + Int(pixels[pixel + 1]) + Int(pixels[pixel + 2])) / 3
+        }
+        return brightness / (size * size) < 100
     }
 
     private func saveSnapshot(_ name: String) {
