@@ -13,6 +13,7 @@
 #   e.g. scripts/screenshots/capture.sh iphone_6_3 ipad_13
 # Environment: LANGUAGES="en de" to override the languages from config.json
 #              POSE_COMMAND / SCREENSHOT_COMMAND to replace duoctl for the iPhone Duo
+#              TEST_TIMEOUT=900: seconds after which a hanging UI test run is stopped and tried again
 
 set -euo pipefail
 
@@ -164,6 +165,28 @@ for png in sorted(Path(directory).glob("*.png")):
 PY
 }
 
+# Runs a command, killing it after $1 seconds (macOS has no `timeout`). Returns its status, 124 on timeout.
+# A UI test can hang forever when Xcode loses the simulator ("unable to connect to …lockdown").
+with_timeout() {
+    local seconds="$1" pid watchdog status=0 start=$SECONDS
+    shift
+    "$@" &
+    pid=$!
+    ( sleep "$seconds"; kill -TERM "$pid" 2>/dev/null; sleep 10; kill -KILL "$pid" 2>/dev/null ) 2>/dev/null &
+    watchdog=$!
+    wait "$pid" || status=$?
+    pkill -P "$watchdog" 2>/dev/null || true   # its sleep
+    kill "$watchdog" 2>/dev/null || true
+    wait "$watchdog" 2>/dev/null || true
+    if (( SECONDS - start >= seconds )); then
+        echo "    ⚠︎ the test did not finish within $seconds s" >&2
+        status=124
+    fi
+    return "$status"
+}
+# a test run takes 2–6 minutes; a hung one is stopped after this and tried again
+TEST_TIMEOUT="${TEST_TIMEOUT:-900}"
+
 # Screens that are also needed in the dark appearance (screens with "appearance" in config.json)
 DARK_SCREENS="$(json 'print(",".join(dict.fromkeys(s.get("screen", s["id"]) for s in c["screens"] if s.get("appearance"))))')"
 
@@ -188,7 +211,7 @@ run_test() {
             TEST_RUNNER_SCREENSHOT_ORIENTATION="$orientation" \
             TEST_RUNNER_SCREENSHOT_CAPTURE="$([[ -n "$pose" ]] && echo host || echo device)" \
             TEST_RUNNER_SCREENSHOT_DARK_SCREENS="$DARK_SCREENS" \
-            xcodebuild test-without-building \
+            with_timeout "$TEST_TIMEOUT" xcodebuild test-without-building \
                 -project "$ROOT/BackApp.xcodeproj" \
                 -scheme "$SCHEME" \
                 -destination "id=$udid" \
@@ -201,13 +224,14 @@ run_test() {
         fi
         if [[ $attempt == 2 ]]; then
             echo "✗ capturing $key ($lang) failed twice, see $RESULTS_DIR" >&2
-            exit 1
+            [[ -n "$server" ]] && { kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; }
+            return 1
         fi
         echo "    capturing failed, restarting the simulator and trying again"
         # a simulator whose accessibility server stopped answering stays broken until it is restarted
         [[ -n "$server" ]] && { kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; }
         xcrun simctl shutdown "$udid" || true
-        prepare_simulator || { echo "✗ $key: the simulator did not come back" >&2; exit 1; }
+        prepare_simulator || { echo "✗ $key: the simulator did not come back" >&2; return 1; }
         if [[ -n "$pose" ]]; then
             serve_screenshots "$udid" "$out" &
             server=$!
@@ -236,6 +260,7 @@ prepare_simulator() {
 
 trap 'jobs -p | xargs kill 2>/dev/null || true' EXIT
 
+FAILED=()
 for key in $DEVICES; do
     match="$(find_simulator "$key" || true)"
     if [[ -z "$match" ]]; then
@@ -250,6 +275,15 @@ for key in $DEVICES; do
     echo "▸ $key: $name ($udid)"
     orientation="$(json "print(c['devices']['$key'].get('orientation', 'portrait'))")"
     pose="$(json "print(c['devices']['$key'].get('pose', ''))")"
+    # only one simulator at a time: the runners have little memory, and with a second one still
+    # running (the Duo is kept booted between its poses) Xcode lost the connection to the iPad
+    xcrun simctl list devices booted -j | python3 -c "
+import json, sys
+for devices in json.load(sys.stdin)['devices'].values():
+    for device in devices:
+        if device['udid'] != '$udid':
+            print(device['udid'])
+" | while read -r other; do xcrun simctl shutdown "$other" || true; done
     if ! prepare_simulator; then
         xcrun simctl shutdown "$udid" || true
         rm -rf "${RAW_DIR:?}/$key"   # use the fallback device instead of an earlier run's screenshots
@@ -261,9 +295,15 @@ for key in $DEVICES; do
         rm -rf "$out"
         mkdir -p "$out"
         echo "  ▸ $lang ($orientation)"
-        run_test "$out" "$lang"
+        if ! run_test "$out" "$lang"; then
+            # carry on with the other devices; compose.py then uses the fallback device for this one
+            # (if it has one), but the run fails, so nothing is uploaded to App Store Connect
+            FAILED+=("$key")
+            rm -rf "${RAW_DIR:?}/$key"
+            break
+        fi
         check_aspect "$key" "$out"
-        [[ -d "$out/dark" ]] && check_aspect "$key" "$out/dark"
+        if [[ -d "$out/dark" ]]; then check_aspect "$key" "$out/dark"; fi
     done
 
     xcrun simctl status_bar "$udid" clear
@@ -271,4 +311,8 @@ for key in $DEVICES; do
     [[ -z "$pose" ]] && { xcrun simctl shutdown "$udid" || true; }
 done
 
+if [[ ${#FAILED[@]} -gt 0 ]]; then
+    echo "✗ capturing failed for ${FAILED[*]}; the other devices' raw screenshots are in $RAW_DIR" >&2
+    exit 1
+fi
 echo "✓ Raw screenshots in $RAW_DIR"
