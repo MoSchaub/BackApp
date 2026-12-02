@@ -132,9 +132,9 @@ If a bezel can't be fetched, the device gets a drawn frame and `compose.py` prin
    (`take_screenshots.sh`); the app is launched with `-screenshotMode`, which replaces the
    database with the bundled example recipes (`ExampleRecipeFiles/<lang>`) and marks the
    yeast braid as favourite.
-   Raw screens go to `build/appstore-screenshots/raw/<device>/<lang>/`. The screens shown in
-   both appearances are then captured again with the simulator in dark mode (the test only
-   takes those, `SCREENSHOT_SCREENS`), into `…/<lang>/dark/`.
+   Raw screens go to `build/appstore-screenshots/raw/<device>/<lang>/`. The test captures the screens
+   shown in both appearances a second time right away, after switching the simulator to dark
+   mode (`SCREENSHOT_DARK_SCREENS`); they go to `…/<lang>/dark/`.
 2. `compose.py` puts each raw screen into a device frame (metal edge, side buttons,
    Dynamic Island on the iPhone, running off the bottom edge) on the style's background
    under the headline (`framed`), or scales it to the exact target size (`plain`), and writes

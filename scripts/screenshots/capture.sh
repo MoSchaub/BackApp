@@ -167,10 +167,11 @@ PY
 # Screens that are also needed in the dark appearance (screens with "appearance" in config.json)
 DARK_SCREENS="$(json 'print(",".join(dict.fromkeys(s.get("screen", s["id"]) for s in c["screens"] if s.get("appearance"))))')"
 
-# Runs the UI test once: run_test <output folder> <language> <only these screens, comma separated>
-# Uses $key, $udid, $pose and $orientation of the current device.
+# Runs the UI test once: run_test <output folder> <language>
+# Uses $key, $udid, $pose and $orientation of the current device. The test saves the screens in
+# $DARK_SCREENS a second time in the dark appearance (dark-<screen>.png); they go to <output folder>/dark/.
 run_test() {
-    local out="$1" lang="$2" screens="$3" server="" attempt result
+    local out="$1" lang="$2" server="" attempt result dark
     mkdir -p "$out"
     if [[ -n "$pose" ]]; then
         serve_screenshots "$udid" "$out" &
@@ -180,13 +181,13 @@ run_test() {
     # Accessibility" (seen with iOS 26.5 on GitHub Actions), so try once more before giving up.
     # The test results show why a capture failed, the workflow uploads them then.
     for attempt in 1 2; do
-        result="$RESULTS_DIR/$key-$lang${screens:+-dark}-$attempt.xcresult"
+        result="$RESULTS_DIR/$key-$lang-$attempt.xcresult"
         rm -rf "$result"
         if TEST_RUNNER_SCREENSHOT_DIR="$out" \
             TEST_RUNNER_SCREENSHOT_LANGUAGE="$lang" \
             TEST_RUNNER_SCREENSHOT_ORIENTATION="$orientation" \
             TEST_RUNNER_SCREENSHOT_CAPTURE="$([[ -n "$pose" ]] && echo host || echo device)" \
-            TEST_RUNNER_SCREENSHOT_SCREENS="$screens" \
+            TEST_RUNNER_SCREENSHOT_DARK_SCREENS="$DARK_SCREENS" \
             xcodebuild test-without-building \
                 -project "$ROOT/BackApp.xcodeproj" \
                 -scheme "$SCHEME" \
@@ -199,12 +200,17 @@ run_test() {
             break
         fi
         if [[ $attempt == 2 ]]; then
-            echo "✗ capturing $key ($lang${screens:+, dark}) failed twice, see $RESULTS_DIR" >&2
+            echo "✗ capturing $key ($lang) failed twice, see $RESULTS_DIR" >&2
             exit 1
         fi
         echo "    capturing failed, trying again"
     done
     [[ -n "$server" ]] && { kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; }
+    for dark in "$out"/dark-*.png; do
+        [[ -e "$dark" ]] || continue
+        mkdir -p "$out/dark"
+        mv "$dark" "$out/dark/${dark##*/dark-}"
+    done
     echo "    $(find "$out" -maxdepth 1 -name '*.png' | wc -l | tr -d ' ') screenshots"
 }
 
@@ -243,15 +249,9 @@ for key in $DEVICES; do
         rm -rf "$out"
         mkdir -p "$out"
         echo "  ▸ $lang ($orientation)"
-        run_test "$out" "$lang" ""
+        run_test "$out" "$lang"
         check_aspect "$key" "$out"
-        if [[ -n "$DARK_SCREENS" ]]; then
-            echo "  ▸ $lang, dark appearance: ${DARK_SCREENS//,/, }"
-            xcrun simctl ui "$udid" appearance dark
-            run_test "$out/dark" "$lang" "$DARK_SCREENS"
-            xcrun simctl ui "$udid" appearance light
-            check_aspect "$key" "$out/dark"
-        fi
+        [[ -d "$out/dark" ]] && check_aspect "$key" "$out/dark"
     done
 
     xcrun simctl status_bar "$udid" clear

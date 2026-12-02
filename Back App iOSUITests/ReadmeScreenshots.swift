@@ -22,7 +22,9 @@ import BakingRecipeStrings
 ///   isn't necessarily the display that is showing, so with `host` the test asks
 ///   `capture.sh` for each screenshot, which takes it with duoctl.
 /// - `SCREENSHOT_SCREENS`: only these screens, comma separated (default: all); the test stops
-///   after the last of them. `capture.sh` uses it for the dark appearance.
+///   after the last of them.
+/// - `SCREENSHOT_DARK_SCREENS`: these screens are also saved in the dark appearance, as
+///   `dark-<screen>.png`, right after the light one (comma separated, default: none)
 final class ReadmeScreenshots: XCTestCase {
 
     /// Texts of the first bundled example recipe (`ExampleRecipeFiles/<lang>/1<lang>.bakingAppRecipe`).
@@ -62,6 +64,11 @@ final class ReadmeScreenshots: XCTestCase {
         return Set(list.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) })
     }
     private var takenScreens: Set<String> = []
+    /// The screens that are also saved in the dark appearance.
+    private var darkScreens: Set<String> {
+        let list = environment["SCREENSHOT_DARK_SCREENS"] ?? ""
+        return Set(list.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) })
+    }
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -279,6 +286,12 @@ final class ReadmeScreenshots: XCTestCase {
         }
         takenScreens.insert(name)
         saveSnapshot(name)
+        if darkScreens.contains(name) {
+            // switching here saves a second run of the whole test just for the dark screens
+            XCUIDevice.shared.appearance = .dark
+            saveSnapshot("dark-\(name)")
+            XCUIDevice.shared.appearance = .light
+        }
         return wantedScreens.map { !$0.isSubset(of: takenScreens) } ?? true
     }
 
