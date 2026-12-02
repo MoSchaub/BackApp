@@ -245,13 +245,7 @@ class RecipeDetailViewController: UITableViewController {
 
         //setup toolbar / navbar
         setUpItemToolbar(item1: share, item2: favourite, item3: edit) {
-            let settingsViewController = SettingsViewController(appData: self.editVC.appData)
-            let nav = UINavigationController(rootViewController: settingsViewController)
-            if #available(iOS 15.0, *) {
-                nav.sheetPresentationController?.detents = [.medium(), .large()]
-            }
-            nav.modalPresentationStyle = .pageSheet
-            self.present(nav, animated: true)
+            self.present(SettingsViewController.makeSheet(appData: self.editVC.appData), animated: true)
         }
     }
 

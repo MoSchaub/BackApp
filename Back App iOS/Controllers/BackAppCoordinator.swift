@@ -76,6 +76,17 @@ final class BackAppCoordinator: Coordinator, RecipeListCoordinatorDelegate {
     }
 
 
+    /// whether the settings can be opened from the menu bar: not while another sheet or the settings are shown
+    var canShowSettings: Bool {
+        splitViewController.presentedViewController == nil
+    }
+
+    /// opens the settings from the menu bar or with ⌘,
+    func showSettings() {
+        guard canShowSettings else { return }
+        splitViewController.present(SettingsViewController.makeSheet(appData: appData), animated: true)
+    }
+
     /// shows the recipe described by a state restoration activity, if it still exists
     func restoreState(from activity: NSUserActivity?) {
         guard let recipe = appData.recipeToRestore(from: activity),

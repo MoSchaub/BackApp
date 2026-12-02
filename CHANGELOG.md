@@ -9,6 +9,10 @@
 - **Recipes without a quantity open again.** A recipe saved without a number of pieces crashed when it was opened; it now counts as one piece. (#74)
 - **Imported recipes keep their difficulty.** Importing a recipe file read the difficulty from the recipe's description instead of its own field, so imported recipes, including the bundled examples, always became easy. The app doesn't show the difficulty yet, but it's no longer lost on export and import. (#78)
 
+### New
+
+- **Settings from the menu bar on iPad.** With a keyboard, Baking Settings… in the app menu or ⌥⌘, opens the app's settings. The system's Baking App Settings… item with ⌘, still opens the app's page in the Settings app. The settings sheet shows a grabber to resize it, and is a smaller sheet on iPad. (#PR)
+
 ### Under the hood
 
 - The App Store screenshot workflow uploads the iPhone Duo screenshots: the 6 most important screens of both displays in its single App Store Connect display type. It can also list the screenshot sets App Store Connect already has. (#76)
