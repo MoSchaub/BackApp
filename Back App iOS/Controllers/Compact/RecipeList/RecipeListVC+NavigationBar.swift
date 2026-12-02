@@ -9,8 +9,6 @@ extension RecipeListViewController {
 
     /// Whether the list is shown as the sidebar of the split view (iPad, unfolded iPhone Duo).
     ///
-    /// The sidebar is too narrow for the title next to the gear, Edit and + buttons,
-    /// so it only keeps + in the bar and moves Edit and Settings into the menu of a ⋯ button.
     /// Uses `isCollapsed` like the rest of the list, so the bar can't disagree with the shown recipe's selection.
     var usesSidebarNavigationBar: Bool {
         !(splitViewController?.isCollapsed ?? true)
@@ -24,23 +22,15 @@ extension RecipeListViewController {
 
             let addButtonItem = self.makeAddButtonItem()
 
-            if self.usesSidebarNavigationBar {
-                self.navigationItem.leftBarButtonItems = nil
-                // while editing, only Done is in the bar, so Edit isn't offered a second time.
-                // An own ⋯ button instead of the system overflow menu (additionalOverflowItems),
-                // which iOS 17 and 18 only show for the editor and browser navigation bar styles
-                self.navigationItem.rightBarButtonItems = self.isEditing
-                    ? [self.editButtonItem]
-                    : [addButtonItem, self.makeMoreButtonItem()]
-            } else {
-                //left / leading
-                self.navigationItem.leftBarButtonItems = [self.makeSettingsButtonItem()]
+            // the same buttons in the sidebar as on iPhone, so the gear stays in place when
+            // the iPhone Duo folds or unfolds (HIG: keep controls consistent across device poses)
+            //left / leading
+            self.navigationItem.leftBarButtonItems = [self.makeSettingsButtonItem()]
 
-                //trailing
-                // while editing, the system Done item ends editing
-                let editItem = self.isEditing ? self.editButtonItem : self.makeEditButtonItem()
-                self.navigationItem.rightBarButtonItems = [addButtonItem, .flexible, editItem]
-            }
+            //trailing
+            // while editing, the system Done item ends editing
+            let editItem = self.isEditing ? self.editButtonItem : self.makeEditButtonItem()
+            self.navigationItem.rightBarButtonItems = [addButtonItem, .flexible, editItem]
 
             // search
             self.navigationItem.searchController = self.searchController
@@ -94,35 +84,6 @@ extension RecipeListViewController {
         let addButtonItem = UIBarButtonItem(title: Strings.addRecipe, image: UIImage(systemName: "plus"), primaryAction: addAction, menu: UIMenu(children: [addAction, importAction]))
         addButtonItem.accessibilityIdentifier = AccessibilityID.addRecipeButton
         return addButtonItem
-    }
-
-    /// The ⋯ button of the sidebar, its menu holds Edit and Settings
-    private func makeMoreButtonItem() -> UIBarButtonItem {
-        let menu = UIMenu(children: [UIDeferredMenuElement.uncached { [weak self] completion in
-            completion(self?.moreMenuItems() ?? [])
-        }])
-        let moreButtonItem = UIBarButtonItem(title: Strings.more, image: UIImage(systemName: "ellipsis.circle"), menu: menu)
-        moreButtonItem.accessibilityIdentifier = AccessibilityID.moreButton
-        return moreButtonItem
-    }
-
-    /// Edit and Settings, shown in the menu of the sidebar's ⋯ button
-    func moreMenuItems() -> [UIMenuElement] {
-        let editAction = UIAction(title: Strings.EditButton_Edit, image: UIImage(systemName: "pencil")) { [weak self] _ in
-            self?.setEditing(true, animated: true)
-        }
-        editAction.accessibilityIdentifier = AccessibilityID.editRecipeListAction
-        // unavailable while there is nothing to edit or the list is already being edited (HIG: disable unavailable actions)
-        if !editButtonItem.isEnabled || isEditing {
-            editAction.attributes = .disabled
-        }
-
-        let settingsAction = UIAction(title: Strings.settings, image: UIImage(systemName: "gear")) { [weak self] _ in
-            self?.navigateToSettings()
-        }
-        settingsAction.accessibilityIdentifier = AccessibilityID.settingsButton
-
-        return [editAction, settingsAction]
     }
 
     @objc private func navigateToSettings() {

@@ -56,20 +56,10 @@ class BackAppUITestCase: XCTestCase {
 
     // MARK: - Helpers
 
-    /// Opens the settings from the recipe list.
-    /// In the sidebar the settings are an action in the menu of the ⋯ button, on the iPhone a button.
+    /// Opens the settings with the gear of the recipe list, in the sidebar and on a single screen.
     func openSettings(file: StaticString = #filePath, line: UInt = #line) {
-        guard isSplitView else {
-            settingsButton.tap()
-            return
-        }
-        let moreButton = app.buttons[AccessibilityID.moreButton].firstMatch
-        assertExists(moreButton, file: file, line: line)
-        moreButton.tap()
-
-        let settingsAction = app.buttons[AccessibilityID.settingsButton].firstMatch
-        assertExists(settingsAction, file: file, line: line)
-        settingsAction.tap()
+        assertExists(settingsButton, file: file, line: line)
+        settingsButton.tap()
     }
 
     /// Fails the test if `element` doesn't appear within `timeout`.
