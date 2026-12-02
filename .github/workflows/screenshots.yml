@@ -69,7 +69,7 @@ jobs:
         run: xcrun simctl list devices available
 
       - name: Cache Apple's product bezels
-        # the iPhone Duo bezels are a 450 MB download from Apple Design Resources (see bezels.py)
+        # Apple's device bezels: the disk images are several hundred MB, the PNGs a few (see bezels.py)
         uses: actions/cache@v4
         with:
           path: build/appstore-screenshots/bezels

@@ -9,14 +9,13 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 (For the README images see `take_screenshots.sh` in the main [README](../../README.md#updating-the-screenshots).)
 
 Generates App Store screenshots in English, German and French at the exact pixel sizes
-App Store Connect expects: each screen in a slim device frame on a warm cream-to-blush
-background, under a large serif headline with the key words in indigo italics and a short
-subtitle. The first screenshot shows the app icon above the headline, some show a second
-screen behind the first, and the last one shows the light and dark appearance side by side
-(the `bakery` style). The iPhone Duo is shown in Apple's own product bezels (folded and unfolded, see
-[below](#apple-product-bezels)). The iPad and the unfolded iPhone Duo are shown
-in landscape split view. The previous indigo look is still there as the `indigo` style, and
-`mode` `plain` gives unframed full-screen captures like the old listing.
+App Store Connect expects: each screen in Apple's official device bezel on a warm, light
+toasted-crust gradient, under a large serif headline with the key words in indigo italics and
+a short subtitle (the `bakery` style). The first screenshot shows the app icon above the
+headline, some show a second screen behind the first, and the last one shows the light and
+dark appearance side by side. The iPad and the unfolded iPhone Duo are shown in landscape
+split view. Other looks are the `cream` and the earlier `indigo` style, and `mode` `plain`
+gives unframed full-screen captures like the old listing.
 
 | Device key         | Display                               | Output size     | Simulator (first installed wins)        |
 |--------------------|---------------------------------------|-----------------|-----------------------------------------|
@@ -101,20 +100,29 @@ the App Store size, e.g. when the Duo didn't switch displays.
 
 ## Apple product bezels
 
-The iPhone Duo frames are Apple's official
-[product bezels](https://developer.apple.com/design/resources/#product-bezels) (Night Sky,
-"Outer Closed Portrait" and "Inner Open Landscape"). Their license only allows mock-ups of
-apps for Apple's platforms and forbids redistributing them, so they are not in the repository:
-`compose.py` downloads the disk image from `bezel_downloads` (about 450 MB) on first use and
-extracts the PNGs into `build/appstore-screenshots/bezels/` (with `hdiutil` on macOS, 7-Zip
-elsewhere). The workflow caches that folder. The screen goes into the bezel's transparent
-cutout, which is exactly the App Store size. To fetch them ahead of time:
+Every device is shown in Apple's official
+[product bezel](https://developer.apple.com/design/resources/#product-bezels):
+
+| Device key | Bezel |
+|---|---|
+| `iphone_6_3` | iPhone 17 Pro, Deep Blue, portrait |
+| `iphone_duo_outer` | iPhone Duo, Night Sky, Outer Closed Portrait |
+| `iphone_duo_inner` | iPhone Duo, Night Sky, Inner Open Landscape |
+| `ipad_13` | iPad Pro (M5) 13", Space Black, landscape |
+
+Their license only allows mock-ups of apps for Apple's platforms and forbids redistributing
+them, so they are not in the repository: on first use `compose.py` downloads the disk images
+listed in `bezel_downloads` (the iPhone ones are several hundred MB), extracts the PNGs the
+devices need into `build/appstore-screenshots/bezels/` (with `hdiutil` on macOS, 7-Zip
+elsewhere) and deletes the disk images. The workflow caches the PNGs. The screen goes into
+the bezel's transparent cutout, which is exactly the App Store size. Another finish is just
+another `file` in the device's `apple_bezel`. To fetch them ahead of time:
 
 ```bash
 python3 scripts/screenshots/bezels.py
 ```
 
-If the download fails, the device gets a drawn frame and `compose.py` prints a warning.
+If a bezel can't be fetched, the device gets a drawn frame and `compose.py` prints a warning.
 
 ## How it works
 
@@ -147,7 +155,7 @@ Everything lives in `config.json`:
   (one device, light left and dark right of a slanted line) or `pair` (light behind, dark in
   front). Only in `framed` mode; `capture.sh` takes the dark captures for these screens.
 - `mode`: `framed` (default) or `plain`; try either with `compose.py --mode plain`.
-- `style` names the look from `styles` (`bakery`, `indigo`); try another with
+- `style` names the look from `styles` (`bakery`, `cream`, `indigo`); try another with
   `compose.py --style indigo`. A style sets the `background` gradient stops (diagonal, or
   `background_direction` `vertical`), soft colour `glows` (position and radius relative to the
   canvas), paper `grain`, the headline and subtitle fonts (`caption_fonts`,
@@ -158,7 +166,7 @@ Everything lives in `config.json`:
   layout (`companion`: `shift`, `drop`, `scale`, `front_scale`).
 - `devices.<key>.apple_bezel`: use Apple's product bezel (`download`: a key of
   `bezel_downloads`, `file`: the PNG in it, e.g. another finish like `Star White`).
-- `devices.<key>` (drawn frame, devices without `apple_bezel`): `dynamic_island`, side
+- `devices.<key>` (drawn frame, if there's no `apple_bezel` or it can't be fetched): `dynamic_island`, side
   `buttons`, `bezel` and `screen_corner_radius`; `bleed` (how much of the device runs off
   the bottom edge) applies to both.
 - `devices.<key>.orientation`: `portrait` (default) or `landscape`.

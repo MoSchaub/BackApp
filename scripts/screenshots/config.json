@@ -27,7 +27,9 @@
   "pose_command": "duoctl -d {udid} {pose}",
   "screenshot_command": "duoctl -d {udid} screenshot {path}",
   "bezel_downloads": {
-    "iphone_duo": "https://devimages-cdn.apple.com/design/resources/download/Bezel-iPhone-Duo.dmg"
+    "iphone_duo": "https://devimages-cdn.apple.com/design/resources/download/Bezel-iPhone-Duo.dmg",
+    "iphone_17": "https://devimages-cdn.apple.com/design/resources/download/Bezel-iPhone-17.dmg",
+    "ipad_pro": "https://devimages-cdn.apple.com/design/resources/download/Bezel-iPad-Pro-(M5).dmg"
   },
   "devices": {
     "iphone_6_3": {
@@ -46,6 +48,10 @@
       "dynamic_island": true,
       "buttons": true,
       "bleed": 0.14,
+      "apple_bezel": {
+        "download": "iphone_17",
+        "file": "iPhone 17 Pro - Deep Blue - Portrait.png"
+      },
       "app_store_display_type": "APP_IPHONE_61"
     },
     "iphone_duo_outer": {
@@ -110,6 +116,10 @@
       "dynamic_island": false,
       "buttons": false,
       "bleed": 0.1,
+      "apple_bezel": {
+        "download": "ipad_pro",
+        "file": "iPad Pro (M5) 13\" - Space Black - Landscape.png"
+      },
       "app_store_display_type": "APP_IPAD_PRO_3GEN_129"
     }
   },
@@ -117,7 +127,100 @@
   "style": "bakery",
   "styles": {
     "bakery": {
-      "description": "warm and calm: cream to blush background, large serif headline with the key words in indigo italics, slim black devices",
+      "description": "warm and calm: light toasted-crust gradient, large serif headline with the key words in indigo italics, Apple's device bezels",
+      "background": [
+        "#F7EDE1",
+        "#EDD9C3",
+        "#E0C3A5"
+      ],
+      "background_direction": "vertical",
+      "glows": [
+        {
+          "color": "#FFF8EE",
+          "x": 0.1,
+          "y": 0.04,
+          "radius": 0.65,
+          "opacity": 0.6
+        },
+        {
+          "color": "#C99A72",
+          "x": 1.0,
+          "y": 1.0,
+          "radius": 0.75,
+          "opacity": 0.35
+        },
+        {
+          "color": "#F3D9CC",
+          "x": 0.0,
+          "y": 0.85,
+          "radius": 0.5,
+          "opacity": 0.3
+        }
+      ],
+      "grain": 0.06,
+      "caption_color": "#3F2E22",
+      "highlight_color": "#4A55A6",
+      "subtitle_color": "#7A6352",
+      "subtitle_highlight_color": "#7A6352",
+      "caption_fonts": [
+        "/System/Library/Fonts/NewYork.ttf",
+        "/System/Library/Fonts/Supplemental/Georgia.ttf",
+        "/Library/Fonts/Georgia.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf"
+      ],
+      "caption_weight": "Medium",
+      "caption_highlight_fonts": [
+        "/System/Library/Fonts/NewYorkItalic.ttf",
+        "/System/Library/Fonts/Supplemental/Georgia Italic.ttf",
+        "/Library/Fonts/Georgia Italic.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Italic.ttf"
+      ],
+      "caption_highlight_weight": "Medium",
+      "caption_line_spacing": 1.04,
+      "subtitle_fonts": [
+        "/System/Library/Fonts/SFNS.ttf",
+        "/System/Library/Fonts/Supplemental/Arial.ttf",
+        "/Library/Fonts/Arial.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+      ],
+      "subtitle_weight": "Regular",
+      "fonts": [
+        "/System/Library/Fonts/SFNS.ttf",
+        "/System/Library/Fonts/Supplemental/Arial.ttf",
+        "/Library/Fonts/Arial.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+      ],
+      "text_sizes": {
+        "caption": 0.115,
+        "caption_min": 0.07,
+        "subtitle": 0.042,
+        "subtitle_min": 0.03,
+        "icon": 0.15
+      },
+      "icon": "Shared/AppIcon.xcassets/AppIcon.appiconset/1024.png",
+      "device_width": 0.84,
+      "device_width_landscape": 0.78,
+      "bezel_scale": 0.8,
+      "edge_ratio": 0.32,
+      "frame_metal_light": "#D8D6D3",
+      "frame_metal_dark": "#77746F",
+      "frame_bezel": "#0A0A0B",
+      "shadow_color": "#4A3020",
+      "shadow_opacity": 0.3,
+      "shadow_blur": 0.05,
+      "companion": {
+        "shift": 0.13,
+        "drop": 0.06,
+        "scale": 0.94,
+        "front_scale": 0.8
+      }
+    },
+    "cream": {
+      "description": "light and airy: cream to blush background, the first version of the bakery look",
       "background": [
         "#FCF8F2",
         "#F8EFE7",
