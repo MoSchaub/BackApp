@@ -22,7 +22,7 @@ struct RecipeDetailPerformanceTests {
     /// sleeping lets the main queue run the work that sets the decoded photo
     private func waitForPhoto(in cell: ImageCell) async throws {
         let deadline = Date().addingTimeInterval(3)
-        while cell.imageView?.image == nil, Date() < deadline {
+        while cell.photoView.image == nil, Date() < deadline {
             try await Task.sleep(nanoseconds: 50_000_000)
         }
     }
@@ -33,14 +33,14 @@ struct RecipeDetailPerformanceTests {
 
         let cell = ImageCell(reuseIdentifier: Strings.imageCell, data: photo)
         // the cell is created without decoding the 12 megapixel photo
-        #expect(cell.imageView?.image == nil)
+        #expect(cell.photoView.image == nil)
         try await waitForPhoto(in: cell)
         // downsampled to 2048 pixels, not the placeholder
-        #expect(cell.imageView?.image?.size.width == 2048)
+        #expect(cell.photoView.image?.size.width == 2048)
 
         // the next cell for the same photo, e.g. after opening the recipe again, shows it right away
         let secondCell = ImageCell(reuseIdentifier: Strings.imageCell, data: photo)
-        #expect(secondCell.imageView?.image === cell.imageView?.image)
+        #expect(secondCell.photoView.image === cell.photoView.image)
     }
 
     @Test func photoFillsTheImageCell() async throws {
@@ -51,14 +51,16 @@ struct RecipeDetailPerformanceTests {
         cell.frame = CGRect(x: 0, y: 0, width: 402, height: 250)
         window.addSubview(cell)
         window.makeKeyAndVisible()
+        // laid out before the photo arrives, like a recipe opened for the first time
+        cell.layoutIfNeeded()
+        #expect(cell.photoView.image == nil)
 
         try await waitForPhoto(in: cell)
-        cell.layoutIfNeeded()
 
-        // a cell without an image when it is first laid out still shows the photo that arrives later
-        let imageView = try #require(cell.imageView)
-        #expect(imageView.image != nil)
-        #expect(imageView.frame.width >= 400 && imageView.frame.height >= 249)
+        // the photo that arrives later shows without another layout pass
+        #expect(cell.photoView.image != nil)
+        #expect(cell.photoView.frame.width >= 400 && cell.photoView.frame.height >= 249)
+        #expect(!cell.photoView.isHidden && cell.photoView.superview === cell.contentView)
     }
 
     /// the camera photo of the bundled example "Simple cut rolls", 4032 × 3024

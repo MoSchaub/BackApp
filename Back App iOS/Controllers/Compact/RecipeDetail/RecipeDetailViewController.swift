@@ -173,6 +173,12 @@ class RecipeDetailViewController: UITableViewController {
         self.tableView.dataSource = dataSource
     }
 
+    /// fixed ids of the rows that aren't steps, so an update can tell whether their content changed;
+    /// negative, so they can't match a step's id
+    private enum RowID {
+        static let image = -1, startRecipe = -2, infoStrip = -3, times = -4, info = -5
+    }
+
     private func updateDataSource() {
         guard let recipeDetailItem = recipeDetailItem else {
             return
@@ -184,10 +190,12 @@ class RecipeDetailViewController: UITableViewController {
         snapshot.appendSections([.imageControlStrip, .steps, .info])
 
         //image control strip
-        let imageItem = ImageItem(imageData: recipeDetailItem.recipe.imageData)
-        let startRecipeItem = DetailItem(name: Strings.startRecipe)
-        let infoStripItem = recipeDetailItem.infoStripItem
-        let timesItem = TextItem(text: recipeDetailItem.timesText)
+        let imageItem = ImageItem(id: RowID.image, imageData: recipeDetailItem.recipe.imageData)
+        let startRecipeItem = DetailItem(id: RowID.startRecipe, name: Strings.startRecipe)
+        let strip = recipeDetailItem.infoStripItem
+        let infoStripItem = InfoStripItem(id: RowID.infoStrip, weighIn: strip.weighIn,
+                                          formattedDuration: strip.formattedDuration, doughYield: strip.doughYield)
+        let timesItem = TextItem(id: RowID.times, text: recipeDetailItem.timesText)
         snapshot.appendItems([imageItem, startRecipeItem, infoStripItem, timesItem], toSection: .imageControlStrip)
 
         //steps
@@ -195,17 +203,36 @@ class RecipeDetailViewController: UITableViewController {
 
         //info
         if !recipeDetailItem.recipe.info.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            snapshot.appendItems([recipeDetailItem.recipe.infoItem], toSection: .info)
+            snapshot.appendItems([InfoItem(id: RowID.info, text: recipeDetailItem.recipe.info)], toSection: .info)
         }
 
-        // the step items keep their ids when the step changes, so the shown rows are built again with the new texts,
-        // e.g. after editing an ingredient or changing the room temperature
-        if dataSource.snapshot().sectionIdentifiers.contains(.steps) {
-            snapshot.reloadSections([.steps])
+        // the rows keep their ids when their content changes, so the changed ones are built again,
+        // e.g. after editing an ingredient or changing the room temperature; unchanged rows stay as they are
+        let shown = Dictionary(dataSource.snapshot().itemIdentifiers.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let changed = snapshot.itemIdentifiers.filter { item in
+            guard let old = shown[item.id] else { return false }
+            return !Self.hasSameContent(old, item)
         }
+        snapshot.reloadItems(changed)
 
         //apply the snapshot
         self.dataSource.apply(snapshot, animatingDifferences: true)
+    }
+
+    /// whether two rows with the same id show the same content
+    private static func hasSameContent(_ old: Item, _ new: Item) -> Bool {
+        switch (old, new) {
+        case let (old as StepItem, new as StepItem):
+            return old.step == new.step && old.rows == new.rows
+        case let (old as ImageItem, new as ImageItem):
+            return old.imageData == new.imageData
+        case let (old as InfoStripItem, new as InfoStripItem):
+            return old.weighIn == new.weighIn && old.formattedDuration == new.formattedDuration && old.doughYield == new.doughYield
+        case let (old as TextItem, new as TextItem):
+            return old.text == new.text
+        default:
+            return false
+        }
     }
 
     //MARK: Observer

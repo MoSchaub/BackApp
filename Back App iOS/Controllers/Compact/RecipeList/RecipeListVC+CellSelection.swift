@@ -11,10 +11,8 @@ extension RecipeListViewController {
         // on the main thread right away: going through another queue delayed opening the recipe,
         // and the data source must only be used on the main thread
         guard let item = dataSource.itemIdentifier(for: indexPath) else { return }
-        delegate.navigateToRecipeDetail(from: self, with: item)
-    }
-
-    private func navigateToRecipe(_ item: BackAppData.RecipeListItem) {
+        // on a single screen a second tap while the recipe is being pushed would push it a second time
+        if splitViewController?.isCollapsed ?? true, item.recipe.id == shownRecipeId { return }
         delegate.navigateToRecipeDetail(from: self, with: item)
     }
 
