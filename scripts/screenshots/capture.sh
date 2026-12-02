@@ -6,7 +6,8 @@
 # Captures raw App Store screenshots on the iOS simulators listed in config.json
 # by running the ReadmeScreenshots UI test once per device and language.
 #
-# Output: build/appstore-screenshots/raw/<device>/<lang>/<screen>.png
+# Output: build/appstore-screenshots/raw/<device>/<lang>/<screen>.png, and the screens that
+#         are also shown in the dark appearance in build/appstore-screenshots/raw/<device>/<lang>/dark/
 #
 # Usage: scripts/screenshots/capture.sh [device_key ...]
 #   e.g. scripts/screenshots/capture.sh iphone_6_3 ipad_13
@@ -163,6 +164,50 @@ for png in sorted(Path(directory).glob("*.png")):
 PY
 }
 
+# Screens that are also needed in the dark appearance (screens with "appearance" in config.json)
+DARK_SCREENS="$(json 'print(",".join(dict.fromkeys(s.get("screen", s["id"]) for s in c["screens"] if s.get("appearance"))))')"
+
+# Runs the UI test once: run_test <output folder> <language> <only these screens, comma separated>
+# Uses $key, $udid, $pose and $orientation of the current device.
+run_test() {
+    local out="$1" lang="$2" screens="$3" server="" attempt result
+    mkdir -p "$out"
+    if [[ -n "$pose" ]]; then
+        serve_screenshots "$udid" "$out" &
+        server=$!
+    fi
+    # The first UI test on a freshly booted simulator can fail with "Timed out while loading
+    # Accessibility" (seen with iOS 26.5 on GitHub Actions), so try once more before giving up.
+    # The test results show why a capture failed, the workflow uploads them then.
+    for attempt in 1 2; do
+        result="$RESULTS_DIR/$key-$lang${screens:+-dark}-$attempt.xcresult"
+        rm -rf "$result"
+        if TEST_RUNNER_SCREENSHOT_DIR="$out" \
+            TEST_RUNNER_SCREENSHOT_LANGUAGE="$lang" \
+            TEST_RUNNER_SCREENSHOT_ORIENTATION="$orientation" \
+            TEST_RUNNER_SCREENSHOT_CAPTURE="$([[ -n "$pose" ]] && echo host || echo device)" \
+            TEST_RUNNER_SCREENSHOT_SCREENS="$screens" \
+            xcodebuild test-without-building \
+                -project "$ROOT/BackApp.xcodeproj" \
+                -scheme "$SCHEME" \
+                -destination "id=$udid" \
+                -derivedDataPath "$DERIVED_DATA" \
+                -only-testing:"$TEST_ID" \
+                -testLanguage "$lang" \
+                -resultBundlePath "$result" \
+                -quiet; then
+            break
+        fi
+        if [[ $attempt == 2 ]]; then
+            echo "✗ capturing $key ($lang${screens:+, dark}) failed twice, see $RESULTS_DIR" >&2
+            exit 1
+        fi
+        echo "    capturing failed, trying again"
+    done
+    [[ -n "$server" ]] && { kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; }
+    echo "    $(find "$out" -maxdepth 1 -name '*.png' | wc -l | tr -d ' ') screenshots"
+}
+
 trap 'jobs -p | xargs kill 2>/dev/null || true' EXIT
 
 for key in $DEVICES; do
@@ -198,41 +243,15 @@ for key in $DEVICES; do
         rm -rf "$out"
         mkdir -p "$out"
         echo "  ▸ $lang ($orientation)"
-        server=""
-        if [[ -n "$pose" ]]; then
-            serve_screenshots "$udid" "$out" &
-            server=$!
-        fi
-        # The first UI test on a freshly booted simulator can fail with "Timed out while loading
-        # Accessibility" (seen with iOS 26.5 on GitHub Actions), so try once more before giving up.
-        # The test results show why a capture failed, the workflow uploads them then.
-        for attempt in 1 2; do
-            result="$RESULTS_DIR/$key-$lang-$attempt.xcresult"
-            rm -rf "$result"
-            if TEST_RUNNER_SCREENSHOT_DIR="$out" \
-                TEST_RUNNER_SCREENSHOT_LANGUAGE="$lang" \
-                TEST_RUNNER_SCREENSHOT_ORIENTATION="$orientation" \
-                TEST_RUNNER_SCREENSHOT_CAPTURE="$([[ -n "$pose" ]] && echo host || echo device)" \
-                xcodebuild test-without-building \
-                    -project "$ROOT/BackApp.xcodeproj" \
-                    -scheme "$SCHEME" \
-                    -destination "id=$udid" \
-                    -derivedDataPath "$DERIVED_DATA" \
-                    -only-testing:"$TEST_ID" \
-                    -testLanguage "$lang" \
-                    -resultBundlePath "$result" \
-                    -quiet; then
-                break
-            fi
-            if [[ $attempt == 2 ]]; then
-                echo "✗ capturing $key ($lang) failed twice, see $RESULTS_DIR" >&2
-                exit 1
-            fi
-            echo "    capturing failed, trying again"
-        done
-        [[ -n "$server" ]] && { kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true; }
-        echo "    $(ls "$out" | wc -l | tr -d ' ') screenshots"
+        run_test "$out" "$lang" ""
         check_aspect "$key" "$out"
+        if [[ -n "$DARK_SCREENS" ]]; then
+            echo "  ▸ $lang, dark appearance: ${DARK_SCREENS//,/, }"
+            xcrun simctl ui "$udid" appearance dark
+            run_test "$out/dark" "$lang" "$DARK_SCREENS"
+            xcrun simctl ui "$udid" appearance light
+            check_aspect "$key" "$out/dark"
+        fi
     done
 
     xcrun simctl status_bar "$udid" clear

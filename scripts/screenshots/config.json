@@ -19,7 +19,8 @@
         "iphone_duo_outer/1_recipeList",
         "iphone_duo_inner/4_editRecipe",
         "iphone_duo_outer/5_stepDetail",
-        "iphone_duo_inner/6_ingredientDetail"
+        "iphone_duo_inner/6_ingredientDetail",
+        "iphone_duo_inner/7_lightDark"
       ]
     }
   },
@@ -39,7 +40,7 @@
       ],
       "screen_corner_radius": 0.135,
       "bezel": 0.032,
-      "dynamic_island": true,
+      "camera": "dynamic_island",
       "buttons": true,
       "bleed": 0.14,
       "app_store_display_type": "APP_IPHONE_61"
@@ -57,8 +58,8 @@
       "fallback": "iphone_6_3",
       "screen_corner_radius": 0.11,
       "bezel": 0.032,
-      "dynamic_island": false,
-      "buttons": true,
+      "camera": "punch_hole",
+      "buttons": "right",
       "bleed": 0.12,
       "app_store_display_type": null
     },
@@ -76,7 +77,9 @@
       "orientation": "landscape",
       "screen_corner_radius": 0.045,
       "bezel": 0.022,
-      "dynamic_island": false,
+      "camera": "punch_hole",
+      "camera_x": 0.75,
+      "hinge": true,
       "buttons": false,
       "bleed": 0.1,
       "app_store_display_type": null
@@ -95,7 +98,7 @@
       ],
       "screen_corner_radius": 0.035,
       "bezel": 0.022,
-      "dynamic_island": false,
+      "camera": null,
       "buttons": false,
       "bleed": 0.1,
       "app_store_display_type": "APP_IPAD_PRO_3GEN_129"
@@ -329,6 +332,21 @@
       "companion": {
         "screen": "4_editRecipe",
         "side": "right"
+      }
+    },
+    {
+      "id": "7_lightDark",
+      "screen": "2_recipeDetail",
+      "appearance": "split",
+      "caption": {
+        "en": "Made for *day and night*",
+        "de": "Für *Tag und Nacht*",
+        "fr": "Pour le *jour et la nuit*"
+      },
+      "subtitle": {
+        "en": "Light and dark mode, just like your device",
+        "de": "Hell und dunkel, wie dein Gerät",
+        "fr": "Mode clair et sombre, comme votre appareil"
       }
     }
   ]

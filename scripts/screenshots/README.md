@@ -11,8 +11,10 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 Generates App Store screenshots in English, German and French at the exact pixel sizes
 App Store Connect expects: each screen in a slim device frame on a warm cream-to-blush
 background, under a large serif headline with the key words in indigo italics and a short
-subtitle. The first screenshot shows the app icon above the headline, and some show a second
-screen behind the first (the `bakery` style). The iPad and the unfolded iPhone Duo are shown
+subtitle. The first screenshot shows the app icon above the headline, some show a second
+screen behind the first, and the last one shows the light and dark appearance side by side
+(the `bakery` style). The iPhone Duo gets its own frames: a punch-hole camera and the buttons
+on the right when folded, a hinge crease down the middle when unfolded. The iPad and the unfolded iPhone Duo are shown
 in landscape split view. The previous indigo look is still there as the `indigo` style, and
 `mode` `plain` gives unframed full-screen captures like the old listing.
 
@@ -105,7 +107,9 @@ the App Store size, e.g. when the Duo didn't switch displays.
    (`take_screenshots.sh`); the app is launched with `-screenshotMode`, which replaces the
    database with the bundled example recipes (`ExampleRecipeFiles/<lang>`) and marks the
    yeast braid as favourite.
-   Raw screens go to `build/appstore-screenshots/raw/<device>/<lang>/`.
+   Raw screens go to `build/appstore-screenshots/raw/<device>/<lang>/`. The screens shown in
+   both appearances are then captured again with the simulator in dark mode (the test only
+   takes those, `SCREENSHOT_SCREENS`), into `…/<lang>/dark/`.
 2. `compose.py` puts each raw screen into a device frame (metal edge, side buttons,
    Dynamic Island on the iPhone, running off the bottom edge) on the style's background
    under the headline (`framed`), or scales it to the exact target size (`plain`), and writes
@@ -122,6 +126,9 @@ Everything lives in `config.json`:
   `Back App iOSUITests/ReadmeScreenshots.swift`.
 - `screens[].icon`: show the app icon above the headline; `screens[].companion`: show
   another screen (`screen`) behind this one, on the `left` or `right` (`side`).
+- `screens[].appearance`: show the captured screen `screen` in light and dark: `split`
+  (one device, light left and dark right of a slanted line) or `pair` (light behind, dark in
+  front). Only in `framed` mode; `capture.sh` takes the dark captures for these screens.
 - `mode`: `framed` (default) or `plain`; try either with `compose.py --mode plain`.
 - `style` names the look from `styles` (`bakery`, `indigo`); try another with
   `compose.py --style indigo`. A style sets the `background` gradient stops (diagonal, or
@@ -132,8 +139,10 @@ Everything lives in `config.json`:
   and `text_sizes`, the `icon`, the device size (`device_width`, `device_width_landscape`),
   frame colours and thickness (`bezel_scale`, `edge_ratio`), the shadow and the two-device
   layout (`companion`: `shift`, `drop`, `scale`, `front_scale`).
-- `devices.<key>`: `dynamic_island`, side `buttons`, `bleed` (how much of the device runs
-  off the bottom edge), `bezel` and `screen_corner_radius`.
+- `devices.<key>`: `camera` (`dynamic_island`, `punch_hole` with `camera_x`, or `null`), side
+  `buttons` (`true` like an iPhone, `"right"` all on the right, `false`), `hinge` (crease of an
+  unfolded foldable), `bleed` (how much of the device runs off the bottom edge), `bezel` and
+  `screen_corner_radius`.
 - `devices.<key>.orientation`: `portrait` (default) or `landscape`.
 - `devices`: target sizes, simulator names and the `fallback` device used when no
   matching simulator is installed (e.g. until an iPhone Duo simulator ships with Xcode).

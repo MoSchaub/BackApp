@@ -8,8 +8,10 @@ Reads   build/appstore-screenshots/raw/<device>/<lang>/<screen>.png
 Writes  build/appstore-screenshots/final/<lang>/<device>/<screen>.png
 
 "framed" (default) puts the screen into a device frame on a soft background under a
-large headline; a screen can show a second screen behind it ("companion") and the
-app icon above the headline ("icon"). The look is chosen from "styles" in
+large headline; a screen can show a second screen behind it ("companion"), the
+app icon above the headline ("icon"), or the light and dark appearance side by side
+("appearance": "split" in one device, "pair" in two; the dark captures are in
+raw/<device>/<lang>/dark/). The look is chosen from "styles" in
 config.json ("style" or --style). "plain" outputs the full-screen capture.
 Every output has exactly the pixel size App Store Connect expects for that
 display class (see config.json) and is saved as RGB PNG without alpha channel.
@@ -196,7 +198,13 @@ def rounded_mask(size: tuple[int, int], radius: int) -> Image.Image:
 
 
 def device_frame(screen: Image.Image, device: dict, style: dict) -> Image.Image:
-    """The screen inside a device: metal edge, black bezel, side buttons, Dynamic Island. RGBA."""
+    """The screen inside a device: metal edge, black bezel, side buttons, camera and, for
+    foldables, the hinge. RGBA.
+
+    device keys: "camera" ("dynamic_island", "punch_hole" or none; "dynamic_island": true
+    still works), "camera_x" (its centre, relative to the screen width), "buttons"
+    (true/"iphone": action and volume left, side button right; "right": all on the right;
+    false), "hinge" (a fold across the middle of an unfolded foldable)."""
     sw, sh = screen.size
     bezel = max(4, round(sw * device.get("bezel", 0.03) * style.get("bezel_scale", 1)))
     edge = max(3, round(bezel * style.get("edge_ratio", 0.45)))   # metal band around the bezel
@@ -207,39 +215,92 @@ def device_frame(screen: Image.Image, device: dict, style: dict) -> Image.Image:
     pad = button_depth                                    # room for the buttons on both sides
     frame = Image.new("RGBA", (outer_w + 2 * pad, outer_h), (0, 0, 0, 0))
     draw = ImageDraw.Draw(frame)
+    ox, oy = pad, 0                                       # top left of the body
+    metal_dark = hex_color(style.get("frame_metal_dark", "#3A3A3F"))
+    portrait = sh >= sw
+    hinge = device.get("hinge", False)
 
     # side buttons (drawn first, the body covers their inner half)
-    metal_dark = hex_color(style.get("frame_metal_dark", "#3A3A3F"))
-    button_radius = button_depth
-    portrait = sh >= sw
-    if device.get("buttons", True):
-        if portrait:   # action + volume buttons left, side button right (iPhone style)
-            for top, length in ((0.17, 0.045), (0.25, 0.08), (0.345, 0.08)):
-                y0 = round(outer_h * top)
-                draw.rounded_rectangle((0, y0, pad + edge, y0 + round(outer_h * length)), button_radius, fill=metal_dark)
-            y0 = round(outer_h * 0.27)
-            draw.rounded_rectangle((pad + outer_w - edge, y0, frame.width - 1, y0 + round(outer_h * 0.12)),
-                                   button_radius, fill=metal_dark)
+    buttons = device.get("buttons", True)
+    if buttons and portrait:
+        left_side = [(0.17, 0.045), (0.25, 0.08), (0.345, 0.08)]
+        right_side = [(0.27, 0.12)]
+        if buttons == "right":            # e.g. a foldable: volume and side button on the right
+            left_side, right_side = [], [(0.16, 0.1), (0.3, 0.07), (0.39, 0.07)]
+        for top, length in left_side:
+            y0 = oy + round(outer_h * top)
+            draw.rounded_rectangle((0, y0, ox + edge, y0 + round(outer_h * length)), button_depth, fill=metal_dark)
+        for top, length in right_side:
+            y0 = oy + round(outer_h * top)
+            draw.rounded_rectangle((ox + outer_w - edge, y0, frame.width - 1, y0 + round(outer_h * length)),
+                                   button_depth, fill=metal_dark)
 
     # metal band with a light top-left and darker bottom-right
     body = gradient((outer_w, outer_h), [style.get("frame_metal_light", "#8E8E95"),
                                          style.get("frame_metal_dark", "#3A3A3F")])
     outer_radius = screen_radius + bezel + edge
-    frame.paste(body, (pad, 0), rounded_mask((outer_w, outer_h), outer_radius))
+    frame.paste(body, (ox, oy), rounded_mask((outer_w, outer_h), outer_radius))
+    if hinge:
+        # the two halves meet in the middle of the metal band
+        x = ox + outer_w // 2
+        width = max(2, edge // 2)
+        draw.rectangle((x - width, oy, x + width, oy + edge), fill=metal_dark)
+        draw.rectangle((x - width, oy + outer_h - edge, x + width, oy + outer_h - 1), fill=metal_dark)
     # black bezel
     bezel_layer = Image.new("RGB", (inner_w, inner_h), hex_color(style.get("frame_bezel", "#0B0B0D")))
-    frame.paste(bezel_layer, (pad + edge, edge), rounded_mask((inner_w, inner_h), screen_radius + bezel))
+    frame.paste(bezel_layer, (ox + edge, oy + edge), rounded_mask((inner_w, inner_h), screen_radius + bezel))
     # screen
-    frame.paste(screen.convert("RGB"), (pad + edge + bezel, edge + bezel), rounded_mask((sw, sh), screen_radius))
+    sx, sy = ox + edge + bezel, oy + edge + bezel
+    frame.paste(screen.convert("RGB"), (sx, sy), rounded_mask((sw, sh), screen_radius))
 
-    # Dynamic Island (simulator screenshots don't contain it)
-    if device.get("dynamic_island") and portrait:
+    if hinge:
+        # the crease: a faint shadow and highlight down the middle of the screen
+        crease_w = max(6, round(sw * 0.025))
+        crease = Image.new("L", (crease_w, 1))
+        for x in range(crease_w):
+            t = (x / (crease_w - 1)) * 2 - 1           # -1 … 1
+            crease.putpixel((x, 0), round(255 * max(0.0, 1 - abs(t)) ** 2))
+        crease = crease.resize((crease_w, sh))
+        cx = sx + (sw - crease_w) // 2
+        shade = Image.new("RGB", (crease_w, sh), (0, 0, 0))
+        frame.paste(shade, (cx - crease_w // 4, sy), crease.point(lambda a: round(a * 0.16)))
+        light = Image.new("RGB", (crease_w, sh), (255, 255, 255))
+        frame.paste(light, (cx + crease_w // 4, sy), crease.point(lambda a: round(a * 0.12)))
+
+    # camera (simulator screenshots don't contain it)
+    camera = device.get("camera") or ("dynamic_island" if device.get("dynamic_island") else None)
+    if camera == "dynamic_island" and portrait:
         iw, ih = round(sw * 0.31), round(sw * 0.09)
-        ix = pad + edge + bezel + (sw - iw) // 2
-        iy = edge + bezel + round(sw * 0.03)
+        ix = sx + (sw - iw) // 2
+        iy = sy + round(sw * 0.03)
         island = Image.new("RGB", (iw, ih), (0, 0, 0))
         frame.paste(island, (ix, iy), rounded_mask((iw, ih), ih // 2))
+    elif camera == "punch_hole":
+        d = max(6, round(min(sw, sh) * device.get("camera_size", 0.035)))
+        cx = sx + round(sw * device.get("camera_x", 0.5)) - d // 2
+        cy = sy + round(min(sw, sh) * 0.03)
+        lens = Image.new("RGB", (d, d), (0, 0, 0))
+        frame.paste(lens, (cx, cy), rounded_mask((d, d), d // 2))
+        # a faint reflection on the lens
+        glint = max(2, d // 4)
+        frame.paste(Image.new("RGB", (glint, glint), (40, 44, 60)), (cx + d // 4, cy + d // 4),
+                    rounded_mask((glint, glint), glint // 2))
     return frame
+
+
+def split_screen(light: Image.Image, dark: Image.Image, slant: float = 0.12) -> Image.Image:
+    """Light appearance on the left, dark on the right, divided by a slanted line."""
+    light = light.convert("RGB")
+    dark = dark.convert("RGB").resize(light.size, Image.LANCZOS)
+    w, h = light.size
+    scale = 3   # anti-aliased edge
+    mask = Image.new("L", (w * scale, h * scale), 0)
+    top_x, bottom_x = (0.5 + slant) * w * scale, (0.5 - slant) * w * scale
+    ImageDraw.Draw(mask).polygon([(top_x, 0), (w * scale, 0), (w * scale, h * scale), (bottom_x, h * scale)],
+                                 fill=255)
+    result = light.copy()
+    result.paste(dark, (0, 0), mask.resize((w, h), Image.LANCZOS))
+    return result
 
 
 def framed_device(raw: Image.Image, device: dict, style: dict, max_w: float, max_h: float) -> Image.Image:
@@ -413,27 +474,41 @@ def main() -> int:
         if source_key != key:
             print(f"note: {key} uses raw screenshots of {source_key} (no dedicated simulator capture)")
 
-        def load(lang: str, screen_id: str) -> Image.Image | None:
-            path = args.raw / source_key / lang / f"{screen_id}.png"
+        def load(lang: str, screen_id: str, appearance: str = "light") -> Image.Image | None:
+            path = raw_path(lang, screen_id, appearance)
             if not path.exists():
                 return None
             # landscape iPad captures are stored rotated with an EXIF orientation
             return ImageOps.exif_transpose(Image.open(path))
 
+        def raw_path(lang: str, screen_id: str, appearance: str = "light") -> Path:
+            folder = args.raw / source_key / lang
+            return (folder / "dark" if appearance == "dark" else folder) / f"{screen_id}.png"
+
         for lang in languages:
             for screen in screens:
-                raw = load(lang, screen["id"])
-                if raw is None:
-                    missing.append(str(args.raw / source_key / lang / f"{screen['id']}.png"))
+                source = screen.get("screen", screen["id"])   # the captured screen to show
+                appearance = screen.get("appearance")          # "split" or "pair": light and dark
+                raw = load(lang, source)
+                dark = load(lang, source, "dark") if appearance else None
+                if raw is None or (appearance and dark is None and mode == "framed"):
+                    missing.append(str(raw_path(lang, source, "dark" if raw else "light")))
                     continue
                 if mode == "framed":
                     companion = screen.get("companion") or {}
                     companion_raw = load(lang, companion["screen"]) if companion.get("screen") else None
+                    side = companion.get("side", "left")
+                    if appearance == "split":
+                        raw = split_screen(raw, dark, style.get("split_slant", 0.12))
+                    elif appearance == "pair":     # light behind, dark in front
+                        raw, companion_raw, side = dark, raw, screen.get("side", "left")
                     image = compose(raw, size, device, style,
                                     screen["caption"].get(lang, screen["caption"].get("en", "")),
                                     screen.get("subtitle", {}).get(lang, ""),
-                                    companion=companion_raw, companion_side=companion.get("side", "left"),
+                                    companion=companion_raw, companion_side=side,
                                     icon=icon if screen.get("icon") else None)
+                elif appearance:
+                    continue   # a light/dark showcase needs the frame
                 else:
                     image = plain(raw, size)
                 assert image.size == size and image.mode == "RGB"

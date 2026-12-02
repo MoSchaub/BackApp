@@ -21,6 +21,8 @@ import BakingRecipeStrings
 /// - `SCREENSHOT_CAPTURE`: `device` (default) or `host`. On the iPhone Duo `XCUIScreen.main`
 ///   isn't necessarily the display that is showing, so with `host` the test asks
 ///   `capture.sh` for each screenshot, which takes it with duoctl.
+/// - `SCREENSHOT_SCREENS`: only these screens, comma separated (default: all); the test stops
+///   after the last of them. `capture.sh` uses it for the dark appearance.
 final class ReadmeScreenshots: XCTestCase {
 
     /// Texts of the first bundled example recipe (`ExampleRecipeFiles/<lang>/1<lang>.bakingAppRecipe`).
@@ -52,6 +54,12 @@ final class ReadmeScreenshots: XCTestCase {
     private var language: String { environment["SCREENSHOT_LANGUAGE"] ?? "en" }
     private var text: ExampleTexts { Self.texts[language] ?? Self.texts["en"]! }
     private var capturesOnHost: Bool { environment["SCREENSHOT_CAPTURE"] == "host" }
+    /// The screens to save, `nil` for all of them.
+    private var wantedScreens: Set<String>? {
+        guard let list = environment["SCREENSHOT_SCREENS"], !list.isEmpty else { return nil }
+        return Set(list.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) })
+    }
+    private var takenScreens: Set<String> = []
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -73,13 +81,13 @@ final class ReadmeScreenshots: XCTestCase {
         // 1. recipe list
         let recipeCell = staticText(text.recipe)
         XCTAssertTrue(recipeCell.waitForExistence(timeout: timeout), "example recipes were not imported")
-        snapshot("1_recipeList")
+        guard snapshot("1_recipeList") else { return }
 
         // 2. recipe detail
         recipeCell.tap()
         let start = staticText(text.start)
         XCTAssertTrue(start.waitForExistence(timeout: timeout))
-        snapshot("2_recipeDetail")
+        guard snapshot("2_recipeDetail") else { return }
 
         // 3. schedule
         start.tap()
@@ -104,7 +112,7 @@ final class ReadmeScreenshots: XCTestCase {
             waitForAnimations()
         }
         XCTAssertTrue(staticText(text.step).waitForExistence(timeout: timeout))
-        snapshot("3_schedule")
+        guard snapshot("3_schedule") else { return }
 
         backToRecipeDetail()
 
@@ -115,13 +123,13 @@ final class ReadmeScreenshots: XCTestCase {
         let step = staticText(text.step)
         XCTAssertTrue(step.waitForExistence(timeout: timeout))
         scrollToTop(step)
-        snapshot("4_editRecipe")
+        guard snapshot("4_editRecipe") else { return }
 
         // 5. step detail
         step.tap()
         let ingredient = staticText(text.ingredient)
         XCTAssertTrue(ingredient.waitForExistence(timeout: timeout))
-        snapshot("5_stepDetail")
+        guard snapshot("5_stepDetail") else { return }
 
         // 6. ingredient detail
         // the ingredient can be below the screen edge, e.g. on iPhone 16 with iOS 27.
@@ -241,7 +249,18 @@ final class ReadmeScreenshots: XCTestCase {
     // MARK: - Screenshots
 
     /// Saves a screenshot of the whole screen to `SCREENSHOT_DIR` (if set) and attaches it to the test result.
-    private func snapshot(_ name: String) {
+    /// Screens not in `SCREENSHOT_SCREENS` are skipped. Returns whether more screens are wanted.
+    @discardableResult
+    private func snapshot(_ name: String) -> Bool {
+        if let wanted = wantedScreens, !wanted.contains(name) {
+            return true
+        }
+        takenScreens.insert(name)
+        saveSnapshot(name)
+        return wantedScreens.map { !$0.isSubset(of: takenScreens) } ?? true
+    }
+
+    private func saveSnapshot(_ name: String) {
         waitForAnimations()
 
         guard let directory = environment["SCREENSHOT_DIR"], !directory.isEmpty else {
