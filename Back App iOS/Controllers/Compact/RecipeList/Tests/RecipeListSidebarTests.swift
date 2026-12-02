@@ -47,51 +47,41 @@ extension HostSceneTests {
 
         // MARK: Navigation bar
 
-        /// Edit and Settings are in an own ⋯ button: the system overflow menu only shows on iOS 17 and 18
-        /// for the editor and browser navigation bar styles
-        @Test func sidebarBarHasAddAndMoreButtons() async throws {
+        /// the gear on the left, + and the pencil on the right; the sidebar has the same buttons as a single screen,
+        /// so the gear stays in place when the iPhone Duo folds or unfolds
+        private func expectSettingsAddAndPencil() throws {
+            #expect(identifiers(of: try navigationItem.leftBarButtonItems) == [AccessibilityID.settingsButton])
+            #expect(identifiers(of: try navigationItem.rightBarButtonItems)
+                    == [AccessibilityID.addRecipeButton, AccessibilityID.editRecipeListAction])
+        }
+
+        @Test func sidebarBarHasSettingsAddAndPencil() async throws {
             try await splitView.show(horizontalSizeClass: .regular)
             // the test simulator is too narrow to show the sidebar, so the list doesn't appear and build its bar
             try splitView.recipeList.configureNavigationBar()
 
-            try await waitForRightBarButtons([AccessibilityID.addRecipeButton, AccessibilityID.moreButton])
-            #expect(identifiers(of: try navigationItem.rightBarButtonItems)
-                    == [AccessibilityID.addRecipeButton, AccessibilityID.moreButton])
-            #expect(try navigationItem.leftBarButtonItems?.isEmpty ?? true)
+            try await waitForRightBarButtons([AccessibilityID.addRecipeButton, AccessibilityID.editRecipeListAction])
+            try expectSettingsAddAndPencil()
         }
 
-        @Test func moreMenuOffersEditAndSettings() async throws {
-            try await splitView.show(horizontalSizeClass: .regular)
-
-            let actions = try splitView.recipeList.moreMenuItems().compactMap { $0 as? UIAction }
-
-            #expect(actions.map(\.accessibilityIdentifier)
-                    == [AccessibilityID.editRecipeListAction, AccessibilityID.settingsButton])
-        }
-
-        /// while editing only Done is in the bar, and the menu doesn't offer Edit again
-        @Test func sidebarWhileEditingShowsOnlyDone() async throws {
+        /// while editing, Done replaces the pencil
+        @Test func sidebarWhileEditingShowsDoneInsteadOfThePencil() async throws {
             try await splitView.show(horizontalSizeClass: .regular)
             let recipeList = try splitView.recipeList
 
             recipeList.setEditing(true, animated: false)
 
-            try await waitUntil { (try? navigationItem.rightBarButtonItems) == [recipeList.editButtonItem] }
-            #expect(try navigationItem.rightBarButtonItems == [recipeList.editButtonItem])
-            let editAction = recipeList.moreMenuItems().compactMap { $0 as? UIAction }
-                .first { $0.accessibilityIdentifier == AccessibilityID.editRecipeListAction }
-            #expect(editAction?.attributes.contains(.disabled) == true)
+            try await waitUntil { (try? navigationItem.rightBarButtonItems)?.last == recipeList.editButtonItem }
+            #expect(try navigationItem.rightBarButtonItems?.last == recipeList.editButtonItem)
+            #expect(!identifiers(of: try navigationItem.rightBarButtonItems).contains(AccessibilityID.editRecipeListAction))
+            #expect(identifiers(of: try navigationItem.leftBarButtonItems) == [AccessibilityID.settingsButton])
         }
 
         @Test func singleScreenBarHasSettingsAddAndPencil() async throws {
             try await splitView.show(horizontalSizeClass: .compact)
 
             try await waitUntil { (try? navigationItem.leftBarButtonItems?.isEmpty) == false }
-            #expect(identifiers(of: try navigationItem.leftBarButtonItems) == [AccessibilityID.settingsButton])
-            let rightIdentifiers = identifiers(of: try navigationItem.rightBarButtonItems)
-            #expect(rightIdentifiers.contains(AccessibilityID.addRecipeButton))
-            #expect(rightIdentifiers.contains(AccessibilityID.editRecipeListAction))
-            #expect(!rightIdentifiers.contains(AccessibilityID.moreButton))
+            try expectSettingsAddAndPencil()
         }
 
         /// the search filters the list, so it stays in the sidebar, but on a single screen it may move to the
@@ -106,16 +96,16 @@ extension HostSceneTests {
             #expect(try navigationItem.searchBarPlacementAllowsExternalIntegration == expected)
         }
 
-        /// switching between sidebar and single screen rebuilds the bar
-        @Test func expandingSwitchesToTheSidebarBar() async throws {
+        /// switching between sidebar and single screen rebuilds the bar with the same buttons
+        @Test func expandingKeepsTheButtons() async throws {
             try await splitView.show(horizontalSizeClass: .compact)
             try await waitUntil { (try? navigationItem.leftBarButtonItems?.isEmpty) == false }
 
             try await splitView.show(horizontalSizeClass: .regular)
+            try splitView.recipeList.configureNavigationBar()
 
-            try await waitForRightBarButtons([AccessibilityID.addRecipeButton, AccessibilityID.moreButton])
-            #expect(identifiers(of: try navigationItem.rightBarButtonItems)
-                    == [AccessibilityID.addRecipeButton, AccessibilityID.moreButton])
+            try await waitForRightBarButtons([AccessibilityID.addRecipeButton, AccessibilityID.editRecipeListAction])
+            try expectSettingsAddAndPencil()
         }
 
         // MARK: Placeholder
