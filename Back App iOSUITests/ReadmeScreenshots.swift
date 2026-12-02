@@ -29,6 +29,8 @@ final class ReadmeScreenshots: XCTestCase {
     /// Labels are matched by prefix because some German names end with a space.
     private struct ExampleTexts {
         let recipe: String
+        /// the favourite (`2<lang>`), shown next to the list in the first screenshot on iPad
+        let favourite: String
         let step: String
         let ingredient: String
         /// `Strings.startRecipe`
@@ -37,11 +39,11 @@ final class ReadmeScreenshots: XCTestCase {
     }
 
     private static let texts: [String: ExampleTexts] = [
-        "en": ExampleTexts(recipe: "Simple cut rolls", step: "Main dough", ingredient: "Wheat bread flour",
+        "en": ExampleTexts(recipe: "Simple cut rolls", favourite: "Yeast braid", step: "Main dough", ingredient: "Wheat bread flour",
                            start: "Start", locale: "en_US"),
-        "de": ExampleTexts(recipe: "Schnittbrötchen", step: "Hauptteig", ingredient: "Weizenmehl 812",
+        "de": ExampleTexts(recipe: "Schnittbrötchen", favourite: "Hefezopf", step: "Hauptteig", ingredient: "Weizenmehl 812",
                            start: "Starten", locale: "de_DE"),
-        "fr": ExampleTexts(recipe: "Petits pains entaillés", step: "Pâte principale", ingredient: "Farine de blé",
+        "fr": ExampleTexts(recipe: "Petits pains entaillés", favourite: "Tresse briochée", step: "Pâte principale", ingredient: "Farine de blé",
                            start: "Démarrer", locale: "fr_FR"),
     ]
 
@@ -81,12 +83,22 @@ final class ReadmeScreenshots: XCTestCase {
         // 1. recipe list
         let recipeCell = staticText(text.recipe)
         XCTAssertTrue(recipeCell.waitForExistence(timeout: timeout), "example recipes were not imported")
+        if isSplitView {
+            // iPad, unfolded iPhone Duo: show the favourite next to the list instead of the empty placeholder
+            staticText(text.favourite).tap()
+            XCTAssertTrue(staticText(text.start).waitForExistence(timeout: timeout))
+        }
         guard snapshot("1_recipeList") else { return }
 
         // 2. recipe detail
         recipeCell.tap()
         let start = staticText(text.start)
         XCTAssertTrue(start.waitForExistence(timeout: timeout))
+        if isSplitView {
+            // the favourite's detail also has Start, so wait for this recipe's title
+            let title = app.navigationBars.matching(identifierBeginningWith(text.recipe)).firstMatch
+            XCTAssertTrue(title.waitForExistence(timeout: timeout), "\(text.recipe) did not open")
+        }
         guard snapshot("2_recipeDetail") else { return }
 
         // 3. schedule
