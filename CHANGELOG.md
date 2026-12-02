@@ -2,16 +2,16 @@
 
 ## 1.4.1
 
+### New
+
+- **Settings from the menu bar on iPad.** With a keyboard, Baking Settings… in the app menu or ⌥⌘, opens the app's settings. The system's Baking App Settings… item with ⌘, still opens the app's page in the Settings app. The settings sheet shows a grabber to resize it, and is a smaller sheet on iPad. (#83)
+
 ### Fixes
 
 - **No more crashes when a step or recipe disappears while it's open.** A step's or recipe's screen could crash when the step or recipe was deleted while the screen was still visible, for example when an empty new step or recipe was discarded, or a recipe was deleted in the list next to it on iPad. Crash reports from 1.3 showed this on the step screen and the recipe editor. The screens now keep showing the last values until you leave them, and changes to a deleted step or recipe are ignored. Sharing, the favourite button and the schedule no longer crash in that case either. (#74)
 - **Exporting and importing recipes don't crash when something goes wrong.** If the export file can't be written, for example because the device is full, nothing is shared instead of the app crashing. A recipe file that can't be saved completely is imported as far as possible. (#74)
 - **Recipes without a quantity open again.** A recipe saved without a number of pieces crashed when it was opened; it now counts as one piece. (#74)
 - **Imported recipes keep their difficulty.** Importing a recipe file read the difficulty from the recipe's description instead of its own field, so imported recipes, including the bundled examples, always became easy. The app doesn't show the difficulty yet, but it's no longer lost on export and import. (#78)
-
-### New
-
-- **Settings from the menu bar on iPad.** With a keyboard, Baking Settings… in the app menu or ⌥⌘, opens the app's settings. The system's Baking App Settings… item with ⌘, still opens the app's page in the Settings app. The settings sheet shows a grabber to resize it, and is a smaller sheet on iPad. (#PR)
 
 ### Under the hood
 
