@@ -201,12 +201,20 @@ final class ReadmeScreenshots: XCTestCase {
     }
 
     /// Drags the list up until `element` is just below the navigation bar.
+    /// The drag starts at `element`, but never in the bottom quarter of the window: on short
+    /// screens like the folded iPhone Duo the element can sit at the bottom edge, where
+    /// dragging up is the system gesture that goes to the home screen.
     private func scrollToTop(_ element: XCUIElement) {
         let target = currentNavigationBar.frame.maxY + 60
+        let window = app.windows.firstMatch.frame
+        let lowestStart = window.maxY - window.height * 0.25
         for _ in 0..<5 where element.frame.minY > target + 20 {
-            let start = element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            let end = start.withOffset(CGVector(dx: 0, dy: -(element.frame.minY - target)))
-            start.press(forDuration: 0.1, thenDragTo: end)
+            let startY = min(element.frame.midY, lowestStart)
+            let distance = min(element.frame.minY - target, startY - (window.minY + window.height * 0.1))
+            guard distance > 0 else { break }
+            let origin = app.coordinate(withNormalizedOffset: .zero)
+            let start = origin.withOffset(CGVector(dx: element.frame.midX, dy: startY))
+            start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -distance)))
             waitForAnimations()
         }
     }
@@ -262,6 +270,12 @@ final class ReadmeScreenshots: XCTestCase {
 
     private func saveSnapshot(_ name: String) {
         waitForAnimations()
+        // never capture the home screen: a stray system gesture can send the app to the background
+        if app.state != .runningForeground {
+            app.activate()
+            waitForAnimations()
+        }
+        XCTAssertEqual(app.state, .runningForeground, "the app is not in the foreground for \(name)")
 
         guard let directory = environment["SCREENSHOT_DIR"], !directory.isEmpty else {
             attach(XCTAttachment(screenshot: XCUIScreen.main.screenshot()), name: name)
