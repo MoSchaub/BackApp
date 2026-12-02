@@ -13,8 +13,8 @@ App Store Connect expects: each screen in a slim device frame on a warm cream-to
 background, under a large serif headline with the key words in indigo italics and a short
 subtitle. The first screenshot shows the app icon above the headline, some show a second
 screen behind the first, and the last one shows the light and dark appearance side by side
-(the `bakery` style). The iPhone Duo gets its own frames: a punch-hole camera and the buttons
-on the right when folded, a hinge crease down the middle when unfolded. The iPad and the unfolded iPhone Duo are shown
+(the `bakery` style). The iPhone Duo is shown in Apple's own product bezels (folded and unfolded, see
+[below](#apple-product-bezels)). The iPad and the unfolded iPhone Duo are shown
 in landscape split view. The previous indigo look is still there as the `indigo` style, and
 `mode` `plain` gives unframed full-screen captures like the old listing.
 
@@ -99,6 +99,23 @@ brew install skarol/tap/duoctl
 After every capture the script warns if the screenshots don't have the aspect ratio of
 the App Store size, e.g. when the Duo didn't switch displays.
 
+## Apple product bezels
+
+The iPhone Duo frames are Apple's official
+[product bezels](https://developer.apple.com/design/resources/#product-bezels) (Night Sky,
+"Outer Closed Portrait" and "Inner Open Landscape"). Their license only allows mock-ups of
+apps for Apple's platforms and forbids redistributing them, so they are not in the repository:
+`compose.py` downloads the disk image from `bezel_downloads` (about 450 MB) on first use and
+extracts the PNGs into `build/appstore-screenshots/bezels/` (with `hdiutil` on macOS, 7-Zip
+elsewhere). The workflow caches that folder. The screen goes into the bezel's transparent
+cutout, which is exactly the App Store size. To fetch them ahead of time:
+
+```bash
+python3 scripts/screenshots/bezels.py
+```
+
+If the download fails, the device gets a drawn frame and `compose.py` prints a warning.
+
 ## How it works
 
 1. `capture.sh` builds the app once, then for every device and language boots the
@@ -139,10 +156,11 @@ Everything lives in `config.json`:
   and `text_sizes`, the `icon`, the device size (`device_width`, `device_width_landscape`),
   frame colours and thickness (`bezel_scale`, `edge_ratio`), the shadow and the two-device
   layout (`companion`: `shift`, `drop`, `scale`, `front_scale`).
-- `devices.<key>`: `camera` (`dynamic_island`, `punch_hole` with `camera_x`, or `null`), side
-  `buttons` (`true` like an iPhone, `"right"` all on the right, `false`), `hinge` (crease of an
-  unfolded foldable), `bleed` (how much of the device runs off the bottom edge), `bezel` and
-  `screen_corner_radius`.
+- `devices.<key>.apple_bezel`: use Apple's product bezel (`download`: a key of
+  `bezel_downloads`, `file`: the PNG in it, e.g. another finish like `Star White`).
+- `devices.<key>` (drawn frame, devices without `apple_bezel`): `dynamic_island`, side
+  `buttons`, `bezel` and `screen_corner_radius`; `bleed` (how much of the device runs off
+  the bottom edge) applies to both.
 - `devices.<key>.orientation`: `portrait` (default) or `landscape`.
 - `devices`: target sizes, simulator names and the `fallback` device used when no
   matching simulator is installed (e.g. until an iPhone Duo simulator ships with Xcode).

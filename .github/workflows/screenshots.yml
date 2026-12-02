@@ -68,6 +68,14 @@ jobs:
       - name: List available simulators
         run: xcrun simctl list devices available
 
+      - name: Cache Apple's product bezels
+        # the iPhone Duo bezels are a 450 MB download from Apple Design Resources (see bezels.py)
+        uses: actions/cache@v4
+        with:
+          path: build/appstore-screenshots/bezels
+          key: apple-bezels-${{ hashFiles('scripts/screenshots/config.json') }}
+          restore-keys: apple-bezels-
+
       - name: Capture and compose screenshots
         # the input goes through an environment variable, not into the script text,
         # so it can't inject shell commands; word splitting into device keys is intended

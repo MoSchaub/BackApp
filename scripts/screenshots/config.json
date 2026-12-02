@@ -26,6 +26,9 @@
   },
   "pose_command": "duoctl -d {udid} {pose}",
   "screenshot_command": "duoctl -d {udid} screenshot {path}",
+  "bezel_downloads": {
+    "iphone_duo": "https://devimages-cdn.apple.com/design/resources/download/Bezel-iPhone-Duo.dmg"
+  },
   "devices": {
     "iphone_6_3": {
       "description": "iPhone 6.3\" display with Dynamic Island (iPhone 17 / 16 Pro class)",
@@ -40,7 +43,7 @@
       ],
       "screen_corner_radius": 0.135,
       "bezel": 0.032,
-      "camera": "dynamic_island",
+      "dynamic_island": true,
       "buttons": true,
       "bleed": 0.14,
       "app_store_display_type": "APP_IPHONE_61"
@@ -58,9 +61,13 @@
       "fallback": "iphone_6_3",
       "screen_corner_radius": 0.11,
       "bezel": 0.032,
-      "camera": "punch_hole",
-      "buttons": "right",
+      "dynamic_island": false,
+      "buttons": true,
       "bleed": 0.12,
+      "apple_bezel": {
+        "download": "iphone_duo",
+        "file": "iPhone Duo - Night Sky - Outer Closed Portrait.png"
+      },
       "app_store_display_type": null
     },
     "iphone_duo_inner": {
@@ -77,11 +84,13 @@
       "orientation": "landscape",
       "screen_corner_radius": 0.045,
       "bezel": 0.022,
-      "camera": "punch_hole",
-      "camera_x": 0.75,
-      "hinge": true,
+      "dynamic_island": false,
       "buttons": false,
       "bleed": 0.1,
+      "apple_bezel": {
+        "download": "iphone_duo",
+        "file": "iPhone Duo - Night Sky - Inner Open Landscape.png"
+      },
       "app_store_display_type": null
     },
     "ipad_13": {
@@ -98,7 +107,7 @@
       ],
       "screen_corner_radius": 0.035,
       "bezel": 0.022,
-      "camera": null,
+      "dynamic_island": false,
       "buttons": false,
       "bleed": 0.1,
       "app_store_display_type": "APP_IPAD_PRO_3GEN_129"
