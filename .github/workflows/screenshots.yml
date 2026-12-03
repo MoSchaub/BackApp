@@ -49,7 +49,7 @@ jobs:
     if: ${{ github.event.inputs.list_sets != 'true' }}
     # the Xcode 27 image: macos-latest only has Xcode 26, which lacks the iPhone Duo simulator
     runs-on: xcode-27
-    timeout-minutes: 90
+    timeout-minutes: 150
 
     steps:
       - name: Select newest xcode version
@@ -68,6 +68,14 @@ jobs:
       - name: List available simulators
         run: xcrun simctl list devices available
 
+      - name: Cache Apple's product bezels
+        # Apple's device bezels: the disk images are several hundred MB, the PNGs a few (see bezels.py)
+        uses: actions/cache@v4
+        with:
+          path: build/appstore-screenshots/bezels
+          key: apple-bezels-${{ hashFiles('scripts/screenshots/config.json') }}
+          restore-keys: apple-bezels-
+
       - name: Capture and compose screenshots
         # the input goes through an environment variable, not into the script text,
         # so it can't inject shell commands; word splitting into device keys is intended
@@ -75,15 +83,25 @@ jobs:
           DEVICES: ${{ github.event.inputs.devices }}
         run: scripts/screenshots/make_screenshots.sh $DEVICES
 
+      - name: Compose what was captured
+        # when capturing was cancelled (or stopped by an error), the devices that were done are
+        # still composed, so the uploaded screenshots show them
+        if: cancelled()
+        env:
+          DEVICES: ${{ github.event.inputs.devices }}
+        run: build/appstore-screenshots/venv/bin/python scripts/screenshots/compose.py ${DEVICES:+--devices $DEVICES} || true
+
       - name: Upload test results
         # shows why capturing failed, e.g. which screen a UI test step didn't find
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v4
         with:
           name: screenshot-test-results
           path: build/appstore-screenshots/results
 
       - name: Upload screenshots
+        # also after a failure or timeout: the devices that were done are still worth a look
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: app-store-screenshots

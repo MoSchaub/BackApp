@@ -5,6 +5,7 @@
 import UIKit
 import BakingRecipeFoundation
 import BakingRecipeStrings
+import BakingRecipeUIFoundation
 import BackAppCore
 
 class ScheduleViewController: UITableViewController {
@@ -40,6 +41,12 @@ extension ScheduleViewController {
         self.tableView.separatorStyle = .none
     }
     
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        // iPhone Duo: rows also use the space below the vertical bar's buttons
+        extendRowsBeneathTrailingBar()
+    }
+
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         

@@ -23,7 +23,9 @@ fi
 "$VENV/bin/pip" install --quiet --requirement "$HERE/requirements.txt"
 
 # venv first in PATH, so capture.sh's checks can use Pillow too
-PATH="$VENV/bin:$PATH" "$HERE/capture.sh" "$@"
+# if a device fails, the others are still composed (so they can be looked at), but the script fails
+capture_status=0
+PATH="$VENV/bin:$PATH" "$HERE/capture.sh" "$@" || capture_status=$?
 
 if [[ $# -gt 0 ]]; then
     "$VENV/bin/python" "$HERE/compose.py" --devices "$@"
@@ -31,4 +33,8 @@ else
     "$VENV/bin/python" "$HERE/compose.py"
 fi
 
+if [[ $capture_status -ne 0 ]]; then
+    echo "✗ not every device could be captured, see above" >&2
+    exit "$capture_status"
+fi
 echo "✓ App Store screenshots in $ROOT/build/appstore-screenshots/final"

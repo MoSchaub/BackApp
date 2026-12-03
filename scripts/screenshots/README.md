@@ -9,10 +9,13 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 (For the README images see `take_screenshots.sh` in the main [README](../../README.md#updating-the-screenshots).)
 
 Generates App Store screenshots in English, German and French at the exact pixel sizes
-App Store Connect expects: each screen in a realistic device frame on a gradient in the
-app's indigo, with a headline (key words highlighted) and a subtitle. The iPad and the
-unfolded iPhone Duo are shown in landscape split view. Set `style.mode` to `plain` for
-unframed full-screen captures like the old listing.
+App Store Connect expects: each screen in Apple's official device bezel on a warm, light
+toasted-crust gradient, under a large serif headline with the key words in indigo italics and
+a short subtitle (the `bakery` style). The first screenshot shows the app icon above the
+headline, some show a second screen behind the first, and the last one shows the light and
+dark appearance side by side. The iPad and the unfolded iPhone Duo are shown in landscape
+split view. Other looks are the `cream` and the earlier `indigo` style, and `mode` `plain`
+gives unframed full-screen captures like the old listing.
 
 | Device key         | Display                               | Output size     | Simulator (first installed wins)        |
 |--------------------|---------------------------------------|-----------------|-----------------------------------------|
@@ -95,6 +98,32 @@ brew install skarol/tap/duoctl
 After every capture the script warns if the screenshots don't have the aspect ratio of
 the App Store size, e.g. when the Duo didn't switch displays.
 
+## Apple product bezels
+
+Every device is shown in Apple's official
+[product bezel](https://developer.apple.com/design/resources/#product-bezels):
+
+| Device key | Bezel |
+|---|---|
+| `iphone_6_3` | iPhone 17 Pro, Deep Blue, portrait |
+| `iphone_duo_outer` | iPhone Duo, Night Sky, Outer Closed Portrait |
+| `iphone_duo_inner` | iPhone Duo, Night Sky, Inner Open Landscape |
+| `ipad_13` | iPad Pro (M5) 13", Space Black, landscape |
+
+Their license only allows mock-ups of apps for Apple's platforms and forbids redistributing
+them, so they are not in the repository: on first use `compose.py` downloads the disk images
+listed in `bezel_downloads` (the iPhone ones are several hundred MB), extracts the PNGs the
+devices need into `build/appstore-screenshots/bezels/` (with `hdiutil` on macOS, 7-Zip
+elsewhere) and deletes the disk images. The workflow caches the PNGs. The screen goes into
+the bezel's transparent cutout, which is exactly the App Store size. Another finish is just
+another `file` in the device's `apple_bezel`. To fetch them ahead of time:
+
+```bash
+python3 scripts/screenshots/bezels.py
+```
+
+If a bezel can't be fetched, the device gets a drawn frame and `compose.py` prints a warning.
+
 ## How it works
 
 1. `capture.sh` builds the app once, then for every device and language boots the
@@ -103,10 +132,12 @@ the App Store size, e.g. when the Duo didn't switch displays.
    (`take_screenshots.sh`); the app is launched with `-screenshotMode`, which replaces the
    database with the bundled example recipes (`ExampleRecipeFiles/<lang>`) and marks the
    yeast braid as favourite.
-   Raw screens go to `build/appstore-screenshots/raw/<device>/<lang>/`.
+   Raw screens go to `build/appstore-screenshots/raw/<device>/<lang>/`. The test captures the screens
+   shown in both appearances a second time right away, after switching the simulator to dark
+   mode (`SCREENSHOT_DARK_SCREENS`); they go to `…/<lang>/dark/`.
 2. `compose.py` puts each raw screen into a device frame (metal edge, side buttons,
-   Dynamic Island on the iPhone, running off the bottom edge) on the brand gradient under
-   the headline (`framed`), or scales it to the exact target size (`plain`), and writes
+   Dynamic Island on the iPhone, running off the bottom edge) on the style's background
+   under the headline (`framed`), or scales it to the exact target size (`plain`), and writes
    an RGB PNG without alpha channel. If a fallback device with a different aspect
    ratio was used, the bottom of the screen is cropped or padded so the status and
    navigation bars stay intact.
@@ -118,12 +149,26 @@ Everything lives in `config.json`:
 - `screens`: headline (`caption`) and `subtitle` per language. Wrap words in `*asterisks*`
   to highlight them. The `id` must match the names used in
   `Back App iOSUITests/ReadmeScreenshots.swift`.
-- `style.mode`: `framed` (default) or `plain`; try either with `compose.py --mode plain`.
-- `style` (framed mode): `background` gradient stops, soft colour `glows` (position and
-  radius relative to the canvas), headline, highlight and subtitle colours, frame colours,
-  shadow and fonts.
-- `devices.<key>`: `dynamic_island`, side `buttons`, `bleed` (how much of the device runs
-  off the bottom edge), `bezel` and `screen_corner_radius`.
+- `screens[].icon`: show the app icon above the headline; `screens[].companion`: show
+  another screen (`screen`) behind this one, on the `left` or `right` (`side`).
+- `screens[].appearance`: show the captured screen `screen` in light and dark: `split`
+  (one device, light left and dark right of a slanted line) or `pair` (light behind, dark in
+  front). Only in `framed` mode; `capture.sh` takes the dark captures for these screens.
+- `mode`: `framed` (default) or `plain`; try either with `compose.py --mode plain`.
+- `style` names the look from `styles` (`bakery`, `cream`, `indigo`); try another with
+  `compose.py --style indigo`. A style sets the `background` gradient stops (diagonal, or
+  `background_direction` `vertical`), soft colour `glows` (position and radius relative to the
+  canvas), paper `grain`, the headline and subtitle fonts (`caption_fonts`,
+  `caption_highlight_fonts` for the highlighted words, `subtitle_fonts`, or one `fonts` list for all, each with a
+  `…_weight` for variable fonts like New York and SF; the first installed font wins), colours
+  and `text_sizes`, the `icon`, the device size (`device_width`, `device_width_landscape`),
+  frame colours and thickness (`bezel_scale`, `edge_ratio`), the shadow and the two-device
+  layout (`companion`: `shift`, `drop`, `scale`, `front_scale`).
+- `devices.<key>.apple_bezel`: use Apple's product bezel (`download`: a key of
+  `bezel_downloads`, `file`: the PNG in it, e.g. another finish like `Star White`).
+- `devices.<key>` (drawn frame, if there's no `apple_bezel` or it can't be fetched): `dynamic_island`, side
+  `buttons`, `bezel` and `screen_corner_radius`; `bleed` (how much of the device runs off
+  the bottom edge) applies to both.
 - `devices.<key>.orientation`: `portrait` (default) or `landscape`.
 - `devices`: target sizes, simulator names and the `fallback` device used when no
   matching simulator is installed (e.g. until an iPhone Duo simulator ships with Xcode).
@@ -135,5 +180,5 @@ also added to the app's resources), add it to `languages`, add the example recip
 To iterate on the layout without re-running the simulators:
 
 ```bash
-python3 scripts/screenshots/compose.py
+python3 scripts/screenshots/compose.py [--style indigo] [--devices iphone_6_3] [--languages en] [--screens 2_recipeDetail]
 ```
