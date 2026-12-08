@@ -74,8 +74,6 @@ public struct Strings {
     public static let settings = NSLocalizedString("settings", bundle: .module, comment: "")
     /// the menu bar item that opens the app's own settings, below the system's "Baking App Settings…" item
     public static let appSettingsMenuItem = NSLocalizedString("appSettingsMenuItem", bundle: .module, comment: "")
-    /// title of the button that opens Edit and Settings in the sidebar
-    public static let more = NSLocalizedString("more", bundle: .module, comment: "")
     public static let kneadingHeating = NSLocalizedString("kneadingHeating", bundle: .module, comment: "")
     public static let kneadingHeatCellPlaceholder = NSLocalizedString("kneadingHeatCellPlaceholder", bundle: .module, comment: "")
     public static let language = NSLocalizedString("language", bundle: .module, comment: "")

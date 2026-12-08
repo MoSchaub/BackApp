@@ -55,7 +55,7 @@ public extension BackAppData {
         public var timesText: String
     }
 
-    private func recipeInfo(recipeId: Int64, db: Database) throws -> RecipeDetailItem? {
+    internal func recipeInfo(recipeId: Int64, db: Database) throws -> RecipeDetailItem? {
         guard let recipe = try Recipe.fetchOne(db, id: recipeId) else {
             return nil
         }
@@ -68,12 +68,16 @@ public extension BackAppData {
         return RecipeDetailItem.init(recipe: recipe, stepItems: stepsItems, infoStripItem: infoStripItem, timesText: timesText)
     }
 
+    /// the recipe's detail screen content, read in the background and delivered on the main queue
+    ///
+    /// Reading it on the main thread when the screen opens took about 100 ms for a big recipe, which delayed
+    /// the screen's appearance; in the background the screen opens right away and its rows follow a moment later.
     func recipeInfoPublisher(for recipeId: Int64) -> DatabasePublishers.Value<RecipeDetailItem?> {
         ValueObservation
             .tracking { db in
                 try self.recipeInfo(recipeId: recipeId, db: db)
             }
-            .publisher(in: dbWriter, scheduling: .immediate) //immediate to improve recipe loading times
+            .publisher(in: dbWriter, scheduling: .async(onQueue: .main))
     }
 }
 

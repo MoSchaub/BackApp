@@ -7,11 +7,11 @@ public class InfoStripItem: Item, Decodable {
     public var formattedDuration: String
     public var doughYield: String
     
-    public init(weighIn: String, formattedDuration: String, doughYield: String) {
+    public init(id: Int? = nil, weighIn: String, formattedDuration: String, doughYield: String) {
         self.weighIn = weighIn
         self.formattedDuration = formattedDuration
         self.doughYield = doughYield
-        super.init()
+        super.init(id: id)
     }
 
     private enum CodingKeys: CodingKey {

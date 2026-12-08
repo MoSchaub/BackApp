@@ -50,12 +50,28 @@ extension Step {
     /// - Parameter scaleFactor: the scalefactor for the amount, This determines wether it shows the date or the duration in the corner and wether there is spacing between the ingredients
     /// - Parameter editing: whether to show the notes label 
     func vstack(scaleFactor: Double? = nil, editing: Bool = false) -> UIStackView {
+        let rows = StepRows(step: self, reader: BackAppData.shared.databaseReader, scaleFactor: scaleFactor ?? 1)
+        return vstack(rows: rows, showDate: scaleFactor != nil, editing: editing)
+    }
+
+    /// vertical stack view for the step in recipe detail from rows read with the recipe, without reading the database
+    func vstack(rows: StepRows) -> UIStackView {
+        vstack(rows: rows, showDate: false, editing: false)
+    }
+
+    private func vstack(rows: StepRows, showDate: Bool, editing: Bool) -> UIStackView {
         var subviews = [UIView]()
 
         //first line
-        subviews.append(firstLineHStack(showDate: scaleFactor != nil))
-        subviews.append(contentsOf: ingredientStackViews(scaleFactor: scaleFactor))
-        subviews.append(contentsOf: substepStackViews(scaleFactor: scaleFactor))
+        subviews.append(firstLineHStack(showDate: showDate))
+        subviews.append(contentsOf: rows.ingredients.enumerated().map { (index, row) in
+            stepSubRow(formattedName: row.name, tempText: row.tempText, amountText: row.amountText, even: index % 2 == 0)
+        })
+        // the substep rows continue the alternating colors of the ingredient rows
+        subviews.append(contentsOf: rows.substeps.enumerated().map { (index, row) in
+            stepSubRow(formattedName: row.name, tempText: row.tempText, amountText: row.amountText,
+                       even: (index % 2 == 0) != rows.hasOddIngredientCount)
+        })
 
         if !editing && !notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             let notesLabel = UILabel(frame: .zero)
@@ -68,26 +84,8 @@ extension Step {
 
         let totalVStack = UIStackView(arrangedSubviews: subviews)
         totalVStack.axis = .vertical
-        totalVStack.spacing = scaleFactor != nil ? 5 : 0
+        totalVStack.spacing = showDate ? 5 : 0
         return totalVStack
     }
 
-
-    func ingredientStackViews(scaleFactor: Double?) -> [UIView] {
-        self.ingredients(reader: BackAppData.shared.databaseReader).enumerated().map { (index, ingredient) in
-            ingredient.stackView(scaleFactor: scaleFactor, tempText: ingredient.tempText(in: self), even: index % 2 == 0)
-        }
-    }
-
-    func substepStackViews(scaleFactor: Double?) -> [UIView] {
-        self.sortedSubsteps(reader: BackAppData.shared.databaseReader).enumerated().map { (index, substep) in
-            let ingredientCount = self.ingredientCount(reader: BackAppData.shared.databaseReader)
-            
-            var even = index % 2 == 0
-            if ingredientCount % 2 != 0 {
-                even.toggle()
-            }
-            return substep.stepRow(scaleFactor: scaleFactor, even: even)
-        }
-    }
 }
