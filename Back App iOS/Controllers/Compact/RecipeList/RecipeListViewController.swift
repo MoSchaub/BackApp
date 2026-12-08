@@ -24,8 +24,6 @@ class RecipeListViewController: UITableViewController {
     /// appData storage interface
     private(set) var appData: BackAppData
     
-    /// wether a cell has been pressed
-    internal lazy var pressed = false
     
     /// for managing the theme
     private var themeManager: ThemeManager
