@@ -53,3 +53,18 @@ import SwiftUI
     }
 
 }
+
+/// The settings open in the same sheet from every screen and the menu bar.
+@MainActor struct SettingsSheetTests {
+
+    @Test func settingsOpenInAResizableFormSheetWithAGrabber() throws {
+        let sheet = SettingsViewController.makeSheet(appData: try BackAppData(DatabaseQueue()))
+
+        #expect(sheet.viewControllers.first is SettingsViewController)
+        // a form sheet on iPad, on iPhone it looks like a page sheet
+        #expect(sheet.modalPresentationStyle == .formSheet)
+        let presentation = try #require(sheet.sheetPresentationController)
+        #expect(presentation.detents.map(\.identifier) == [.medium, .large])
+        #expect(presentation.prefersGrabberVisible)
+    }
+}

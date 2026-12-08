@@ -23,6 +23,8 @@ public enum AccessibilityID {
     public static let addRecipeButton = "addRecipeButton"
     /// The gear that opens the settings, in the sidebar and on a single screen
     public static let settingsButton = "settingsButton"
+    /// the table of the settings screen
+    public static let settingsTable = "settingsTable"
     /// The pencil that starts editing the list
     public static let editRecipeListAction = "editRecipeListAction"
 

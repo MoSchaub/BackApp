@@ -16,6 +16,23 @@ final class Back_App_iOSUITests: BackAppUITestCase {
 
     // MARK: - Tests
 
+    /// On iPad with a hardware keyboard, ⌥⌘, opens the app's own settings from the menu bar
+    /// (⌘, belongs to the system's item, which opens the app's page in the Settings app),
+    /// and pressing it again doesn't open them a second time while they are shown.
+    func testOptionCommandCommaOpensTheSettings() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "the menu bar and its key commands are on iPad")
+        app.launch()
+        let settingsTable = app.tables[AccessibilityID.settingsTable]
+        assertExists(addButton)
+        XCTAssertFalse(settingsTable.exists)
+
+        app.typeKey(",", modifierFlags: [.command, .option])
+        assertExists(settingsTable)
+
+        app.typeKey(",", modifierFlags: [.command, .option])
+        XCTAssertEqual(app.tables.matching(identifier: AccessibilityID.settingsTable).count, 1)
+    }
+
     func testAddingRecipeStepUpdateBug() throws {
         app.launch()
 

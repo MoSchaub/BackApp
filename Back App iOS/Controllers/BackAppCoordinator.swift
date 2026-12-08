@@ -19,13 +19,13 @@ final class BackAppCoordinator: Coordinator, RecipeListCoordinatorDelegate {
 
     internal var appData: BackAppData
 
-    private let window: UIWindow
+    private let window: BackAppWindow
 
     /// keeps the placeholder in the detail column while no recipe is shown, the split view only holds it weakly
     private var splitViewDelegate: RecipeSplitViewDelegate?
 
     init(windowScene: UIWindowScene) {
-        self.window = UIWindow(windowScene: windowScene)
+        self.window = BackAppWindow(windowScene: windowScene)
 
         //the navigation controller is needed to make the title and navbar work
         self.navigationController = UINavigationController()
@@ -64,6 +64,9 @@ final class BackAppCoordinator: Coordinator, RecipeListCoordinatorDelegate {
 
     func start() {
         window.rootViewController = splitViewController
+        // the menu bar's settings item opens the settings in this window when it has the keyboard focus
+        window.showSettings = { [weak self] in self?.showSettings() }
+        window.canShowSettings = { [weak self] in self?.canShowSettings ?? false }
 
         let recipeListCoordinator = RecipeListCoordinator(navigationController: navigationController,
                                                           splitViewController: splitViewController,
@@ -75,6 +78,17 @@ final class BackAppCoordinator: Coordinator, RecipeListCoordinatorDelegate {
         window.tintColor = UIColor.baTintColor //needs to be called after making the window visible
     }
 
+
+    /// whether the settings can be opened from the menu bar: not while another sheet or the settings are shown
+    var canShowSettings: Bool {
+        splitViewController.presentedViewController == nil
+    }
+
+    /// opens the settings from the menu bar or with ⌘,
+    func showSettings() {
+        guard canShowSettings else { return }
+        splitViewController.present(SettingsViewController.makeSheet(appData: appData), animated: true)
+    }
 
     /// shows the recipe described by a state restoration activity, if it still exists
     func restoreState(from activity: NSUserActivity?) {
@@ -98,4 +112,24 @@ final class BackAppCoordinator: Coordinator, RecipeListCoordinatorDelegate {
 
     func stop() {}
     
+}
+
+/// The window of a scene. It handles the menu bar's settings item: UIKit sends the item's action up the responder
+/// chain of the window with the keyboard focus, so the settings open in that window, also with several windows.
+/// The scene delegates and the app delegate can't tell which window that is.
+final class BackAppWindow: UIWindow {
+
+    var showSettings: (() -> Void)?
+    var canShowSettings: (() -> Bool)?
+
+    @objc func showAppSettings(_ sender: Any?) {
+        showSettings?()
+    }
+
+    override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+        if action == #selector(showAppSettings(_:)) {
+            return canShowSettings?() ?? false
+        }
+        return super.canPerformAction(action, withSender: sender)
+    }
 }
