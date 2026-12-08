@@ -47,6 +47,7 @@ class SettingsViewController: UITableViewController {
 extension SettingsViewController {
     override func loadView() {
         super.loadView()
+        tableView.accessibilityIdentifier = AccessibilityID.settingsTable
         registerCells()
         setupNavigationBar()
     }
@@ -140,7 +141,8 @@ extension SettingsViewController {
     }
     
     @objc private func exportAllRecipes(sender: UIView) {
-        let ac = UIActivityViewController(activityItems: [appData.exportAllRecipesToFile()], applicationActivities: nil)
+        guard let url = appData.exportAllRecipesToFile() else { return }
+        let ac = UIActivityViewController(activityItems: [url], applicationActivities: nil)
         
         ac.popoverPresentationController?.sourceView = sender
         present(ac,animated: true, completion: deselectRow)
@@ -346,3 +348,21 @@ extension SettingsViewController {
     
 }
 
+
+extension SettingsViewController {
+
+    /// The settings in a sheet, the same from every screen.
+    static func makeSheet(appData: BackAppData) -> UINavigationController {
+        let navigationController = UINavigationController(rootViewController: SettingsViewController(appData: appData))
+        // a form sheet fits the short list on iPad (HIG: prefer the page or form sheet styles in iPadOS),
+        // on iPhone it looks like a page sheet
+        navigationController.modalPresentationStyle = .formSheet
+        if let sheet = navigationController.sheetPresentationController {
+            // half height shows the temperatures right away, dragging up shows the rest
+            sheet.detents = [.medium(), .large()]
+            // shows that the sheet can be resized, and lets VoiceOver resize it (HIG: include a grabber)
+            sheet.prefersGrabberVisible = true
+        }
+        return navigationController
+    }
+}

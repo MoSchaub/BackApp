@@ -38,7 +38,24 @@ struct RecipeImportTests {
         #expect(appData.allRecipes.map(\.name) == ["Imported Bread"])
         #expect(appData.allIngredients.map(\.name) == ["Flour"])
         #expect(alert.title == Strings.success)
-        #expect(alert.message == Strings.recipesImported)
+        #expect(alert.message == Strings.recipesImported(1))
+    }
+
+    @Test("The difficulty is imported from its own key, not from the info text")
+    func importingTheDifficulty() async throws {
+        let url = try writeTemporaryFile(contents: """
+        {"recipes": [
+            {"name": "Hard Bread", "info": "A hearty rye bread", "difficulty": 2, "number": 0},
+            {"name": "Easy Bread", "info": "1", "difficulty": 0, "number": 1}
+        ]}
+        """)
+
+        _ = await openAndWaitForAlert(url)
+
+        let difficulties = Dictionary(uniqueKeysWithValues: appData.allRecipes.map { ($0.name, $0.difficulty) })
+        #expect(difficulties["Hard Bread"] == .hard)
+        // the info text was read as the difficulty, so "1" made this recipe medium
+        #expect(difficulties["Easy Bread"] == .easy)
     }
 
     @Test("Opening a file that cannot be read reports an error")

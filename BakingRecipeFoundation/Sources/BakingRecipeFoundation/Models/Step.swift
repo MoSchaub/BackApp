@@ -232,7 +232,7 @@ public extension Step {
         }) ?? 0
     }
 
-    internal func ingredients(db: Database) throws -> [Ingredient] {
+    func ingredients(db: Database) throws -> [Ingredient] {
         try ingredients.fetchAll(db)
     }
 
@@ -279,7 +279,7 @@ public extension Step {
                                   """)
 
         //convert the ids to steps
-        var steps = try stepIds.map{ try Step.all().filter(key: ["id":$0]).fetchOne(db)!}
+        var steps = try stepIds.compactMap { try Step.fetchOne(db, key: $0) }
 
         //update the numbers
         for (index,step) in steps.enumerated() {
@@ -344,30 +344,35 @@ public extension Step {
     /// temperature for bulk liquids so the step has the right Temperature
     func bulkLiquidTemperature(roomTemp: Double, kneadingHeating: Double, databaseReader: DatabaseReader) throws -> Double {
         try databaseReader.read { db in
-            var sumMassCProductAll = 0.0
-            _ = try ingredients(db: db).map { sumMassCProductAll += $0.massCProduct }
-            _ = try sortedSubsteps(db: db).map { sumMassCProductAll += try $0.massCProduct(db: db)}
-
-            var sumMassCTempProductRest = 0.0
-            _ = try ingredients(db: db).filter { $0.type != .bulkLiquid }.map { sumMassCTempProductRest += $0.massCTempProduct(roomTemp: roomTemp) }
-            _ = try sortedSubsteps(db: db).map { sumMassCTempProductRest += try $0.massCTempProduct(db: db, superTemp: self.temperature ?? roomTemp)}
-
-            let bulkIngredients = try ingredients(db: db).filter { $0.type == .bulkLiquid}
-            var bulkingredientsMassCProduct = 0.0
-            for bulkIngredient in bulkIngredients {
-                bulkingredientsMassCProduct += bulkIngredient.massCProduct
-            }
-
-            let roomTemp = Double(roomTemp)
-
-            let temperature = (self.temperature ?? roomTemp) - (isKneadingStep ? kneadingHeating : 0)
-
-            guard bulkingredientsMassCProduct != 0.0 else {
-                return roomTemp
-            }
-
-            return ((sumMassCProductAll * temperature) - sumMassCTempProductRest)/bulkingredientsMassCProduct
+            try bulkLiquidTemperature(roomTemp: roomTemp, kneadingHeating: kneadingHeating, db: db)
         }
+    }
+
+    /// temperature for bulk liquids so the step has the right Temperature, in an open database access
+    func bulkLiquidTemperature(roomTemp: Double, kneadingHeating: Double, db: Database) throws -> Double {
+        var sumMassCProductAll = 0.0
+        _ = try ingredients(db: db).map { sumMassCProductAll += $0.massCProduct }
+        _ = try sortedSubsteps(db: db).map { sumMassCProductAll += try $0.massCProduct(db: db)}
+
+        var sumMassCTempProductRest = 0.0
+        _ = try ingredients(db: db).filter { $0.type != .bulkLiquid }.map { sumMassCTempProductRest += $0.massCTempProduct(roomTemp: roomTemp) }
+        _ = try sortedSubsteps(db: db).map { sumMassCTempProductRest += try $0.massCTempProduct(db: db, superTemp: self.temperature ?? roomTemp)}
+
+        let bulkIngredients = try ingredients(db: db).filter { $0.type == .bulkLiquid}
+        var bulkingredientsMassCProduct = 0.0
+        for bulkIngredient in bulkIngredients {
+            bulkingredientsMassCProduct += bulkIngredient.massCProduct
+        }
+
+        let roomTemp = Double(roomTemp)
+
+        let temperature = (self.temperature ?? roomTemp) - (isKneadingStep ? kneadingHeating : 0)
+
+        guard bulkingredientsMassCProduct != 0.0 else {
+            return roomTemp
+        }
+
+        return ((sumMassCProductAll * temperature) - sumMassCTempProductRest)/bulkingredientsMassCProduct
     }
 
     /// total mass of flour in the step

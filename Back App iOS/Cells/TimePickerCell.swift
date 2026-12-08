@@ -19,10 +19,11 @@ public class TimePickerCell: CustomCell {
     ///currently selected duration
     private var time: TimeInterval {
         get {
-            return appData.record(with: stepId, of: Step.self)!.duration
+            // the step can be deleted while the picker is still visible
+            return appData.record(with: stepId, of: Step.self)?.duration ?? 0
         }
         set {
-            var newStep = appData.record(with: stepId, of: Step.self)!
+            guard var newStep = appData.record(with: stepId, of: Step.self) else { return }
             newStep.duration = newValue
             self.appData.update(newStep) { _ in
                 NotificationCenter.default.post(Notification(name: .stepChanged))
@@ -153,11 +154,11 @@ extension TimePickerCell: UIPickerViewDelegate, UIPickerViewDataSource {
     public func pickerView(_ pickerView: UIPickerView, attributedTitleForRow row: Int, forComponent component: Int) -> NSAttributedString? {
         var returnValue: NSAttributedString?
         doSomething(component: component) {
-            let hourString = row == 1 ? Strings.one + " " + Strings.hour : "\(row) " + Strings.hours
+            let hourString = Strings.hoursCount(row)
             
             returnValue =  NSAttributedString(string: hourString, attributes: [NSAttributedString.Key.foregroundColor:UIColor.primaryCellTextColor!])
         } and: {
-            let minuteString = row == 1 ? Strings.one + " " + Strings.minute : "\(row) " + Strings.minutes
+            let minuteString = Strings.minutesCount(row)
             
             returnValue = NSAttributedString(string: minuteString, attributes: [NSAttributedString.Key.foregroundColor:UIColor.primaryCellTextColor!])
         }
