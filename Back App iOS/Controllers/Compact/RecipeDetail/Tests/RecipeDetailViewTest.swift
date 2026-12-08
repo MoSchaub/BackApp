@@ -37,9 +37,10 @@ struct RecipeDetailViewTest {
         await #expect(sut.tableView != nil)
     }
     
-    @Test func testNumberOfRowsInSection() async {
-        await MainActor.run{
-            #expect(sut.tableView.numberOfSections == 3, "TableView should have 2 sections after initial data is loaded.")
+    @Test func testNumberOfRowsInSection() async throws {
+        try await MainActor.run {
+            // asking for the rows of a section that doesn't exist throws an exception that ends the whole test run
+            try #require(sut.tableView.numberOfSections == 3, "TableView should have 3 sections after initial data is loaded.")
             #expect(sut.tableView.numberOfRows(inSection: 0) == 4, "TableView should have 1 row after initial data is loaded.")
             #expect(sut.tableView.numberOfRows(inSection: 1) == 2, "TableView should have 2 rows after initial data is loaded.")
             #expect(sut.tableView.numberOfRows(inSection: 2) == 0, "TableView should have 1 row after initial data is loaded.")
@@ -48,7 +49,11 @@ struct RecipeDetailViewTest {
     
     @Test func testInfoStrip() async throws {
         try await MainActor.run {
-            let cell = try #require(sut.dataSource.tableView(sut.tableView, cellForRowAt: IndexPath(row: 2, section: 0)) as? InfoStripCell)
+            let indexPath = IndexPath(row: 2, section: 0)
+            // asking the data source for a row it doesn't have throws an exception that ends the whole test run,
+            // e.g. when another test resets the shared database while this screen reads it in the background
+            try #require(sut.dataSource.itemIdentifier(for: indexPath) is InfoStripItem)
+            let cell = try #require(sut.dataSource.tableView(sut.tableView, cellForRowAt: indexPath) as? InfoStripCell)
             
             let hstack = try #require(cell.subviews[0].subviews[safe: 1] )
             let vstack = try #require(hstack.subviews[safe: 0])
