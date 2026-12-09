@@ -9,12 +9,12 @@ import BakingRecipeStrings
 import BackAppCore
 
 extension NSNotification.Name {
-    static var editRecipeShouldUpdate = NSNotification.Name.init(rawValue: "editRecipeShouldUpdate")
-    static var fieldDoneButtonItemShouldBeDisplayed = NSNotification.Name.init(rawValue: "fieldDoneButtonItemShouldBeDisplayed")
-    static var fieldDoneButtonItemShouldBeRemoved = NSNotification.Name.init(rawValue: "fieldDoneButtonItemShouldBeRemoved")
-    static var viewDoneButtonItemShouldBeDisplayed = NSNotification.Name.init(rawValue: "viewDoneButtonItemShouldBeDisplayed")
-    static var viewDoneButtonItemShouldBeRemoved = NSNotification.Name.init(rawValue: "viewDoneButtonItemShouldBeRemoved")
-    static var horizontalSizeClassDidChange = NSNotification.Name.init(rawValue: "horizontalSizeClassDidChange")
+    static let editRecipeShouldUpdate = NSNotification.Name.init(rawValue: "editRecipeShouldUpdate")
+    static let fieldDoneButtonItemShouldBeDisplayed = NSNotification.Name.init(rawValue: "fieldDoneButtonItemShouldBeDisplayed")
+    static let fieldDoneButtonItemShouldBeRemoved = NSNotification.Name.init(rawValue: "fieldDoneButtonItemShouldBeRemoved")
+    static let viewDoneButtonItemShouldBeDisplayed = NSNotification.Name.init(rawValue: "viewDoneButtonItemShouldBeDisplayed")
+    static let viewDoneButtonItemShouldBeRemoved = NSNotification.Name.init(rawValue: "viewDoneButtonItemShouldBeRemoved")
+    static let horizontalSizeClassDidChange = NSNotification.Name.init(rawValue: "horizontalSizeClassDidChange")
 }
 
 class EditRecipeDataSource: UITableViewDiffableDataSource<RecipeDetailSection, Item> {
@@ -23,6 +23,9 @@ class EditRecipeDataSource: UITableViewDiffableDataSource<RecipeDetailSection, I
 
     /// database the steps are read from and written to
     public var appData: BackAppData = .shared
+
+    /// the most recent step move; tests await it instead of polling the table
+    private(set) var pendingMove: Task<Void, Never>?
     
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
         switch section {
@@ -69,8 +72,14 @@ class EditRecipeDataSource: UITableViewDiffableDataSource<RecipeDetailSection, I
             return
         }
 
-        // refresh the steps once the new order is stored, so substeps follow their superstep
-        appData.moveStep(with: recipeId, from: sourceIndexPath.row, to: destinationIndexPath.row) { [weak self] in
+        // UI work stays on the main actor; the database write itself runs off it
+        pendingMove = Task { @MainActor in
+            do {
+                try await appData.moveStep(with: recipeId, from: sourceIndexPath.row, to: destinationIndexPath.row)
+            } catch {
+                print(error.localizedDescription)
+            }
+            // refresh the steps once the new order is stored (or the move failed), so substeps follow their superstep
             NotificationCenter.default.post(name: .editRecipeShouldUpdate, object: self)
         }
     }

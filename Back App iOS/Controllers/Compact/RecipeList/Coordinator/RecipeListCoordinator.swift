@@ -65,8 +65,9 @@ extension RecipeListCoordinator: RecipeListViewDelegate {
         self.newRecipe = nil
 
         // a new recipe without user input is removed again (it replaces cancelling).
-        // Text fields save asynchronously after editing ended, so only check the recipe once that happened:
-        // the user may have left right after typing. Any editor of the recipe can have saved input.
+        // Ending editing saves the text fields' input (the user may have left right after typing),
+        // so only check the recipe after that and the work the fields queued on the main queue.
+        // Any editor of the recipe can have saved input.
         newRecipe.editor.viewIfLoaded?.endEditing(true)
         TextFieldCell.afterPendingUpdates { [self] in
             withExtendedLifetime(newRecipe.editor) {

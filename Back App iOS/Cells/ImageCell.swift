@@ -58,18 +58,24 @@ public class ImageCell: CustomCell {
         }
         // decoding a camera photo takes tens of milliseconds on a device,
         // so the screen opens without waiting for it and the photo fades in
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+        Task { @MainActor [weak self] in
+            let image = await Self.decodedImage(from: data, key: key)
+            guard let photoView = self?.photoView else { return }
+            UIView.transition(with: photoView, duration: 0.2, options: .transitionCrossDissolve) {
+                photoView.image = image
+            }
+        }
+    }
+
+    /// decodes and caches the photo off the main actor; only Sendable values cross over, not the cell
+    private static func decodedImage(from data: Data, key: NSString) async -> UIImage {
+        await Task.detached(priority: .userInitiated) {
             // big enough for the full width of an iPad, without decoding a full camera resolution photo
             let image = UIImage.downsampled(from: data, maxPixelSize: 2048) ?? Images.largePhoto
             let cost = image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0
             Self.cache.setObject(image, forKey: key, cost: cost)
-            DispatchQueue.main.async {
-                guard let photoView = self?.photoView else { return }
-                UIView.transition(with: photoView, duration: 0.2, options: .transitionCrossDissolve) {
-                    photoView.image = image
-                }
-            }
-        }
+            return image
+        }.value
     }
 
     required init?(coder: NSCoder) {

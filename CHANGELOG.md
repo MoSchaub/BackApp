@@ -13,10 +13,14 @@
 - **Recipes without a quantity open again.** A recipe saved without a number of pieces crashed when it was opened; it now counts as one piece. (#74)
 - **Imported recipes keep their difficulty.** Importing a recipe file read the difficulty from the recipe's description instead of its own field, so imported recipes, including the bundled examples, always became easy. The app doesn't show the difficulty yet, but it's no longer lost on export and import. (#78)
 - **Recipes open faster.** Opening a big recipe with a photo held up the app until the photo was decoded and every step's rows were calculated, with the water temperature calculated once per ingredient. The recipe now opens right away: it is read in the background and its rows follow a moment later, the photo is decoded in the background and fades in, and the water temperature is calculated once per step. Opening the same recipe again shows its photo right away. In a measurement with 12 steps and a camera photo, opening blocked the app for about 10 ms instead of about 200 ms. (#79)
+- **Quick reordering keeps the right order.** Dragging steps, ingredients or recipes again before the previous move was saved could reorder from the old positions. Each move now reads and saves the order in one step. (#59)
+- **Importing several files shows the right message for each.** Concurrent imports could show each other's success or error message. (#59)
+- **Typing in a step or ingredient name no longer loses other edits.** Names were saved from a background thread, which could overwrite a change made at the same moment, such as the notes. (#59)
 
 ### Under the hood
 
 - The App Store screenshot workflow uploads the iPhone Duo screenshots: the 6 most important screens of both displays in its single App Store Connect display type. It can also list the screenshot sets App Store Connect already has. (#76)
+- Reviewed the app for concurrency problems. UI code no longer runs on background queues. Moves and imports are `async` and return their result, which replaces global alert state and notifications. The tests await them instead of polling. Complete strict concurrency checking is on for the app and all packages (as warnings in Swift 5 mode), to prepare for Swift 6. (#59)
 
 ## 1.4
 

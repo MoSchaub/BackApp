@@ -141,7 +141,7 @@ extension HostSceneTests {
             #expect(recipeIds.contains(recipeId))
         }
 
-        /// text fields only save once editing ended, which can be after the user left the new recipe
+        /// text fields only save once editing ended, which happens when the user leaves the new recipe
         @Test func inputSavedAfterLeavingKeepsTheRecipe() async throws {
             try await splitView.show(horizontalSizeClass: .regular)
             let (recipeId, editor) = try await addRecipe()
@@ -151,10 +151,8 @@ extension HostSceneTests {
             field.becomeFirstResponder()
             field.text = "Rye"
 
-            // the name is only saved after the user left the recipe
-            TextFieldCell.updateQueue.suspend()
+            // the name is only saved when leaving the recipe ends editing
             coordinator.showRecipeDetail(for: existingRecipe)
-            TextFieldCell.updateQueue.resume()
             await waitForPendingUpdates()
 
             #expect(recipeIds.contains(recipeId))
