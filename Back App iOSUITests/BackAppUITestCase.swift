@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import XCTest
+import BakingRecipeStrings
 
 /// Shared setup, elements and helpers for the UI tests.
 ///
@@ -19,6 +20,7 @@ class BackAppUITestCase: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
+        applyRequestedOrientation()
 
         app = XCUIApplication()
         app.launchArguments = [
@@ -36,9 +38,10 @@ class BackAppUITestCase: XCTestCase {
 
     // MARK: - Elements
 
-    var navigationBar: XCUIElement { app.navigationBars.firstMatch }
-    /// The system back button of the current screen
-    var backButton: XCUIElement { navigationBar.buttons.firstMatch }
+    /// The system back button of the current screen.
+    /// Found by its system identifier, because on iPhone Duo it sits in the vertical bar on the side, not in the navigation bar,
+    /// and in the split view the first navigation bar is the sidebar's.
+    var backButton: XCUIElement { app.buttons[AccessibilityID.systemBackButton].firstMatch }
     var addButton: XCUIElement { app.buttons[AccessibilityID.addRecipeButton].firstMatch }
     var settingsButton: XCUIElement { app.buttons[AccessibilityID.settingsButton].firstMatch }
     var nameTextField: XCUIElement { app.textFields[AccessibilityID.nameField] }
@@ -47,7 +50,17 @@ class BackAppUITestCase: XCTestCase {
     /// The table cell with accessibility identifier `id`
     func cell(_ id: String) -> XCUIElement { app.cells[id].firstMatch }
 
+    /// Whether the app shows the recipe list as a sidebar next to the detail (iPad, unfolded iPhone Duo)
+    /// instead of a single navigation stack (iPhone).
+    var isSplitView: Bool { app.windows.firstMatch.horizontalSizeClass == .regular }
+
     // MARK: - Helpers
+
+    /// Opens the settings with the gear of the recipe list, in the sidebar and on a single screen.
+    func openSettings(file: StaticString = #filePath, line: UInt = #line) {
+        assertExists(settingsButton, file: file, line: line)
+        settingsButton.tap()
+    }
 
     /// Fails the test if `element` doesn't appear within `timeout`.
     ///
@@ -56,6 +69,23 @@ class BackAppUITestCase: XCTestCase {
     func assertExists(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         guard !element.exists else { return }
         XCTAssertTrue(element.waitForExistence(timeout: timeout), "\(element) did not appear", file: file, line: line)
+    }
+
+    /// Taps the system back button. Waits for it, because on iPhone Duo the side bar shows it
+    /// a moment after the screen appeared.
+    func goBack(file: StaticString = #filePath, line: UInt = #line) {
+        assertExists(backButton, file: file, line: line)
+        backButton.tap()
+    }
+
+    /// Whether the recipe list is on screen, e.g. next to a recipe in the split view
+    /// on the unfolded iPhone Duo or on iPad, where there is no back button to the list.
+    var showsRecipeList: Bool { addButton.isHittable }
+
+    /// Goes back from a recipe to the recipe list, if the list isn't already shown next to it.
+    func backToRecipeList(file: StaticString = #filePath, line: UInt = #line) {
+        guard !showsRecipeList else { return }
+        goBack(file: file, line: line)
     }
 
     /// Fails the test if the text field's value isn't `expected`.
@@ -70,5 +100,15 @@ class BackAppUITestCase: XCTestCase {
         assertExists(element, file: file, line: line)
         element.tap()
         element.typeText(text)
+    }
+}
+
+/// Rotates the device if the test run asks for it with `UI_TEST_ORIENTATION=portrait` or `landscape`,
+/// e.g. `TEST_RUNNER_UI_TEST_ORIENTATION=portrait xcodebuild test …` to run the UI tests on an iPad in portrait.
+func applyRequestedOrientation() {
+    switch ProcessInfo.processInfo.environment["UI_TEST_ORIENTATION"] {
+    case "portrait": XCUIDevice.shared.orientation = .portrait
+    case "landscape": XCUIDevice.shared.orientation = .landscapeLeft
+    default: break
     }
 }

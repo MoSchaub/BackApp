@@ -199,28 +199,6 @@
         }
       }
     },
-    "Alert_ActionSave" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sichern"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Save"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Enregistrer"
-          }
-        }
-      }
-    },
     "Alert_Error" : {
       "localizations" : {
         "de" : {
@@ -309,6 +287,28 @@
         }
       }
     },
+    "appSettingsMenuItem" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backeinstellungen …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baking Settings…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages de cuisson…"
+          }
+        }
+      }
+    },
     "appTitle" : {
       "localizations" : {
         "de" : {
@@ -349,28 +349,6 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Liquide"
-          }
-        }
-      }
-    },
-    "CancelRecipeMessage" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Möchtest du wirklich dieses Rezept permanent löschen?"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Are you sure you want to permanently delete this recipe?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Voulez-vous vraiment supprimer définitivement cette recette ?"
           }
         }
       }

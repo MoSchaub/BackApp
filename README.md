@@ -6,7 +6,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 # BackApp
 
-A free and open source recipe database and baking planner for iPhone and iPad, made for bread baking.
+A free and open source recipe database and baking planner for iPhone, iPad and iPhone Duo, made for bread baking.
 
 [![Download on the App Store](download_on_the_app_store.svg)](https://apps.apple.com/us/app/back-app/id1574908433)
 
@@ -27,6 +27,11 @@ BackApp keeps your bread recipes in one place and turns them into a plan for bak
 - BackApp works out the temperature your water or other bulk liquid needs, based on the room temperature and, if you like, the heat added during kneading.
 - Common ingredients such as flour and water are recognized by name, so their type is set for you.
 - Add a photo, mark recipes as favourites and put your recipes in the order you want.
+- Changes are saved as you type. A new recipe opens right next to your list, and if you leave it empty it's removed again.
+
+### Made for every screen
+- On iPad, the unfolded iPhone Duo and larger iPhones in landscape, your recipes stay in a sidebar next to the open recipe.
+- If iOS closes the app in the background, it reopens the recipe you were looking at.
 
 ### Keep and share your recipes
 - Everything is stored on your device. There is no account and no cloud service.
@@ -35,11 +40,11 @@ BackApp keeps your bread recipes in one place and turns them into a plan for bak
 
 ![Editing a recipe, a step and an ingredient](images/recipeManagement.jpeg)
 
-The app is available in English and German. Translations into other languages are very welcome — see [Contributing](#contributing).
+The app is available in English, German and French. Translations into other languages are very welcome — see [Contributing](#contributing).
 
 ## Building the app
 
-You need a Mac with a recent version of Xcode. The app runs on iOS and iPadOS 15 or later.
+You need a Mac with a recent version of Xcode. The app runs on iOS and iPadOS 17 or later.
 
 1. Clone the repository and open `BackApp.xcodeproj`.
 2. Select the **Back App Debug** scheme and an iPhone or iPad simulator.
@@ -57,6 +62,7 @@ Tests run from the same scheme with **Product › Test**.
 | `BakingRecipeUIFoundation` | Shared UI code and colors |
 | `BakingRecipeStrings` | All texts and their translations |
 | `ExampleRecipeFiles` | The example recipes that are bundled with the app |
+| `scripts` | Tools for the README and App Store screenshots |
 
 ## Contributing
 
@@ -72,10 +78,14 @@ Pull requests are welcome. Please open them against the `devel` branch, not `mas
 The images in this README are made from the example recipes bundled with the app. To take new ones, run this on a Mac with Xcode and [Pillow](https://pypi.org/project/pillow/) installed:
 
 ```bash
-scripts/screenshots/take_screenshots.sh "iPhone 16"
+scripts/screenshots/take_screenshots.sh
 ```
 
+Without an argument it uses the newest iPhone simulator; pass a simulator name such as `"iPhone 17"` to pick one.
+
 It runs the `ReadmeScreenshots` UI test on the simulator (the app is launched with `-screenshotMode`, which loads the example recipes) and writes `images/overview.jpeg` and `images/recipeManagement.jpeg`.
+
+The App Store screenshots (every language and required device size) are made by the same test; see [scripts/screenshots/README.md](scripts/screenshots/README.md).
 
 ## Supporting the project
 

@@ -171,6 +171,8 @@ private extension BackAppVC {
 internal extension BackAppVC {
     func updateNavBar() {
         DispatchQueue.main.async {
+            // the toolbar setup can put items in the navigation bar, so it comes first: the done button replaces them
+            self.setupToolbar()
             if !self.items().isEmpty {
                 self.navigationItem.rightBarButtonItems = self.items()
             } else {
@@ -178,7 +180,6 @@ internal extension BackAppVC {
             }
             self.setLeftBarButtonItems()
             self.updateNavBarTitle()
-            self.setupToolbar()
         }
     }
 }

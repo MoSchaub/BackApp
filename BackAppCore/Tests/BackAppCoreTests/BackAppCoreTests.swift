@@ -271,10 +271,10 @@ struct BackAppCoreTests {
         let ingredients = appData.allIngredients
 
         // the bare test runner has no app sandbox, so the Documents directory may not
-        // exist yet; exportRecipesToFile force-tries writing into it and would crash
+        // exist yet; exportRecipesToFile would fail to write into it
         try FileManager.default.createDirectory(at: FileManager.default.documentsDirectory, withIntermediateDirectories: true)
 
-        let url = appData.exportAllRecipesToFile()
+        let url = try #require(appData.exportAllRecipesToFile())
 
         try appData.deleteAll(of: Recipe.self)
 

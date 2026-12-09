@@ -37,6 +37,23 @@ class RecipeListViewController: UITableViewController {
     /// set for storing publishers
     private var tokens = Set<AnyCancellable>()
 
+    /// id of the recipe shown in the split view's secondary column
+    ///
+    /// While the split view is expanded, the list keeps this recipe's row selected,
+    /// so the sidebar always shows which recipe the detail column belongs to
+    /// (also after state restoration and after the list reloaded).
+    private(set) var shownRecipeId: Int64? {
+        didSet {
+            // e.g. a new recipe without input is deleted once it is no longer shown
+            if let oldValue, oldValue != shownRecipeId {
+                delegate.didStopShowingRecipe(id: oldValue)
+            }
+        }
+    }
+
+    /// whether the next selection of the shown recipe should scroll its row into view
+    private var shouldScrollToShownRecipe = false
+
     // MARK: - Initializers
 
     init(appData: BackAppData, delegate: RecipeListViewDelegate) {
@@ -66,12 +83,33 @@ class RecipeListViewController: UITableViewController {
         // posted from the thread that deleted the recipe, so deliver it on the main queue
         NotificationCenter.default.publisher(for: .homeShouldPopSplitVC)
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
-                guard let splitViewController = self?.splitViewController,
-                      splitViewController.viewControllers.count > 1 else { return }
-                _ = splitViewController.viewControllers.popLast()
+            .sink { [weak self] notification in
+                guard let self else { return }
+                // a deleted recipe is only closed if it is the shown one, e.g. a blank new recipe
+                // is deleted after another recipe was shown
+                if let deletedRecipeId = notification.object as? Int64, deletedRecipeId != self.shownRecipeId {
+                    return
+                }
+                // the recipe is gone, so show the placeholder in the detail column again
+                if let splitViewController = self.splitViewController, !splitViewController.isCollapsed {
+                    splitViewController.showDetailViewController(RecipeSplitViewDelegate.makePlaceholder(), sender: self)
+                }
+                self.setShownRecipe(id: nil)
             }
             .store(in: &tokens)
+
+        // the list reloaded, e.g. after editing a recipe or on launch
+        dataSource.didApplySnapshot = { [weak self] in
+            self?.updateShownRecipeSelection()
+        }
+
+        // the split view collapsed or expanded: the sidebar uses a different navigation bar layout
+        NotificationCenter.default.publisher(for: .horizontalSizeClassDidChange).sink { [weak self] _ in
+            self?.configureNavigationBar()
+            DispatchQueue.main.async {
+                self?.updateShownRecipeSelection()
+            }
+        }.store(in: &tokens)
 
         // GRDB's `.immediate` scheduling delivers on the main queue
         BackAppData.shared.recipeListPublisher
@@ -89,9 +127,55 @@ class RecipeListViewController: UITableViewController {
 #endif
     }
 
+    override func setEditing(_ editing: Bool, animated: Bool) {
+        super.setEditing(editing, animated: animated)
+        // the bar shows Done while editing instead of the pencil (or, in the sidebar, instead of +)
+        configureNavigationBar()
+    }
+
     override func loadView() {
         super.loadView()
         _ = dataSource
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        // navigating back to the list in a collapsed split view: no recipe is shown anymore,
+        // and `clearsSelectionOnViewWillAppear` deselects its row
+        let isCollapsed = splitViewController?.isCollapsed ?? true
+        // on its first appearance no recipe was shown before it, and a restored recipe pushed right after
+        // mustn't be forgotten by the deferred check below
+        if isCollapsed, !isMovingToParent {
+            // The list also starts to appear when the user starts swiping back, when the split view expands
+            // (e.g. unfolding the iPhone Duo) while it still counts as collapsed, and on launch right before a
+            // restored recipe is pushed. So the recipe is only no longer shown once the swipe wasn't cancelled,
+            // the split view is still collapsed and the list is the top screen.
+            let forgetShownRecipeIfStillCollapsed = { [weak self] in
+                guard let self, self.splitViewController?.isCollapsed ?? true,
+                      self.navigationController?.topViewController === self
+                else { return }
+                self.shownRecipeId = nil
+            }
+            if let transitionCoordinator {
+                transitionCoordinator.animate(alongsideTransition: nil) { context in
+                    if !context.isCancelled {
+                        forgetShownRecipeIfStillCollapsed()
+                    }
+                }
+            } else {
+                DispatchQueue.main.async(execute: forgetShownRecipeIfStillCollapsed)
+            }
+        }
+        // in an expanded split view the list also appears again after a full screen presentation,
+        // e.g. the editor for a new recipe, the selected row still marks the shown recipe there
+        clearsSelectionOnViewWillAppear = isCollapsed
+        super.viewWillAppear(animated)
+    }
+
+    override func viewIsAppearing(_ animated: Bool) {
+        super.viewIsAppearing(animated)
+        // the bar layout depends on whether the split view is collapsed, which is only known from here on:
+        // the bar built on load could otherwise stay in the wrong layout until the next size change
+        configureNavigationBar()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -125,6 +209,44 @@ public extension NSNotification.Name {
 }
 #endif
 
+// MARK: - Selection of the shown recipe
+
+extension RecipeListViewController {
+
+    /// remembers the recipe shown in the secondary column and selects its row
+    /// - Parameters:
+    ///   - recipeId: id of the shown recipe, nil if none is shown
+    ///   - scrollToVisible: whether to scroll the row into view, e.g. after state restoration
+    func setShownRecipe(id recipeId: Int64?, scrollToVisible: Bool = false) {
+        shownRecipeId = recipeId
+        shouldScrollToShownRecipe = scrollToVisible
+        updateShownRecipeSelection()
+    }
+
+    /// selects the row of `shownRecipeId` while the split view shows the list beside the detail
+    private func updateShownRecipeSelection() {
+        guard isViewLoaded else { return }
+
+        // in a collapsed split view the list is only visible when no recipe is pushed,
+        // a selected row there would be stale (HIG: only show selection persistently in a sidebar)
+        guard let splitViewController, !splitViewController.isCollapsed,
+              let shownRecipeId
+        else {
+            if shownRecipeId == nil { deselectRow() }
+            return
+        }
+
+        // the row may not exist yet (the list loads asynchronously) or is filtered out by
+        // the search; it is selected after the next snapshot was applied
+        guard let indexPath = dataSource.indexPath(forRecipeId: shownRecipeId) else { return }
+
+        guard tableView.indexPathForSelectedRow != indexPath || shouldScrollToShownRecipe else { return }
+        tableView.selectRow(at: indexPath, animated: false,
+                            scrollPosition: shouldScrollToShownRecipe ? .middle : .none)
+        shouldScrollToShownRecipe = false
+    }
+}
+
 extension RecipeListViewController {
 
     // MARK: - Cell Registration
@@ -139,7 +261,7 @@ private extension RecipeListViewController {
     // MARK: - DataSource
 
     private func makeDataSource() -> DataSource {
-        RecipeListDataSource(tableView: tableView)
+        RecipeListDataSource(tableView: tableView, appData: appData)
     }
 }
 

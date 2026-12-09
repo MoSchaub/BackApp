@@ -6,23 +6,65 @@
 import SwiftUI
 import BackAppCore
 import BakingRecipeStrings
+import BakingRecipeFoundation
 
 extension RecipeListCoordinator {
-    func presentNewRecipePopover(from recipeListViewController: RecipeListViewController) {
+    func showNewRecipe(from recipeListViewController: RecipeListViewController) {
         DispatchQueue.main.async {
             do {
-                let recipeId = try self.delegate.appData.addBlankRecipe().id!
-                let editRecipeViewController = EditRecipeViewController(
-                    recipeId: recipeId, creating: true, appData: self.delegate.appData)
-
-                let navigationController = UINavigationController(rootViewController: editRecipeViewController)
-                navigationController.modalPresentationStyle = .fullScreen
-
-                recipeListViewController.present(navigationController, animated: true)
+                let recipe = try self.delegate.appData.addBlankRecipe()
+                self.showEditor(ofNewRecipe: recipe.id!)
             } catch {
                 print(error)
             }
         }
+    }
+
+    /// Shows the editor of a recipe created with the add button in the detail column.
+    /// The recipe is deleted if it is still blank once it is no longer shown.
+    func showEditor(ofNewRecipe recipeId: Int64) {
+        let editor = editRecipeViewController(for: recipeId)
+
+        // while the recipe is blank, Back from the editor goes to the list and the recipe is deleted,
+        // after the first input the recipe's detail screen is inserted below the editor (HIG: no modal)
+        editor.didReceiveFirstInput = { [weak self, weak editor] in
+            guard let self, let editor else { return }
+            self.insertRecipeDetail(below: editor, for: recipeId)
+        }
+
+        splitViewController.showDetailViewController(
+            UINavigationController(rootViewController: editor), sender: recipeListViewController)
+        // reports the previously shown recipe as no longer shown, which deletes an earlier blank recipe,
+        // so the new one is only remembered afterwards
+        recipeListViewController?.setShownRecipe(id: recipeId, scrollToVisible: true)
+        newRecipe = (recipeId, editor)
+
+        // the recipe's detail screen saves it for state restoration once it appears, which only happens after Back,
+        // so save it now: iOS reopens the new recipe after terminating the app in the background
+        splitViewController.view.window?.windowScene?.userActivity = RecipeStateRestoration.activity(for: recipeId)
+    }
+
+    /// Shows a recipe again after iOS terminated the app in the background.
+    /// A recipe that is still blank opens in its editor like a new recipe, so it is deleted if the user leaves it blank.
+    func restore(_ recipe: Recipe) {
+        guard let recipeId = recipe.id else { return }
+        if delegate.appData.isBlankRecipe(id: recipeId) {
+            showEditor(ofNewRecipe: recipeId)
+        } else {
+            showRecipeDetail(for: recipe, animated: false)
+        }
+    }
+
+    /// puts the detail screen of the recipe below its editor, so Back from the editor shows the recipe
+    private func insertRecipeDetail(below editor: EditRecipeViewController, for recipeId: Int64) {
+        guard let navigationController = editor.navigationController,
+              let editorIndex = navigationController.viewControllers.firstIndex(of: editor),
+              let recipe = delegate.appData.record(with: recipeId, of: Recipe.self)
+        else { return }
+
+        var viewControllers = navigationController.viewControllers
+        viewControllers.insert(makeRecipeDetail(for: recipe, editor: editor), at: editorIndex)
+        navigationController.setViewControllers(viewControllers, animated: false)
     }
 
     func presentRoomTempSheet(from recipeListViewController: RecipeListViewController) {

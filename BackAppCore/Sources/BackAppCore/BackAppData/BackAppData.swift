@@ -150,9 +150,9 @@ public extension BackAppData {
             try dbWriter.write { db in
                 _ = try record.delete(db)
 
-                if record is Recipe {
-                    //dissmiss splitVC
-                    NotificationCenter.default.post(name: .homeShouldPopSplitVC, object: nil)
+                if let recipe = record as? Recipe {
+                    //dissmiss splitVC if it shows the deleted recipe, the object is the id of the deleted recipe
+                    NotificationCenter.default.post(name: .homeShouldPopSplitVC, object: recipe.id)
                 }
             }
         } catch {
@@ -206,9 +206,15 @@ public extension BackAppData {
 
     /// record binding that is synced wtih the database
     func recordBinding<T: BakingRecipeRecord>(for record: T) throws -> Binding<T> {
-        Binding {
-            self.record(with: record.id!, of: T.self)!
+        // the record as last read, still returned after it was deleted while a screen shows it
+        var lastKnown = record
+        return Binding {
+            if let id = record.id, let current = self.record(with: id, of: T.self) {
+                lastKnown = current
+            }
+            return lastKnown
         } set: {
+            // a deleted record isn't saved: update fails and only logs the error
             self.update($0)
         }
     }

@@ -99,6 +99,15 @@ private extension TextFieldCell {
 
 extension TextFieldCell: UITextFieldDelegate {
     
+    /// Runs `work` on the main queue once the text of every field that already ended editing is saved,
+    /// including changes the fields pass on to the main queue.
+    ///
+    /// Ending editing saves synchronously (see `updateText`), so this only has to wait for the work
+    /// the fields queued on the main queue, e.g. `AmountCell` formatting its text.
+    static func afterPendingUpdates(_ work: @escaping () -> Void) {
+        DispatchQueue.main.async(execute: work)
+    }
+
     /// Passes the text to `textChanged` on the main actor, where UIKit sends the text field events.
     ///
     /// The callbacks change view controller state and save it, so they must not run on a background queue.

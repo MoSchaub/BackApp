@@ -24,7 +24,15 @@ class RecipeListDataSource: UITableViewDiffableDataSource<HomeSection, BackAppDa
 
     private var recipesListPublisher: AnyCancellable!
 
-    init(tableView: UITableView) {
+    /// the database the list shows
+    private let appData: BackAppData
+
+    /// called on the main thread after every update of the table view,
+    /// e.g. to select the recipe shown in the split view's secondary column again
+    var didApplySnapshot: (() -> Void)?
+
+    init(tableView: UITableView, appData: BackAppData) {
+        self.appData = appData
 
         super.init(tableView: tableView) { (_, _, recipeListItem) -> UITableViewCell? in
             RecipeCell(name: recipeListItem.recipe.formattedName, minuteLabel: Strings.stepsCount(recipeListItem.stepCount), imageData: recipeListItem.recipe.imageData, reuseIdentifier: Strings.recipeCell)
@@ -45,7 +53,7 @@ class RecipeListDataSource: UITableViewDiffableDataSource<HomeSection, BackAppDa
     }
 
     private func attachRecipeListPublisher() {
-        self.recipesListPublisher = BackAppData.shared.recipeListPublisher
+        self.recipesListPublisher = self.appData.recipeListPublisher
             .sink(receiveCompletion: { _ in }) { [weak self] recipeListItems in
                 self?.update(recipeListItems: recipeListItems)
             }
@@ -77,7 +85,18 @@ class RecipeListDataSource: UITableViewDiffableDataSource<HomeSection, BackAppDa
 
         //update; already on the main queue, where GRDB's `.immediate` scheduling delivers the values,
         //so the first snapshot is shown right away instead of on the next run loop pass
-        apply(snapshot, animatingDifferences: false)
+        apply(snapshot, animatingDifferences: false) { [weak self] in
+            self?.didApplySnapshot?()
+        }
+    }
+
+    /// index path of the row showing the recipe with `recipeId`, or nil if it is not listed
+    /// (e.g. not loaded yet, filtered out by the search or deleted)
+    func indexPath(forRecipeId recipeId: Int64) -> IndexPath? {
+        guard let item = snapshot().itemIdentifiers.first(where: { $0.recipe.id == recipeId }) else {
+            return nil
+        }
+        return indexPath(for: item)
     }
 
     /// enable deleting recipes
@@ -85,7 +104,7 @@ class RecipeListDataSource: UITableViewDiffableDataSource<HomeSection, BackAppDa
         // get the recipe
         guard let recipe = self.itemIdentifier(for: indexPath)?.recipe else { return }
         //delete it
-        BackAppData.shared.delete(recipe)
+        self.appData.delete(recipe)
     }
 
     //wether a row can be deleted or not
@@ -106,7 +125,7 @@ class RecipeListDataSource: UITableViewDiffableDataSource<HomeSection, BackAppDa
         guard snapshot.numberOfItems(inSection: .recipes) > sourceIndexPath.row else { reset(); return }
         Task { @MainActor in
             do {
-                try await BackAppData.shared.moveRecipe(from: sourceIndexPath.row, to: destinationIndexPath.row)
+                try await appData.moveRecipe(from: sourceIndexPath.row, to: destinationIndexPath.row)
             } catch {
                 print(error.localizedDescription)
                 reset()

@@ -55,7 +55,7 @@ public extension BackAppData {
         public var timesText: String
     }
 
-    private func recipeInfo(recipeId: Int64, db: Database) throws -> RecipeDetailItem? {
+    internal func recipeInfo(recipeId: Int64, db: Database) throws -> RecipeDetailItem? {
         guard let recipe = try Recipe.fetchOne(db, id: recipeId) else {
             return nil
         }
@@ -68,12 +68,16 @@ public extension BackAppData {
         return RecipeDetailItem.init(recipe: recipe, stepItems: stepsItems, infoStripItem: infoStripItem, timesText: timesText)
     }
 
+    /// the recipe's detail screen content, read in the background and delivered on the main queue
+    ///
+    /// Reading it on the main thread when the screen opens took about 100 ms for a big recipe, which delayed
+    /// the screen's appearance; in the background the screen opens right away and its rows follow a moment later.
     func recipeInfoPublisher(for recipeId: Int64) -> DatabasePublishers.Value<RecipeDetailItem?> {
         ValueObservation
             .tracking { db in
                 try self.recipeInfo(recipeId: recipeId, db: db)
             }
-            .publisher(in: dbWriter, scheduling: .immediate) //immediate to improve recipe loading times
+            .publisher(in: dbWriter, scheduling: .async(onQueue: .main))
     }
 }
 
@@ -101,6 +105,21 @@ public extension BackAppData {
             try newRecipe.insert(db)
             return newRecipe
         }
+    }
+
+    /// whether the recipe still looks like it did after `addBlankRecipe()`: no name, info, image or steps,
+    /// and the default quantity, difficulty and settings. False if the recipe doesn't exist.
+    func isBlankRecipe(id recipeId: Int64) -> Bool {
+        guard let recipe = record(with: recipeId, of: Recipe.self) else { return false }
+        let blank = Recipe(number: recipe.number)
+        return recipe.name.isEmpty
+            && recipe.info.isEmpty
+            && recipe.imageData == nil
+            && recipe.times == blank.times
+            && recipe.difficulty == blank.difficulty
+            && recipe.inverted == blank.inverted
+            && recipe.isFavorite == blank.isFavorite
+            && steps(with: recipeId).isEmpty
     }
 }
 
