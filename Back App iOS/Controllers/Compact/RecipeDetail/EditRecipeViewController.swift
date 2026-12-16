@@ -208,7 +208,8 @@ class EditRecipeViewController: BackAppVC {
 private extension EditRecipeViewController {
     /// create the dataSource for this VC and provide the recipe and various update fuctions
     private func makeDataSource() -> EditRecipeDataSource {
-        let dataSource = EditRecipeDataSource(tableView: self.tableView) { tableView, indexPath, item in
+        let dataSource = EditRecipeDataSource(tableView: self.tableView) { [weak self] tableView, indexPath, item in
+            guard let self else { return nil }
             if let textFieldItem = item as? TextFieldItem {
 
                 //name text field
