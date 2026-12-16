@@ -100,8 +100,8 @@ private extension IngredientDetailViewController {
                 cell.textField.text = self.ingredient.name
                 cell.textField.placeholder = Strings.name
                 cell.textField.accessibilityIdentifier = AccessibilityID.nameField
-                cell.textChanged = { text in
-                    self.ingredient.name = text
+                cell.textChanged = { [weak self] text in
+                    self?.ingredient.name = text
                 }
                 return cell
             } else if textItem is AmountItem {
@@ -186,8 +186,8 @@ extension IngredientDetailViewController {
             
             self.reloadTypeHeader()
             
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                self.collapseTypeSection()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+                self?.collapseTypeSection()
             }
         }
     }

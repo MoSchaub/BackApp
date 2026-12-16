@@ -25,6 +25,17 @@ enum HostSceneTests {
         }
     }
 
+    /// runs the work already queued on the main queue and the work that queues again from there,
+    /// e.g. a notification observer that handles the notification on the main queue;
+    /// for checking that something did *not* change, where there is no condition to wait for
+    static func drainMainQueue(passes: Int = 2) async {
+        for _ in 0..<passes {
+            await withCheckedContinuation { continuation in
+                DispatchQueue.main.async { continuation.resume() }
+            }
+        }
+    }
+
     /// waits until the text fields saved their changes and work queued after them ran,
     /// e.g. the coordinator's check whether a new recipe is still blank
     static func waitForPendingUpdates() async {

@@ -47,15 +47,16 @@ public class AmountCell: TextFieldCell {
     
     private func setUpBoth(format: @escaping (String) -> String ) {
         selectionStyle = .none
-        textChanged = { text in
+        textChanged = { [weak self] text in
             DispatchQueue.main.async { //force the ui update to the main thread
-                self.textField.text = format(text)
+                self?.textField.text = format(text)
             }
         }
     }
     
     internal override func setTextFieldBehavior() {
-        textField.controlEventPublisher(for: .editingDidEnd).sink { _ in
+        textField.controlEventPublisher(for: .editingDidEnd).sink { [weak self] _ in
+            guard let self = self else { return }
             self.updateText {
                 if let amountEditingDidEnd = self.amountEditingDidEnd {
                     amountEditingDidEnd()
@@ -63,7 +64,8 @@ public class AmountCell: TextFieldCell {
             }
             NotificationCenter.default.post(name: .fieldDoneButtonItemShouldBeRemoved, object: nil)
         }.store(in: &tokens)
-        textField.controlEventPublisher(for: .editingDidBegin).sink { _ in
+        textField.controlEventPublisher(for: .editingDidBegin).sink { [weak self] _ in
+            guard let self = self else { return }
             NotificationCenter.default.post(name: .fieldDoneButtonItemShouldBeDisplayed, object: self.textField)
         }.store(in: &tokens)
        

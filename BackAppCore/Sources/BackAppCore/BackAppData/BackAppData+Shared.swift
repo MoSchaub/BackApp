@@ -15,6 +15,14 @@ import BakingRecipeFoundation
 extension BackAppData {
     public static let shared = makeShared()
     
+    /// Creates a new `BackAppData` for tests and debugging.
+    ///
+    /// - Warning: Every call opens a **new** `DatabasePool` on the same `db.sqlite` file as `shared`
+    ///   (it does not return `shared`). Writes through one pool are visible to reads through the others, but a
+    ///   `ValueObservation` started on one pool does not notice writes made through another, and resetting
+    ///   deletes the recipes every other instance sees. Tests using it must therefore run serialized.
+    ///   It is not backed by an in-memory or temporary database because tests mix it with `BackAppData.shared`
+    ///   and expect both to see the same data.
     public static func shared(includeTestingRecipe: Bool = false, resetDatabase: Bool = false) -> BackAppData {
         return makeShared(includeTestingRecipe: includeTestingRecipe, resetDatabase: resetDatabase)
     }
@@ -46,8 +54,11 @@ extension BackAppData {
             
             // adds the bundled example recipes for new users in their language (falls back to english)
             if Standarts.newUser, appData.allRecipes.isEmpty {
-                importBundledExampleRecipes(into: appData)
-                Standarts.newUser = false
+                // only mark the user as known once the examples are stored, so an interrupted
+                // first launch imports them again
+                importBundledExampleRecipes(into: appData) {
+                    Standarts.newUser = false
+                }
             }
 
             // Support for tests: delete the database if requested
@@ -113,13 +124,20 @@ extension BackAppData {
 
     /// Imports the bundled example recipes in the preferred language of the app,
     /// or in english if there are no examples for that language.
-    static func importBundledExampleRecipes(into appData: BackAppData, bundle: Bundle = .main) {
+    /// - Parameter completion: called on the main queue once all imports finished
+    static func importBundledExampleRecipes(into appData: BackAppData, bundle: Bundle = .main, completion: (() -> Void)? = nil) {
         let preferred = bundle.preferredLocalizations.first ?? "en"
         var urls = bundledExampleRecipeURLs(for: preferred, in: bundle)
         if urls.isEmpty {
             urls = bundledExampleRecipeURLs(for: "en", in: bundle)
         }
-        urls.forEach { appData.open($0) }
+        let group = DispatchGroup()
+        for url in urls {
+            group.enter()
+            // `open` imports one file after another on a serial queue
+            appData.open(url) { group.leave() }
+        }
+        group.notify(queue: .main) { completion?() }
     }
 
     /// Creates an empty database for SwiftUI previews and other testing purposes

@@ -149,8 +149,10 @@ extension HostSceneTests {
             try await splitView.show(horizontalSizeClass: .compact)
             splitView.coordinator.showRecipeDetail(for: recipe, animated: false)
             try await waitUntil { splitView.navigationController.viewControllers.count > 1 }
-            // the list's appearance on launch mustn't forget the recipe shown right after it
-            try await Task.sleep(nanoseconds: 300_000_000)
+            // the list's appearance on launch mustn't forget the recipe shown right after it,
+            // it checks that after the push finished or on the main queue
+            try await waitUntil { splitView.navigationController.transitionCoordinator == nil }
+            await drainMainQueue()
             #expect(try splitView.recipeList.shownRecipeId == recipe.id)
 
             try await splitView.show(horizontalSizeClass: .regular)

@@ -110,9 +110,9 @@ struct RecipeCellTests {
         }
 
         // the table applies the corners of its rows after it laid them out
-        let deadline = Date().addingTimeInterval(3)
-        while try cell(atRow: 0).effectiveRadius(corner: .topLeft) == 0, Date() < deadline {
-            try await Task.sleep(nanoseconds: 50_000_000)
+        try await HostSceneTests.waitUntil {
+            let firstCell = tableView.cellForRow(at: IndexPath(row: 0, section: 0)) as? RecipeCell
+            return (firstCell?.effectiveRadius(corner: .topLeft) ?? 0) > 0
         }
 
         func corners(ofRow row: Int) throws -> (top: Bool, bottom: Bool) {
@@ -130,6 +130,24 @@ struct RecipeCellTests {
         #expect(middle.top == false && middle.bottom == false, "middle row should be square")
         let last = try corners(ofRow: 2)
         #expect(last.top == false && last.bottom, "last row should only round its bottom corners")
+    }
+
+    // MARK: - Photo
+
+    @Test func photoIsDecodedInTheBackgroundAndCached() async throws {
+        let photo = try RecipeDetailPerformanceTests.examplePhoto()
+        RecipeCell.removeCachedThumbnails()
+
+        let cell = RecipeCell(name: "Recipe", minuteLabel: "", imageData: photo, reuseIdentifier: nil)
+        let imageView = try #require(cell.accessoryView as? UIImageView)
+        // the row is created without decoding the photo on the main queue, the thumbnail is set from there later
+        #expect(imageView.image == nil)
+        try await HostSceneTests.waitUntil { imageView.image != nil }
+        #expect(imageView.image != nil)
+
+        // the row for the same photo after the list reloaded shows it right away
+        let secondCell = RecipeCell(name: "Recipe", minuteLabel: "", imageData: photo, reuseIdentifier: nil)
+        #expect((secondCell.accessoryView as? UIImageView)?.image === imageView.image)
     }
 
     // MARK: - Selected text color

@@ -54,7 +54,8 @@ class RecipeListDataSource: UITableViewDiffableDataSource<HomeSection, BackAppDa
 
     private func attachRecipeListPublisher() {
         self.recipesListPublisher = self.appData.recipeListPublisher
-            .sink(receiveCompletion: { _ in }) { recipeListItems in
+            .sink(receiveCompletion: { _ in }) { [weak self] recipeListItems in
+                guard let self = self else { return }
                 self.update(recipeListItems: recipeListItems)
             }
     }

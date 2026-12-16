@@ -26,7 +26,7 @@ struct ThemeColorTests {
     }
 
     @Test("ThemeManager registers the theme colors on UIColor")
-    func themeManagerRegistersColors() {
+    @MainActor func themeManagerRegistersColors() {
         _ = ThemeManager.default
 
         #expect(UIColor.baTintColor != nil)

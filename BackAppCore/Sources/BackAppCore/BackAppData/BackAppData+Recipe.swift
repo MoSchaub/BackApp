@@ -15,9 +15,8 @@ import GRDB
 import Combine
 
 public extension Notification.Name {
-    static var recipesChanged: Notification.Name {
-        return Notification.Name.init(rawValue: "recipesChanged")
-    }
+    /// posted on the main queue when recipes were added or imported
+    static let recipesChanged = Notification.Name.init(rawValue: "recipesChanged")
 }
 
 // Feeds the list of recipes
@@ -40,8 +39,12 @@ public extension BackAppData {
         try RecipeListItem.fetchAll(db, RecipeListItem.request)
     }
 
+    /// the recipe list, delivered on the main queue
+    /// - Note: Uses `.immediate` scheduling, which delivers the first value synchronously on subscription
+    ///   and requires subscribing on the main queue, so get and subscribe to it on main only.
     var recipeListPublisher: DatabasePublishers.Value<[RecipeListItem]> {
-        ValueObservation
+        dispatchPrecondition(condition: .onQueue(.main))
+        return ValueObservation
             .tracking { db in
                 try self.recipeList(db: db)
             }
@@ -126,7 +129,8 @@ public extension BackAppData {
     
     ///func to reduce code
     private func findRecipeAndReturnAttribute<T>(for recipeId: Int64, failValue: T, successCompletion: ((Recipe) -> T) ) -> T {
-        guard let recipe = self.allRecipes.first(where: { $0.id == recipeId }) else {
+        // fetch only this recipe instead of all recipes
+        guard let recipe = self.record(with: recipeId, of: Recipe.self) else {
             return failValue
         }
         
@@ -142,10 +146,10 @@ public extension BackAppData {
     
     /// totalAmount of all ingredients in the recipe
     func totalAmount(for recipeId: Int64) -> Double {
-        var summ: Double = 0
-        // iterate through all non substeps cause totalMass also uses the substeps
-        _ = self.notSubsteps(for: recipeId).map { summ += self.totalMass(for: $0.id!)}
-        return summ
+        // one read instead of one per step
+        (try? databaseReader.read { db in
+            try Recipe.fetchOne(db, id: recipeId)?.totalAmount(db: db)
+        }) ?? 0
     }
 
     /// total formatted amount of all ingredients in a given recipe in gramms
@@ -205,7 +209,7 @@ public extension BackAppData {
 
     func reorderedSteps(for recipeId: Int64) -> [Step] {
         findRecipeAndReturnAttribute(for: recipeId, failValue: []) { recipe in
-            recipe.reorderedSteps(writer: self.dbWriter)
+            recipe.reorderedSteps(reader: self.databaseReader)
         }
     }
 

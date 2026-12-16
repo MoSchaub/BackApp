@@ -72,12 +72,14 @@ class StepDetailViewController: BackAppVC {
     override func attachPublishers() {
         super.attachPublishers()
         NotificationCenter.default.publisher(for: .listShouldUpdate)
-            .sink { _ in
+            .sink { [weak self] _ in
+                guard let self = self else { return }
                 self.updateDataSource(animated: false)
             }
             .store(in: &tokens)
         NotificationCenter.default.publisher(for: .stepChanged)
-            .sink { _ in
+            .sink { [weak self] _ in
+                guard let self = self else { return }
                 self.updateDataSource(animated: false)
             }
             .store(in: &tokens)
@@ -414,8 +416,8 @@ private extension StepDetailViewController {
                     cell.textField.text = textFieldItem.text
                     cell.textField.placeholder = Strings.name
                     cell.textField.accessibilityIdentifier = AccessibilityID.nameField
-                    cell.textChanged = { text in
-                        self.step.name = text
+                    cell.textChanged = { [weak self] text in
+                        self?.step.name = text
                     }
                     return cell
                 } else {

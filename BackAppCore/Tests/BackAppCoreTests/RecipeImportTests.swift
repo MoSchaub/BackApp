@@ -10,19 +10,13 @@ import BakingRecipeStrings
 
 /// Regression tests for importing recipe files (issue #35).
 ///
-/// `open(_:)` reports its outcome through the global `inputAlertTitle` /
-/// `inputAlertMessage` and the `.alertShouldBePresented` notification, so the
+/// `open(_:)` reports its outcome through the `.alertShouldBePresented` notification,
+/// with the alert's title and message in its `userInfo`, so the
 /// user has to be told about every import, including ones that fail.
-/// Serialized because those alert globals are shared.
 @Suite(.serialized)
 struct RecipeImportTests {
 
     let appData = BackAppData.empty()
-
-    init() {
-        inputAlertTitle = ""
-        inputAlertMessage = ""
-    }
 
     @Test("Opening a valid recipe file imports it and reports success")
     func openingValidFileReportsSuccess() async throws {
@@ -98,7 +92,9 @@ struct RecipeImportTests {
             observation.start(forName: .alertShouldBePresented) { notification in
                 // other suites may import concurrently, so ignore alerts for other files
                 if let openedURL = notification.object as? URL, openedURL != url { return false }
-                continuation.resume(returning: (inputAlertTitle, inputAlertMessage))
+                let title = notification.userInfo?[BackAppData.AlertUserInfoKey.title] as? String ?? ""
+                let message = notification.userInfo?[BackAppData.AlertUserInfoKey.message] as? String ?? ""
+                continuation.resume(returning: (title, message))
                 return true
             }
             appData.open(url)

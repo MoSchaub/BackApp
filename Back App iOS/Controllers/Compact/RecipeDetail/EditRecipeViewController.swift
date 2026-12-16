@@ -14,8 +14,12 @@ class EditRecipeViewController: BackAppVC {
     // class for managing table creation and updates
     private(set) lazy var dataSource = makeDataSource()
 
-    // queue for performing image compression
-    private lazy var compressionQueue = OperationQueue()
+    // queue for performing image compression, serial so an older photo can't finish after and replace a newer one
+    private lazy var compressionQueue: OperationQueue = {
+        let queue = OperationQueue()
+        queue.maxConcurrentOperationCount = 1
+        return queue
+    }()
 
     // for picking images
     private var imagePickerController: UIImagePickerController?
@@ -32,12 +36,14 @@ class EditRecipeViewController: BackAppVC {
             // after the recipe was deleted the getter returns the example, a cell can still report a change then
             guard newValue.id == recipeId else { return }
             if newValue != self.recipe {
-                appData.update(newValue) { error in
+                // `update` writes synchronously, so the completion runs right here on the caller, which is the main queue
+                appData.update(newValue) { [weak self] error in
+                    guard let self = self else { return }
                     self.updateNavBar()
                     // nothing was saved, e.g. the recipe was deleted while a cell still reported a change
                     guard error == nil else { return }
-                    // the completion runs on the database queue, the first input builds the recipe's detail screen
-                    DispatchQueue.main.async { self.registerUserInput() }
+                    // the first input builds the recipe's detail screen, do that after the setter returned
+                    DispatchQueue.main.async { [weak self] in self?.registerUserInput() }
                 }
             }
         }
@@ -173,20 +179,26 @@ class EditRecipeViewController: BackAppVC {
         super.attachPublishers()
         // only react to this table's data source, other edit screens may show different recipes
         NotificationCenter.default.publisher(for: .editRecipeShouldUpdate, object: dataSource)
-            .sink { _ in
+            .sink { [weak self] _ in
+                guard let self = self else { return }
                 self.updateStepSection()
             }
             .store(in: &tokens)
         NotificationCenter.default.publisher(for: .horizontalSizeClassDidChange)
-            .sink { _ in
+            .sink { [weak self] _ in
+                guard let self = self else { return }
                 self.updateNavBar()
             }
             .store(in: &tokens)
-        Standarts.standartsChangedPublisher.sink { _ in
-            var snapshot = self.dataSource.snapshot()
-            snapshot.reloadSections([.steps])
-            self.dataSource.apply(snapshot)
-        }.store(in: &tokens)
+        Standarts.standartsChangedPublisher
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self = self else { return }
+                var snapshot = self.dataSource.snapshot()
+                snapshot.reloadSections([.steps])
+                self.dataSource.apply(snapshot)
+            }
+            .store(in: &tokens)
     }
 
 }
@@ -200,7 +212,7 @@ private extension EditRecipeViewController {
             if let textFieldItem = item as? TextFieldItem {
 
                 //name text field
-                let cell = TextFieldCell(text: textFieldItem.text, placeholder: Strings.name, reuseIdentifier: Strings.nameCell, textChanded: { self.recipe.name = $0 })
+                let cell = TextFieldCell(text: textFieldItem.text, placeholder: Strings.name, reuseIdentifier: Strings.nameCell, textChanded: { [weak self] in self?.recipe.name = $0 })
                 cell.textField.accessibilityIdentifier = AccessibilityID.nameField
                 return cell
             } else if let imageItem = item as? ImageItem {
@@ -421,11 +433,15 @@ private extension EditRecipeViewController {
     // changes the image of an recipe
     private func changeRecipeImage(to image: UIImage?) {
         compressionQueue.cancelAllOperations()
-        compressionQueue.addOperation {
+        compressionQueue.addOperation { [weak self] in
             do {
-                self.recipe.imageData  = try image?.fixOrientation().compressedDataToKb(value: 100)
-
-                self.appData.update(self.recipe) { _ in DispatchQueue.main.async { self.updateDataSource(animated: false) }}
+                // only the compression runs in the background, the recipe is read and saved on the main queue
+                let imageData = try image?.fixOrientation().compressedDataToKb(value: 100)
+                DispatchQueue.main.async {
+                    guard let self = self else { return }
+                    self.recipe.imageData = imageData
+                    self.updateDataSource(animated: false)
+                }
             } catch {
                 print(error.localizedDescription)
             }
