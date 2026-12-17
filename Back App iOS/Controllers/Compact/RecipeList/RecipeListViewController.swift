@@ -82,16 +82,22 @@ class RecipeListViewController: UITableViewController {
         registerCells()
 
         //attach publisher for navbar reload
-        NotificationCenter.default.publisher(for: .homeNavBarShouldReload).sink { _ in
+        NotificationCenter.default.publisher(for: .homeNavBarShouldReload).sink { [weak self] _ in
+            guard let self = self else { return }
             self.configureNavigationBar()
         }.store(in: &tokens)
 
         //attach publisher for alert
-        NotificationCenter.default.publisher(for: .alertShouldBePresented).sink { _ in
-            self.delegate.presentImportAlert(from: self)
+        NotificationCenter.default.publisher(for: .alertShouldBePresented).sink { [weak self] notification in
+            guard let self = self else { return }
+            // the import passes the alert's text along with the notification
+            let title = notification.userInfo?[BackAppData.AlertUserInfoKey.title] as? String ?? ""
+            let message = notification.userInfo?[BackAppData.AlertUserInfoKey.message] as? String ?? ""
+            self.delegate.presentImportAlert(title: title, message: message, from: self)
         }.store(in: &tokens)
 
-        NotificationCenter.default.publisher(for: .homeShouldPopSplitVC).sink { notification in
+        NotificationCenter.default.publisher(for: .homeShouldPopSplitVC).sink { [weak self] notification in
+            guard let self = self else { return }
             DispatchQueue.main.async {
                 // a deleted recipe is only closed if it is the shown one, e.g. a blank new recipe
                 // is deleted after another recipe was shown
@@ -120,7 +126,8 @@ class RecipeListViewController: UITableViewController {
         }.store(in: &tokens)
 
         BackAppData.shared.recipeListPublisher
-            .sink(receiveCompletion: { _ in}) { recipeListItems in
+            .sink(receiveCompletion: { _ in}) { [weak self] recipeListItems in
+                guard let self = self else { return }
                 self.editButtonItem.isEnabled = !recipeListItems.isEmpty
                 self.configureNavigationBar()
             }
@@ -188,11 +195,10 @@ class RecipeListViewController: UITableViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
 
-        DispatchQueue.global(qos: .background).async {
 #if DEBUG
-            self.postRecipeListVCAvailable()
+        // posts on the main queue after this appearance, no need to go through a background queue
+        postRecipeListVCAvailable()
 #endif
-        }
     }
 
 #if DEBUG

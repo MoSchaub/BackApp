@@ -238,7 +238,8 @@ class RecipeDetailViewController: UITableViewController {
     //MARK: Observer
     private func attachPublishers() {
         NotificationCenter.default.publisher(for: .horizontalSizeClassDidChange)
-            .sink { _ in
+            .sink { [weak self] _ in
+                guard let self = self else { return }
                 self.configureNavbarItems()
             }
             .store(in: &tokens)

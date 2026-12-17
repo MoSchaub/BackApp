@@ -15,6 +15,19 @@ import BakingRecipeFoundation
 import Combine
 
 public class RecipeCell: CustomCell {
+
+    /// decoded thumbnails by their photo's data, so the list shows them right away when it reloads
+    private static let thumbnailCache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        // a thumbnail takes well under 1 MB
+        cache.totalCostLimit = 32 * 1024 * 1024
+        return cache
+    }()
+
+    static func removeCachedThumbnails() {
+        thumbnailCache.removeAllObjects()
+    }
+
     public var name: String
     public var minuteLabel: String
     public var imageData: Data?
@@ -79,17 +92,36 @@ private extension RecipeCell {
         // a generous row height and the largest display scale.
         let thumbnailWidth = max(height, 88) * 1.5
         let maxPixelSize = thumbnailWidth * 3
-        guard let image = UIImage.downsampled(from: imageData, maxPixelSize: maxPixelSize) else {
-            return nil
-        }
         let imageView = UIImageView(frame: CGRect(origin: .zero, size: CGSize(width: height * 1.5, height: height)))
         
-        
-        imageView.image = image
         imageView.contentMode = .scaleAspectFill
         imageView.clipsToBounds = true
         imageView.layer.cornerRadius = 10.0
-        
+
+        let key = ImageCell.cacheKey(for: imageData)
+        if let image = Self.thumbnailCache.object(forKey: key) {
+            imageView.image = image
+            return imageView
+        }
+        // decoding a photo takes milliseconds for every row on a device, so the list doesn't wait for it
+        // on the main queue, the thumbnail appears once it is decoded
+        DispatchQueue.global(qos: .userInitiated).async { [weak self, weak imageView] in
+            let image = UIImage.downsampled(from: imageData, maxPixelSize: maxPixelSize)
+            if let image {
+                let cost = image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0
+                Self.thumbnailCache.setObject(image, forKey: key, cost: cost)
+            }
+            DispatchQueue.main.async {
+                // only if the cell still shows this photo
+                guard let self, let imageView, self.accessoryView === imageView else { return }
+                if let image {
+                    imageView.image = image
+                } else {
+                    // not an image, show no accessory like before
+                    self.accessoryView = nil
+                }
+            }
+        }
         return imageView
     }
 }

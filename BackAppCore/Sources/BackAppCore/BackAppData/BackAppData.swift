@@ -107,6 +107,8 @@ public extension BackAppData {
 
     /// Saves (inserts or updates) a record. When the method returns, the
     /// record is present in the database, and its id is not nil.
+    /// - Parameter completion: called synchronously on the caller's thread before the method returns
+    /// - Note: saving a recipe posts `.recipesChanged` on the main queue (synchronously when called on main)
     func insert<T:BakingRecipeRecord>(_ record: inout T, completion: ((Error?) -> Void)? = nil) {
         do {
             try dbWriter.write { db in
@@ -120,14 +122,16 @@ public extension BackAppData {
             if let completion = completion {
                 completion(error)
             }
+            return
         }
         
-        if record is Recipe, !databaseAutoUpdatesDisabled {
-            NotificationCenter.default.post(name: .recipesChanged, object: nil)
+        if record is Recipe {
+            BackAppData.postOnMain(.recipesChanged)
         }
     }
     
     /// updates a record
+    /// - Parameter completion: called synchronously on the caller's thread before the method returns
     func update<T:BakingRecipeRecord>(_ record: T, completion: ((Error?) -> Void)? = nil) {
         do {
             try dbWriter.write { db in
@@ -145,18 +149,21 @@ public extension BackAppData {
     }
     
     /// delete the specified record and returns wether the deletion was succesfull
+    /// - Note: deleting a recipe posts `.homeShouldPopSplitVC` on the main queue after the transaction
+    ///   (synchronously when called on main), never inside it: observers may read the database.
     func delete<T:BakingRecipeRecord>(_ record: T) {
         do {
-            try dbWriter.write { db in
-                _ = try record.delete(db)
-
-                if let recipe = record as? Recipe {
-                    //dissmiss splitVC if it shows the deleted recipe, the object is the id of the deleted recipe
-                    NotificationCenter.default.post(name: .homeShouldPopSplitVC, object: recipe.id)
-                }
+            _ = try dbWriter.write { db in
+                try record.delete(db)
             }
         } catch {
             print(error.localizedDescription)
+            return
+        }
+
+        if let recipe = record as? Recipe {
+            //dissmiss splitVC if it shows the deleted recipe, the object is the id of the deleted recipe
+            BackAppData.postOnMain(.homeShouldPopSplitVC, object: recipe.id)
         }
     }
 
@@ -183,24 +190,30 @@ public extension BackAppData {
     }
     
     /// move Records (change their number) so their sorted order changes
+    ///
+    /// The new numbers are written synchronously in one transaction (a few UPDATEs), so the next move
+    /// already sees this order and observations never see a half-renumbered list.
     internal func moveRecord<T: BakingRecipeRecord>(in array: [T] ,from source: Int, to destination: Int) {
-        DispatchQueue.global(qos: .userInteractive).async {
-            databaseAutoUpdatesDisabled = true
-            var recordIds = array.map { $0.id }
-            
-            let removedRecord = recordIds.remove(at: source)
-            recordIds.insert(removedRecord, at: destination)
-            
-            var number = 0
-            for id in recordIds {
-                // the record can be deleted while this runs in the background
-                guard let id, var record: T = self.record(with: id) else { continue }
-                self.updateChanges(for: &record) { record in
-                    record.number = number
+        var recordIds = array.map { $0.id }
+        guard recordIds.indices.contains(source), recordIds.indices.contains(destination) else { return }
+
+        let removedRecord = recordIds.remove(at: source)
+        recordIds.insert(removedRecord, at: destination)
+
+        do {
+            try dbWriter.write { db in
+                var number = 0
+                for id in recordIds {
+                    guard let id else { continue }
+                    // a record that was deleted in the meantime updates no row and gets no number
+                    let changedRows = try T.filter(key: id).updateAll(db, Column("number").set(to: number))
+                    if changedRows > 0 {
+                        number += 1
+                    }
                 }
-                number += 1
             }
-            databaseAutoUpdatesDisabled = false
+        } catch {
+            print(error.localizedDescription)
         }
     }
 

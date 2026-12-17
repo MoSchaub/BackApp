@@ -19,7 +19,8 @@ protocol RecipeListViewDelegate {
 
     func presentRoomTempSheet(from recipeListViewController: RecipeListViewController)
 
-    func presentImportAlert(from recipeListViewController: RecipeListViewController)
+    /// shows the outcome of an import, `title` and `message` come from the `.alertShouldBePresented` notification
+    func presentImportAlert(title: String, message: String, from recipeListViewController: RecipeListViewController)
 
     func editRecipeViewController(for recipeId: Int64) -> EditRecipeViewController
 

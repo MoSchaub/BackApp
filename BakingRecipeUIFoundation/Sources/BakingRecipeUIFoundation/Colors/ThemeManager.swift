@@ -10,6 +10,9 @@
 
 import UIKit
 
+/// Registers the theme on UIKit's appearance proxies and the `UIColor` theme colors,
+/// so it is only used from the main actor (its only caller is `RecipeListViewController`).
+@MainActor
 public final class ThemeManager {
     
     public static let `default` = ThemeManager()

@@ -75,19 +75,22 @@ internal class BackAppVC: UITableViewController{
     
     internal func attachPublishers() {
         NotificationCenter.default.publisher(for: .fieldDoneButtonItemShouldBeDisplayed)
-            .sink { notification in
+            .sink { [weak self] notification in
+                guard let self = self else { return }
                 if let textField = notification.object as? UITextField {
                     self.editingTextField = textField
                 }
             }.store(in: &tokens)
         NotificationCenter.default.publisher(for: .fieldDoneButtonItemShouldBeRemoved)
-            .sink { _ in
+            .sink { [weak self] _ in
+                guard let self = self else { return }
                 self.editingTextField = nil
             }
             .store(in: &tokens)
 
         NotificationCenter.default.publisher(for: .viewDoneButtonItemShouldBeDisplayed)
-            .sink { notification in
+            .sink { [weak self] notification in
+                guard let self = self else { return }
                 if let tuple = notification.object as? (textView: UITextView, undo: UIBarButtonItem, redo: UIBarButtonItem) {
                     self.editingTextView = tuple.textView
                     self.undoButton = tuple.undo
@@ -96,7 +99,8 @@ internal class BackAppVC: UITableViewController{
             }
             .store(in: &tokens)
         NotificationCenter.default.publisher(for: .viewDoneButtonItemShouldBeRemoved)
-            .sink { _ in
+            .sink { [weak self] _ in
+                guard let self = self else { return }
                 self.editingTextView = nil
                 self.redoButton = nil
                 self.undoButton = nil

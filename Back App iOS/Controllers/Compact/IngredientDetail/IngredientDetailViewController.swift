@@ -88,20 +88,23 @@ private extension IngredientDetailViewController {
     
     ///create the diffableDataSource
     func makeDiffableDataSource() -> IngredientDetailDataSource {
-    
-        /// format func for amountCell
-        func format(amountText: String) -> String {
-            guard let mass = Double(amountText.trimmingCharacters(in: .letters).trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")) else { return self.ingredient.formattedAmount }
-            ingredient.mass = mass
-            return ingredient.formatted(rest: amountText)
-        }
-        return IngredientDetailDataSource(tableView: tableView) { (tableView, indexPath, textItem) -> UITableViewCell? in
+
+        return IngredientDetailDataSource(tableView: tableView) { [weak self] (tableView, indexPath, textItem) -> UITableViewCell? in
+            guard let self else { return nil }
+
+            /// format func for amountCell
+            func format(amountText: String) -> String {
+                guard let mass = Double(amountText.trimmingCharacters(in: .letters).trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")) else { return self.ingredient.formattedAmount }
+                self.ingredient.mass = mass
+                return self.ingredient.formatted(rest: amountText)
+            }
+
             if textItem is TextFieldItem, let cell = tableView.dequeueReusableCell(withIdentifier: Strings.nameCell, for: indexPath) as? TextFieldCell {
                 cell.textField.text = self.ingredient.name
                 cell.textField.placeholder = Strings.name
                 cell.textField.accessibilityIdentifier = AccessibilityID.nameField
-                cell.textChanged = { text in
-                    self.ingredient.name = text
+                cell.textChanged = { [weak self] text in
+                    self?.ingredient.name = text
                 }
                 return cell
             } else if textItem is AmountItem {
@@ -186,8 +189,8 @@ extension IngredientDetailViewController {
             
             self.reloadTypeHeader()
             
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                self.collapseTypeSection()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+                self?.collapseTypeSection()
             }
         }
     }

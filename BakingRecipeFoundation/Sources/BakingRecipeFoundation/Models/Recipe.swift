@@ -444,8 +444,10 @@ public extension Recipe {
     }
     
     //reorderSteps to make sense
-    func reorderedSteps(writer: DatabaseWriter) -> [Step] {
-        (try? writer.write { db in
+    /// - Note: only reads, so it uses a read access (a `DatabaseWriter` is also a `DatabaseReader`);
+    ///   a read doesn't wait behind pending writes like `writer.write` did.
+    func reorderedSteps(reader: DatabaseReader) -> [Step] {
+        (try? reader.read { db in
             try reoderedSteps(db: db)
         }) ?? []
     }
@@ -486,15 +488,18 @@ extension Recipe {
             let steps = (try? recipe.notSubsteps(db: db)) ?? []
 
             recipe.id = nil
-            try! recipe.insert(db)
+            // `try` instead of `try!`: a failure rolls back the whole duplicate instead of crashing
+            try recipe.insert(db)
 
-            _ = steps.map { $0.duplicate(db: db, with: recipe.id!, superStepId: nil) }
+            for step in steps {
+                try step.duplicate(db: db, with: recipe.id!, superStepId: nil)
+            }
         }
     }
 }
 
 extension Step {
-    func duplicate(db: Database, with recipeId: Int64, superStepId: Int64?) {
+    func duplicate(db: Database, with recipeId: Int64, superStepId: Int64?) throws {
         var step = self
         let ingredients = (try? step.ingredients(db: db)) ?? []
         let substeps = step.sortedSubsteps(db: db)
@@ -502,19 +507,23 @@ extension Step {
         step.id = nil
         step.recipeId = recipeId
         step.superStepId = superStepId
-        try! step.insert(db)
+        try step.insert(db)
 
-        _ = ingredients.map { $0.duplicate(db: db, with: step.id!)}
-        _ = substeps.map { $0.duplicate(db: db, with: recipeId, superStepId: step.id!)}
+        for ingredient in ingredients {
+            try ingredient.duplicate(db: db, with: step.id!)
+        }
+        for substep in substeps {
+            try substep.duplicate(db: db, with: recipeId, superStepId: step.id!)
+        }
     }
 }
 
 extension Ingredient {
-    func duplicate(db: Database, with stepId: Int64) {
+    func duplicate(db: Database, with stepId: Int64) throws {
         var ingredient = self
 
         ingredient.id = nil
         ingredient.stepId = stepId
-        try! ingredient.insert(db)
+        try ingredient.insert(db)
     }
 }

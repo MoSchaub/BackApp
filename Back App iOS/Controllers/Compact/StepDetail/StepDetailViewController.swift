@@ -72,12 +72,14 @@ class StepDetailViewController: BackAppVC {
     override func attachPublishers() {
         super.attachPublishers()
         NotificationCenter.default.publisher(for: .listShouldUpdate)
-            .sink { _ in
+            .sink { [weak self] _ in
+                guard let self = self else { return }
                 self.updateDataSource(animated: false)
             }
             .store(in: &tokens)
         NotificationCenter.default.publisher(for: .stepChanged)
-            .sink { _ in
+            .sink { [weak self] _ in
+                guard let self = self else { return }
                 self.updateDataSource(animated: false)
             }
             .store(in: &tokens)
@@ -389,14 +391,7 @@ private extension StepDetailViewController {
     
     ///create the diffableDataSource
     func makeDiffableDataSource() -> StepDetailDataSource {
-        
-        func dequeueAndSetupDetailCell<Cell: CustomCell>(at indexPath: IndexPath, withIdentifier: String, with detailItem: DetailItem) -> Cell {
-            let cell = tableView.dequeueReusableCell(withIdentifier: withIdentifier, for: indexPath) as! Cell
-            cell.textLabel?.text = detailItem.text
-            cell.detailTextLabel?.text = detailItem.detailLabel
-            return cell
-        }
-        
+
         // MARK: Creating Cells
         
         return StepDetailDataSource(tableView: tableView, appData: appData,
@@ -405,7 +400,17 @@ private extension StepDetailViewController {
         }, set: { newStep in
             self.step = newStep
         }),
-                                    cellProvider: { (tableView, indexPath, item) -> UITableViewCell? in
+                                    cellProvider: { [weak self] (tableView, indexPath, item) -> UITableViewCell? in
+            guard let self else { return nil }
+
+            // uses the closure's `tableView` parameter, so it doesn't capture self
+            func dequeueAndSetupDetailCell<Cell: CustomCell>(at indexPath: IndexPath, withIdentifier: String, with detailItem: DetailItem) -> Cell {
+                let cell = tableView.dequeueReusableCell(withIdentifier: withIdentifier, for: indexPath) as! Cell
+                cell.textLabel?.text = detailItem.text
+                cell.detailTextLabel?.text = detailItem.detailLabel
+                return cell
+            }
+
             if let textFieldItem = item as? TextFieldItem {
                 // notes or name
                 
@@ -414,8 +419,8 @@ private extension StepDetailViewController {
                     cell.textField.text = textFieldItem.text
                     cell.textField.placeholder = Strings.name
                     cell.textField.accessibilityIdentifier = AccessibilityID.nameField
-                    cell.textChanged = { text in
-                        self.step.name = text
+                    cell.textChanged = { [weak self] text in
+                        self?.step.name = text
                     }
                     return cell
                 } else {

@@ -39,7 +39,7 @@ class MockDelegate: RecipeListViewDelegate {
         
     }
     
-    func presentImportAlert(from recipeListViewController: Back_App.RecipeListViewController) {
+    func presentImportAlert(title: String, message: String, from recipeListViewController: Back_App.RecipeListViewController) {
         
     }
     
