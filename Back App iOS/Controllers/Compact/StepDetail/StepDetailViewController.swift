@@ -392,13 +392,17 @@ private extension StepDetailViewController {
     ///create the diffableDataSource
     func makeDiffableDataSource() -> StepDetailDataSource {
 
+        // the data source only reads the step's id, which never changes; once this screen is gone
+        // the binding returns the last step read from the database and the setter doesn't save anything
+        let fallbackStep = self.lastKnownStep
+
         // MARK: Creating Cells
-        
+
         return StepDetailDataSource(tableView: tableView, appData: appData,
-                                    step: Binding(get: {
-            self.step
-        }, set: { newStep in
-            self.step = newStep
+                                    step: Binding(get: { [weak self] in
+            self?.step ?? fallbackStep
+        }, set: { [weak self] newStep in
+            self?.step = newStep
         }),
                                     cellProvider: { [weak self] (tableView, indexPath, item) -> UITableViewCell? in
             guard let self else { return nil }
@@ -426,7 +430,11 @@ private extension StepDetailViewController {
                 } else {
                     // notes
                     return TextViewCell(
-                        textContent: Binding(get: { self.step.notes }, set: { newText in  self.step.notes = newText; self.updateNotes() }),
+                        textContent: Binding(get: { [weak self] in self?.step.notes ?? "" }, set: { [weak self] newText in
+                            guard let self else { return }
+                            self.step.notes = newText
+                            self.updateNotes()
+                        }),
                         placeholder: Strings.notes,
                         reuseIdentifier: Strings.notesCell
                     )

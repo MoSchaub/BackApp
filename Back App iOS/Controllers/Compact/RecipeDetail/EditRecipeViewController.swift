@@ -156,7 +156,9 @@ class EditRecipeViewController: BackAppVC {
     }
 
     override func setupToolbar() {
-        self.setUpItemToolbar(item1: shareItem(), item2: favouriteItem(), item3: deleteItem(), openSettings: {
+        // the handler is stored on this controller, so it mustn't keep it alive
+        self.setUpItemToolbar(item1: shareItem(), item2: favouriteItem(), item3: deleteItem(), openSettings: { [weak self] in
+            guard let self else { return }
             self.present(SettingsViewController.makeSheet(appData: self.appData), animated: true)
         })
     }
@@ -223,7 +225,9 @@ private extension EditRecipeViewController {
             } else if let amountItem = item as? AmountItem {
 
                 //amount cell
-                return AmountCell(text: amountItem.text, reuseIdentifier: Strings.amountCell) { timesText in
+                return AmountCell(text: amountItem.text, reuseIdentifier: Strings.amountCell) { [weak self] timesText in
+                    // the screen is gone, there is no recipe to update, leave the text as it is
+                    guard let self else { return timesText }
                     guard Double(timesText.trimmingCharacters(in: .letters).trimmingCharacters(in: .whitespacesAndNewlines)) != nil else { return self.recipe.timesText}
                     self.recipe.times = Decimal(floatLiteral: Double(timesText.trimmingCharacters(in: .letters).trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0)
                     return self.recipe.timesText
@@ -231,7 +235,11 @@ private extension EditRecipeViewController {
             } else if item is InfoItem{
 
                 //info cell
-                return TextViewCell(textContent: Binding(get: { self.recipe.info}, set: { self.recipe.info = $0; self.updateInfo(indexPath: indexPath) }), placeholder: Strings.info, reuseIdentifier: Strings.infoCell, isEditable: true)
+                return TextViewCell(textContent: Binding(get: { [weak self] in self?.recipe.info ?? "" }, set: { [weak self] newInfo in
+                    guard let self else { return }
+                    self.recipe.info = newInfo
+                    self.updateInfo(indexPath: indexPath)
+                }), placeholder: Strings.info, reuseIdentifier: Strings.infoCell, isEditable: true)
             } else if let infoStripItem = item as? InfoStripItem {
 
                 //infostrip

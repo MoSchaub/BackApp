@@ -17,39 +17,53 @@ extension BackAppData {
     
     /// Creates a new `BackAppData` for tests and debugging.
     ///
-    /// - Warning: Every call opens a **new** `DatabasePool` on the same `db.sqlite` file as `shared`
-    ///   (it does not return `shared`). Writes through one pool are visible to reads through the others, but a
-    ///   `ValueObservation` started on one pool does not notice writes made through another, and resetting
-    ///   deletes the recipes every other instance sees. Tests using it must therefore run serialized.
+    /// The returned value is a new `BackAppData` (it is not `shared` itself), but it is backed by the same
+    /// single `DatabasePool` as `shared`, so writes and `ValueObservation`s are shared across all instances.
+    ///
+    /// - Warning: Resetting (or requesting the testing recipe) deletes the recipes every other instance sees,
+    ///   including `shared`. Tests using it must therefore still run serialized.
     ///   It is not backed by an in-memory or temporary database because tests mix it with `BackAppData.shared`
     ///   and expect both to see the same data.
     public static func shared(includeTestingRecipe: Bool = false, resetDatabase: Bool = false) -> BackAppData {
         return makeShared(includeTestingRecipe: includeTestingRecipe, resetDatabase: resetDatabase)
     }
-    
+
+    /// The one `DatabasePool` on `db.sqlite` for the whole process.
+    ///
+    /// GRDB requires a single pool per database file per process, so every `BackAppData` created by
+    /// `makeShared` uses this pool. Static lets are initialized lazily and exactly once (thread-safe),
+    /// and both `DatabasePool` and `any Error` are `Sendable`, so the `Result` is `Sendable` too.
+    private static let sharedDatabasePool: Result<DatabasePool, any Error> = Result {
+        try makeSharedDatabasePool()
+    }
+
+    private static func makeSharedDatabasePool() throws -> DatabasePool {
+        // Pick a folder for storing the SQLite database, as well as
+        // the various temporary files created during normal database
+        // operations (https://sqlite.org/tempfiles.html).
+        let fileManager = FileManager()
+        let folderURL = try fileManager
+            .url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+            .appendingPathComponent("database", isDirectory: true)
+
+        // Create the database folder if needed
+        try fileManager.createDirectory(at: folderURL, withIntermediateDirectories: true)
+
+        // Connect to a database on disk
+        // See https://github.com/groue/GRDB.swift/blob/master/README.md#database-connections
+        let dbURL = folderURL.appendingPathComponent("db.sqlite")
+        // Wait instead of failing with SQLITE_BUSY when other processes
+        // (e.g. the app and a UI test runner) access the same file.
+        var configuration = Configuration()
+        configuration.busyMode = .timeout(5)
+        return try DatabasePool(path: dbURL.path, configuration: configuration)
+    }
+
     private static func makeShared(includeTestingRecipe: Bool = false, resetDatabase: Bool = false) -> BackAppData {
         do {
-            // Pick a folder for storing the SQLite database, as well as
-            // the various temporary files created during normal database
-            // operations (https://sqlite.org/tempfiles.html).
-            let fileManager = FileManager()
-            let folderURL = try fileManager
-                .url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-                .appendingPathComponent("database", isDirectory: true)
-            
-            // Create the database folder if needed
-            try fileManager.createDirectory(at: folderURL, withIntermediateDirectories: true)
-            
-            // Connect to a database on disk
-            // See https://github.com/groue/GRDB.swift/blob/master/README.md#database-connections
-            let dbURL = folderURL.appendingPathComponent("db.sqlite")
-            // Wait instead of failing with SQLITE_BUSY when several connections
-            // (app + tests, or multiple shared() calls) access the same file.
-            var configuration = Configuration()
-            configuration.busyMode = .timeout(5)
-            let dbPool = try DatabasePool(path: dbURL.path, configuration: configuration)
-            
-            // Create the AppDatabase
+            let dbPool = try sharedDatabasePool.get()
+
+            // Create the AppDatabase (re-running the migrator on an already migrated pool is a no-op)
             let appData = try BackAppData(dbPool)
             
             // adds the bundled example recipes for new users in their language (falls back to english)

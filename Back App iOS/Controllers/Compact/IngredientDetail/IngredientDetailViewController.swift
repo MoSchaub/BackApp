@@ -92,8 +92,10 @@ private extension IngredientDetailViewController {
         return IngredientDetailDataSource(tableView: tableView) { [weak self] (tableView, indexPath, textItem) -> UITableViewCell? in
             guard let self else { return nil }
 
-            /// format func for amountCell
-            func format(amountText: String) -> String {
+            /// format func for amountCell, the cell keeps it, so it mustn't keep this screen alive
+            let format: (String) -> String = { [weak self] amountText in
+                // the screen is gone, there is no ingredient to update, leave the text as it is
+                guard let self else { return amountText }
                 guard let mass = Double(amountText.trimmingCharacters(in: .letters).trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")) else { return self.ingredient.formattedAmount }
                 self.ingredient.mass = mass
                 return self.ingredient.formatted(rest: amountText)
@@ -109,7 +111,8 @@ private extension IngredientDetailViewController {
                 return cell
             } else if textItem is AmountItem {
 
-                return AmountCell(ingredient: self.ingredient, reuseIdentifier: Strings.amountCell, format: format) {
+                return AmountCell(ingredient: self.ingredient, reuseIdentifier: Strings.amountCell, format: format) { [weak self] in
+                    guard let self else { return }
                     DispatchQueue.main.async {
                         self.updateDataSource(animated: false)
                     }

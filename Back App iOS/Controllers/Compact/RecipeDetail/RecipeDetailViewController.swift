@@ -287,7 +287,8 @@ class RecipeDetailViewController: UITableViewController {
         edit.accessibilityIdentifier = AccessibilityID.editRecipeButton
 
         //setup toolbar / navbar
-        setUpItemToolbar(item1: share, item2: favourite, item3: edit) {
+        setUpItemToolbar(item1: share, item2: favourite, item3: edit) { [weak self] in
+            guard let self else { return }
             self.present(SettingsViewController.makeSheet(appData: self.editVC.appData), animated: true)
         }
     }
