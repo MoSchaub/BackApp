@@ -85,11 +85,11 @@ extension RecipeListCoordinator {
         recipeListViewController.present(hostingController, animated: true)
     }
 
-    func presentImportAlert(from recipeListViewController: RecipeListViewController) {
+    func presentImportAlert(title: String, message: String, from recipeListViewController: RecipeListViewController) {
         DispatchQueue.main.async { //force to main thread since this is ui code
 
             //create the alert
-            let alert = UIAlertController(title: inputAlertTitle, message: inputAlertMessage, preferredStyle: .alert)
+            let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
 
             //add the "ok" action/option/button
             alert.addAction(UIAlertAction(title: Strings.Alert_ActionOk, style: .default, handler: { _ in

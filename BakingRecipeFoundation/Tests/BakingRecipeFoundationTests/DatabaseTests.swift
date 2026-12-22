@@ -452,7 +452,7 @@ struct ScheduleTests {
         let dbQueue = try makeDatabase()
         let (recipe, _) = try dbQueue.write { try insertMultilayerRecipe($0) }
 
-        let reordered = recipe.reorderedSteps(writer: dbQueue)
+        let reordered = recipe.reorderedSteps(reader: dbQueue)
         #expect(reordered.map(\.name) == ["s1sub2subsub", "s1sub2sub", "s1sub1sub", "s1sub1", "s1sub2", "Schritt", "s2"])
         #expect(reordered.map(\.number) == Array(1...7))
     }

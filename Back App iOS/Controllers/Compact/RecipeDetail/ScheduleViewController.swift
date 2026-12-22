@@ -84,8 +84,10 @@ private extension ScheduleViewController {
         var snapshot = NSDiffableDataSourceSnapshot<Int, StepItem>() // create the snapshot
         
         snapshot.appendSections(sections) //append sections
+        // read the steps once, not once per section
+        let stepItems = self.recipe.allReoderedStepItems(appData: self.appData)
         for section in sections {
-            snapshot.appendItems([self.recipe.allReoderedStepItems(appData: self.appData)[section]], toSection: section)
+            snapshot.appendItems([stepItems[section]], toSection: section)
         }
         completion(snapshot)
     }

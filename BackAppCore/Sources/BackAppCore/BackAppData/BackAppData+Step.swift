@@ -52,35 +52,35 @@ public extension BackAppData {
     /// substeps always stay with their superstep. Afterwards the numbers of all steps are stored in the
     /// displayed order, so the next move uses matching rows.
     /// - Parameter completion: called on the main queue once the new order is stored (or the move was rejected),
-    /// so the table can be rebuilt from the database
+    /// so the table can be rebuilt from the database.
+    /// - Note: The write is synchronous (a few UPDATEs in one transaction), so the new order is stored when this
+    /// method returns and the next move or read already sees it. The completion is still dispatched to the main
+    /// queue asynchronously: the caller is UITableView's `moveRowAt`, and reloading the table from inside it,
+    /// before UIKit has finished the move, is not safe.
     func moveStep(with recipeId: Int64, from source: Int, to destination: Int, completion: (() -> Void)? = nil) {
-        var rows = reorderedSteps(for: recipeId)
-        guard rows.indices.contains(source), rows.indices.contains(destination),
-              let recipe = record(with: recipeId, of: Recipe.self) else {
-            DispatchQueue.main.async { completion?() }
-            return
-        }
+        do {
+            try self.dbWriter.write { db in
+                // read the rows in the same transaction, so they match the stored order
+                guard let recipe = try Recipe.fetchOne(db, id: recipeId) else { return }
+                var rows = try recipe.reoderedSteps(db: db)
+                guard rows.indices.contains(source), rows.indices.contains(destination) else { return }
 
-        rows.insert(rows.remove(at: source), at: destination)
-        let topLevelStepIds = rows.filter { $0.superStepId == nil }.compactMap(\.id)
+                rows.insert(rows.remove(at: source), at: destination)
+                let topLevelStepIds = rows.filter { $0.superStepId == nil }.compactMap(\.id)
 
-        DispatchQueue.global(qos: .userInteractive).async {
-            do {
-                try self.dbWriter.write { db in
-                    for (number, id) in topLevelStepIds.enumerated() {
-                        try Step.filter(key: id).updateAll(db, Step.Columns.number.set(to: number))
-                    }
-
-                    // group the substeps with their superstep again and store that order
-                    for (number, step) in try recipe.reoderedSteps(db: db).enumerated() {
-                        try Step.filter(key: step.id).updateAll(db, Step.Columns.number.set(to: number))
-                    }
+                for (number, id) in topLevelStepIds.enumerated() {
+                    try Step.filter(key: id).updateAll(db, Step.Columns.number.set(to: number))
                 }
-            } catch {
-                print(error.localizedDescription)
+
+                // group the substeps with their superstep again and store that order
+                for (number, step) in try recipe.reoderedSteps(db: db).enumerated() {
+                    try Step.filter(key: step.id).updateAll(db, Step.Columns.number.set(to: number))
+                }
             }
-            DispatchQueue.main.async { completion?() }
+        } catch {
+            print(error.localizedDescription)
         }
+        DispatchQueue.main.async { completion?() }
     }
     
 }
@@ -90,7 +90,8 @@ public extension BackAppData {
     
     ///func to reduce code duplication
     private func findStepAndReturnAttribute<T>(for stepId: Int64, failValue: T, successCompletion: ((Step) -> T) ) -> T {
-        guard let step = self.allSteps.first(where: { $0.id == stepId }) else {
+        // fetch only this step instead of all steps
+        guard let step = self.record(with: stepId, of: Step.self) else {
             return failValue
         }
         

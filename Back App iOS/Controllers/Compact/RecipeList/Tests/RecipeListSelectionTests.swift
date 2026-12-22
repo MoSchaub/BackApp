@@ -136,7 +136,7 @@ struct RecipeListSelectionTests {
         let showsNewRecipe = { sut.dataSource.indexPath(forRecipeId: newRecipeId) != nil }
         try await waitUntil { !showsNewRecipe() }
         // the notification about the deletion is handled asynchronously on the main queue
-        try await Task.sleep(nanoseconds: 100_000_000)
+        await HostSceneTests.drainMainQueue()
         #expect(!showsNewRecipe())
         #expect(sut.shownRecipeId == recipeId)
         #expect(selectedIndexPath == recipeIndexPath)

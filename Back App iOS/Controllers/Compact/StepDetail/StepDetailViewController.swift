@@ -72,12 +72,14 @@ class StepDetailViewController: BackAppVC {
     override func attachPublishers() {
         super.attachPublishers()
         NotificationCenter.default.publisher(for: .listShouldUpdate)
-            .sink { _ in
+            .sink { [weak self] _ in
+                guard let self = self else { return }
                 self.updateDataSource(animated: false)
             }
             .store(in: &tokens)
         NotificationCenter.default.publisher(for: .stepChanged)
-            .sink { _ in
+            .sink { [weak self] _ in
+                guard let self = self else { return }
                 self.updateDataSource(animated: false)
             }
             .store(in: &tokens)
@@ -389,23 +391,30 @@ private extension StepDetailViewController {
     
     ///create the diffableDataSource
     func makeDiffableDataSource() -> StepDetailDataSource {
-        
-        func dequeueAndSetupDetailCell<Cell: CustomCell>(at indexPath: IndexPath, withIdentifier: String, with detailItem: DetailItem) -> Cell {
-            let cell = tableView.dequeueReusableCell(withIdentifier: withIdentifier, for: indexPath) as! Cell
-            cell.textLabel?.text = detailItem.text
-            cell.detailTextLabel?.text = detailItem.detailLabel
-            return cell
-        }
-        
+
+        // the data source only reads the step's id, which never changes; once this screen is gone
+        // the binding returns the last step read from the database and the setter doesn't save anything
+        let fallbackStep = self.lastKnownStep
+
         // MARK: Creating Cells
-        
+
         return StepDetailDataSource(tableView: tableView, appData: appData,
-                                    step: Binding(get: {
-            self.step
-        }, set: { newStep in
-            self.step = newStep
+                                    step: Binding(get: { [weak self] in
+            self?.step ?? fallbackStep
+        }, set: { [weak self] newStep in
+            self?.step = newStep
         }),
-                                    cellProvider: { (tableView, indexPath, item) -> UITableViewCell? in
+                                    cellProvider: { [weak self] (tableView, indexPath, item) -> UITableViewCell? in
+            guard let self else { return nil }
+
+            // uses the closure's `tableView` parameter, so it doesn't capture self
+            func dequeueAndSetupDetailCell<Cell: CustomCell>(at indexPath: IndexPath, withIdentifier: String, with detailItem: DetailItem) -> Cell {
+                let cell = tableView.dequeueReusableCell(withIdentifier: withIdentifier, for: indexPath) as! Cell
+                cell.textLabel?.text = detailItem.text
+                cell.detailTextLabel?.text = detailItem.detailLabel
+                return cell
+            }
+
             if let textFieldItem = item as? TextFieldItem {
                 // notes or name
                 
@@ -414,14 +423,18 @@ private extension StepDetailViewController {
                     cell.textField.text = textFieldItem.text
                     cell.textField.placeholder = Strings.name
                     cell.textField.accessibilityIdentifier = AccessibilityID.nameField
-                    cell.textChanged = { text in
-                        self.step.name = text
+                    cell.textChanged = { [weak self] text in
+                        self?.step.name = text
                     }
                     return cell
                 } else {
                     // notes
                     return TextViewCell(
-                        textContent: Binding(get: { self.step.notes }, set: { newText in  self.step.notes = newText; self.updateNotes() }),
+                        textContent: Binding(get: { [weak self] in self?.step.notes ?? "" }, set: { [weak self] newText in
+                            guard let self else { return }
+                            self.step.notes = newText
+                            self.updateNotes()
+                        }),
                         placeholder: Strings.notes,
                         reuseIdentifier: Strings.notesCell
                     )

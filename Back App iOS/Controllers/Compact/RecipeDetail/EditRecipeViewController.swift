@@ -14,8 +14,12 @@ class EditRecipeViewController: BackAppVC {
     // class for managing table creation and updates
     private(set) lazy var dataSource = makeDataSource()
 
-    // queue for performing image compression
-    private lazy var compressionQueue = OperationQueue()
+    // queue for performing image compression, serial so an older photo can't finish after and replace a newer one
+    private lazy var compressionQueue: OperationQueue = {
+        let queue = OperationQueue()
+        queue.maxConcurrentOperationCount = 1
+        return queue
+    }()
 
     // for picking images
     private var imagePickerController: UIImagePickerController?
@@ -32,12 +36,14 @@ class EditRecipeViewController: BackAppVC {
             // after the recipe was deleted the getter returns the example, a cell can still report a change then
             guard newValue.id == recipeId else { return }
             if newValue != self.recipe {
-                appData.update(newValue) { error in
+                // `update` writes synchronously, so the completion runs right here on the caller, which is the main queue
+                appData.update(newValue) { [weak self] error in
+                    guard let self = self else { return }
                     self.updateNavBar()
                     // nothing was saved, e.g. the recipe was deleted while a cell still reported a change
                     guard error == nil else { return }
-                    // the completion runs on the database queue, the first input builds the recipe's detail screen
-                    DispatchQueue.main.async { self.registerUserInput() }
+                    // the first input builds the recipe's detail screen, do that after the setter returned
+                    DispatchQueue.main.async { [weak self] in self?.registerUserInput() }
                 }
             }
         }
@@ -150,7 +156,9 @@ class EditRecipeViewController: BackAppVC {
     }
 
     override func setupToolbar() {
-        self.setUpItemToolbar(item1: shareItem(), item2: favouriteItem(), item3: deleteItem(), openSettings: {
+        // the handler is stored on this controller, so it mustn't keep it alive
+        self.setUpItemToolbar(item1: shareItem(), item2: favouriteItem(), item3: deleteItem(), openSettings: { [weak self] in
+            guard let self else { return }
             self.present(SettingsViewController.makeSheet(appData: self.appData), animated: true)
         })
     }
@@ -173,20 +181,26 @@ class EditRecipeViewController: BackAppVC {
         super.attachPublishers()
         // only react to this table's data source, other edit screens may show different recipes
         NotificationCenter.default.publisher(for: .editRecipeShouldUpdate, object: dataSource)
-            .sink { _ in
+            .sink { [weak self] _ in
+                guard let self = self else { return }
                 self.updateStepSection()
             }
             .store(in: &tokens)
         NotificationCenter.default.publisher(for: .horizontalSizeClassDidChange)
-            .sink { _ in
+            .sink { [weak self] _ in
+                guard let self = self else { return }
                 self.updateNavBar()
             }
             .store(in: &tokens)
-        Standarts.standartsChangedPublisher.sink { _ in
-            var snapshot = self.dataSource.snapshot()
-            snapshot.reloadSections([.steps])
-            self.dataSource.apply(snapshot)
-        }.store(in: &tokens)
+        Standarts.standartsChangedPublisher
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self = self else { return }
+                var snapshot = self.dataSource.snapshot()
+                snapshot.reloadSections([.steps])
+                self.dataSource.apply(snapshot)
+            }
+            .store(in: &tokens)
     }
 
 }
@@ -196,11 +210,12 @@ class EditRecipeViewController: BackAppVC {
 private extension EditRecipeViewController {
     /// create the dataSource for this VC and provide the recipe and various update fuctions
     private func makeDataSource() -> EditRecipeDataSource {
-        let dataSource = EditRecipeDataSource(tableView: self.tableView) { tableView, indexPath, item in
+        let dataSource = EditRecipeDataSource(tableView: self.tableView) { [weak self] tableView, indexPath, item in
+            guard let self else { return nil }
             if let textFieldItem = item as? TextFieldItem {
 
                 //name text field
-                let cell = TextFieldCell(text: textFieldItem.text, placeholder: Strings.name, reuseIdentifier: Strings.nameCell, textChanded: { self.recipe.name = $0 })
+                let cell = TextFieldCell(text: textFieldItem.text, placeholder: Strings.name, reuseIdentifier: Strings.nameCell, textChanded: { [weak self] in self?.recipe.name = $0 })
                 cell.textField.accessibilityIdentifier = AccessibilityID.nameField
                 return cell
             } else if let imageItem = item as? ImageItem {
@@ -210,7 +225,9 @@ private extension EditRecipeViewController {
             } else if let amountItem = item as? AmountItem {
 
                 //amount cell
-                return AmountCell(text: amountItem.text, reuseIdentifier: Strings.amountCell) { timesText in
+                return AmountCell(text: amountItem.text, reuseIdentifier: Strings.amountCell) { [weak self] timesText in
+                    // the screen is gone, there is no recipe to update, leave the text as it is
+                    guard let self else { return timesText }
                     guard Double(timesText.trimmingCharacters(in: .letters).trimmingCharacters(in: .whitespacesAndNewlines)) != nil else { return self.recipe.timesText}
                     self.recipe.times = Decimal(floatLiteral: Double(timesText.trimmingCharacters(in: .letters).trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0)
                     return self.recipe.timesText
@@ -218,7 +235,11 @@ private extension EditRecipeViewController {
             } else if item is InfoItem{
 
                 //info cell
-                return TextViewCell(textContent: Binding(get: { self.recipe.info}, set: { self.recipe.info = $0; self.updateInfo(indexPath: indexPath) }), placeholder: Strings.info, reuseIdentifier: Strings.infoCell, isEditable: true)
+                return TextViewCell(textContent: Binding(get: { [weak self] in self?.recipe.info ?? "" }, set: { [weak self] newInfo in
+                    guard let self else { return }
+                    self.recipe.info = newInfo
+                    self.updateInfo(indexPath: indexPath)
+                }), placeholder: Strings.info, reuseIdentifier: Strings.infoCell, isEditable: true)
             } else if let infoStripItem = item as? InfoStripItem {
 
                 //infostrip
@@ -421,11 +442,15 @@ private extension EditRecipeViewController {
     // changes the image of an recipe
     private func changeRecipeImage(to image: UIImage?) {
         compressionQueue.cancelAllOperations()
-        compressionQueue.addOperation {
+        compressionQueue.addOperation { [weak self] in
             do {
-                self.recipe.imageData  = try image?.fixOrientation().compressedDataToKb(value: 100)
-
-                self.appData.update(self.recipe) { _ in DispatchQueue.main.async { self.updateDataSource(animated: false) }}
+                // only the compression runs in the background, the recipe is read and saved on the main queue
+                let imageData = try image?.fixOrientation().compressedDataToKb(value: 100)
+                DispatchQueue.main.async {
+                    guard let self = self else { return }
+                    self.recipe.imageData = imageData
+                    self.updateDataSource(animated: false)
+                }
             } catch {
                 print(error.localizedDescription)
             }
