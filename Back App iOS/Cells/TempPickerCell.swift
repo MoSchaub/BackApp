@@ -86,7 +86,9 @@ private extension TempPickerCell {
 extension TempPickerCell: UIPickerViewDelegate, UIPickerViewDataSource {
     
     @objc private func updatePicker() {
-        tempPicker.selectRow(Int(delegate?.startValue(for: self) ?? Standarts.roomTemp) + TEMP_OFFSET, inComponent: 0, animated: false)
+        // the temperature of an imported step or ingredient can be outside of the wheel's range
+        let row = (delegate?.startValue(for: self) ?? Standarts.roomTemp) + Double(TEMP_OFFSET)
+        tempPicker.selectRow(Int(min(max(row, 0), Double(NUMBER_OF_TEMPS - 1))), inComponent: 0, animated: false)
     }
     
     public func numberOfComponents(in pickerView: UIPickerView) -> Int {

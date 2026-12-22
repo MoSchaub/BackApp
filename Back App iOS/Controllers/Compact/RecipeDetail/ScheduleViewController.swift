@@ -114,7 +114,7 @@ private extension ScheduleViewController {
     //calculate the factor
     private var factor: Double {
         let times = self.times ?? 1
-        let recipeTimes = self.recipe.times ?? 1
+        let recipeTimes = self.recipe.timesForScaling
         let devided = times/recipeTimes
         return Double.init(truncating: devided as NSNumber)
     }

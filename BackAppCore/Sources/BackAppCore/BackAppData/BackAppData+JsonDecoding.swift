@@ -66,7 +66,8 @@ public extension BackAppData {
             let message: String
             if let loadedData = url.loadData().data { //gets the data from the file at url
                 if let importedCount = self.importData(loadedData) { //import the data into the internal database
-                    title = Strings.success
+                    // 0 if the recipes couldn't be saved, e.g. because the device is full
+                    title = importedCount > 0 ? Strings.success : Strings.Alert_Error
                     message = Strings.recipesImported(importedCount)
                 } else {
                     title = Strings.Alert_Error
@@ -130,7 +131,10 @@ public extension BackAppData {
         let difficultyNumber = json[CodingKeys.difficulty.rawValue].intValue
         recipe.difficulty = Difficulty(rawValue: difficultyNumber) ?? .easy
         
-        recipe.times = Decimal(json[CodingKeys.times.rawValue].doubleValue)
+        // keep the default of one piece if the quantity is missing (exports leave it out when it isn't set) or 0
+        if let times = json[CodingKeys.times.rawValue].importableDouble(in: 0.001...1_000_000) {
+            recipe.times = Decimal(times)
+        }
         
         let imageString = json[CodingKeys.imageData.rawValue].stringValue
         if imageString != "" {
@@ -158,11 +162,11 @@ public extension BackAppData {
 
         step.name = json[CodingKeys.name.rawValue].stringValue
         
-        step.duration = json[CodingKeys.duration.rawValue].doubleValue
+        step.duration = json[CodingKeys.duration.rawValue].importableDouble(in: 0...JSON.maximumDuration) ?? 0
         
         step.number = json[CodingKeys.number.rawValue].intValue
         
-        if let temperature = json[CodingKeys.temperature.rawValue].double {
+        if let temperature = json[CodingKeys.temperature.rawValue].importableDouble(in: JSON.temperatureRange) {
             step.temperature = temperature
         }
         
@@ -203,7 +207,7 @@ public extension BackAppData {
         
         ingredient.number = json[CodingKeys.number.rawValue].intValue
         
-        if let temperature = json[CodingKeys.temperature.rawValue].double {
+        if let temperature = json[CodingKeys.temperature.rawValue].importableDouble(in: JSON.temperatureRange) {
             ingredient.temperature = temperature
         }
         
@@ -213,4 +217,22 @@ public extension BackAppData {
         return ingredient
     }
     
+}
+
+private extension JSON {
+    /// one year in seconds
+    static let maximumDuration: Double = 366 * 24 * 60 * 60
+
+    /// from absolute zero to hotter than any oven, in celsius
+    static let temperatureRange: ClosedRange<Double> = -273...1000
+
+    /// The number if it is in the range, otherwise nil.
+    ///
+    /// Files can contain any number, but numbers far out of range crash the app when they are
+    /// converted to `Int` or stored as `Decimal`, also on every later launch since they are saved.
+    func importableDouble(in range: ClosedRange<Double>) -> Double? {
+        // some files have numbers written as text
+        guard let value = double ?? string.flatMap(Double.init), range.contains(value) else { return nil }
+        return value
+    }
 }

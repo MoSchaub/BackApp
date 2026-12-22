@@ -74,7 +74,7 @@ public extension Step {
     
     /// duration of the step formatted with the right unit
     var formattedDuration: String {
-        Int(duration/60).formattedDuration
+        duration.wholeMinutes.formattedDuration
     }
     
     /// the temperature of the step formatted with Celsius

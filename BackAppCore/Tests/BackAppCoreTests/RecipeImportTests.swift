@@ -75,6 +75,61 @@ struct RecipeImportTests {
         #expect(alert.message.isEmpty == false, "The user should be told why nothing was imported")
     }
 
+    @Test("Numbers that are out of range don't crash the app", arguments: [
+        #"{"name": "Bread", "times": 1e200}"#,
+        #"{"name": "Bread", "times": 1e-200}"#,
+        #"{"name": "Bread", "times": -3}"#,
+        #"{"name": "Bread", "times": 1, "steps": [{"name": "Rest", "duration": 1e30, "temperature": 1e30}]}"#,
+        #"{"name": "Bread", "times": 1, "steps": [{"name": "Rest", "duration": -600}]}"#,
+    ])
+    func importingOutOfRangeNumbers(recipeJSON: String) throws {
+        #expect(appData.importData(Data(#"{"recipes": [\#(recipeJSON)]}"#.utf8)) == 1)
+
+        let recipe = try #require(appData.allRecipes.first)
+        #expect(recipe.times == 1)
+        for step in appData.allSteps {
+            #expect(step.duration == 0)
+            #expect(step.temperature == nil)
+        }
+        // what the recipe's screen shows
+        let recipeId = try #require(recipe.id)
+        _ = try #require(try appData.dbWriter.read { try appData.recipeInfo(recipeId: recipeId, db: $0) })
+    }
+
+    @Test("A recipe without a quantity, or with 0 pieces, is imported as one piece",
+          arguments: [#"{"name": "Bread"}"#, #"{"name": "Bread", "times": 0}"#])
+    func importingWithoutQuantity(recipeJSON: String) throws {
+        appData.importData(Data(#"{"recipes": [\#(recipeJSON)]}"#.utf8))
+        #expect(appData.allRecipes.map(\.times) == [1])
+    }
+
+    @Test("Quantities, durations and temperatures in range are imported unchanged")
+    func importingNumbersInRange() throws {
+        appData.importData(Data("""
+        {"recipes": [{"name": "Bread", "times": 1.5, "steps": [
+            {"name": "Cold rest", "duration": 432000, "temperature": -18, "number": 0},
+            {"name": "Bake", "duration": 90, "temperature": 450, "number": 1}
+        ]}]}
+        """.utf8))
+        #expect(appData.allRecipes.map(\.times) == [1.5])
+        #expect(appData.allSteps.map(\.duration) == [432000, 90])
+        #expect(appData.allSteps.map(\.temperature) == [-18, 450])
+    }
+
+    @Test("A recipe an earlier version stored with an invalid quantity can be read again")
+    func readingStoredInvalidQuantity() throws {
+        appData.importData(Data(#"{"recipes": [{"name": "Bread", "steps": [{"name": "Rest"}]}]}"#.utf8))
+        try appData.dbWriter.write { db in
+            try db.execute(sql: "UPDATE Recipe SET times = 'NaN'")
+            try db.execute(sql: "UPDATE Step SET duration = 1e30")
+        }
+        let recipe = try #require(appData.allRecipes.first)
+        #expect(recipe.times == nil)
+        #expect(recipe.timesForScaling == 1)
+        let recipeId = try #require(recipe.id)
+        _ = try #require(try appData.dbWriter.read { try appData.recipeInfo(recipeId: recipeId, db: $0) })
+    }
+
     // MARK: Helpers
 
     private func writeTemporaryFile(contents: String) throws -> URL {

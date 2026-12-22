@@ -158,7 +158,7 @@ extension ScheduleFormViewController: DecimalCellDelegate {
     }
     
     func standardValue(in cell: DecimalCell) -> Decimal {
-        self.recipe.times!
+        self.recipe.timesForScaling
     }
     
 }
