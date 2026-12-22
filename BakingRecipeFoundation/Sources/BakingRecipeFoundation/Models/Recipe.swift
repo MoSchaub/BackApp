@@ -71,10 +71,16 @@ public struct Recipe: BakingRecipeRecord {
         }
     }
     
+    /// the number of pieces to divide by when calculating amounts:
+    /// times is nil or 0 in old data and in imported files without a quantity, that counts as one piece
+    public var timesForScaling: Decimal {
+        guard let times, times > 0 else { return 1 }
+        return times
+    }
+
     /// timesText + indivialMass given a total Mass, e. g. 12 pieces, 11 g each
     public func timesTextWithIndivialMass(with totalMass: Double) -> String {
-        // times is nil in old data, like timesText count it as one piece then
-        let pieces = NSDecimalNumber(decimal: self.times ?? 1).doubleValue
+        let pieces = NSDecimalNumber(decimal: self.timesForScaling).doubleValue
         return Strings.piecesWithMass(self.timesText, mass: (totalMass/pieces).formattedMass)
     }
 
@@ -245,7 +251,9 @@ public extension Recipe {
         isFavorite = row[3]
         difficulty = Difficulty(rawValue: row[4]) ?? Difficulty.easy
         inverted = row[5]
-        times = row[6]
+        // not `row[6]`, which crashes if the value isn't a number: importing a file with an
+        // out of range quantity stored "NaN" up to version 1.4
+        times = Decimal.fromDatabaseValue(row[6] as DatabaseValue).flatMap { $0.isNaN ? nil : $0 }
         date = row[7]
         imageData = row[8]
         number = row[9]
@@ -326,7 +334,7 @@ public extension Recipe {
     private func totalDuration(db: Database) throws -> Int {
         var allTimes: Int = 0
         for step in try self.notSubsteps(db: db) {
-            allTimes += Int(try step.durationWithSubsteps(db: db)/60)
+            allTimes += try step.durationWithSubsteps(db: db).wholeMinutes
         }
         return allTimes
     }
