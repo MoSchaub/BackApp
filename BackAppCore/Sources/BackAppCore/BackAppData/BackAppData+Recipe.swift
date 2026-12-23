@@ -140,7 +140,7 @@ public extension BackAppData {
     ///count of all ingredients used in the recipe
     func numberOfAllIngredients(for recipeId: Int64) -> Int {
         (try? databaseReader.read { db in
-            try Int.fetchOne(db, sql: "SELECT COUNT( DISTINCT INGREDIENT.ID) FROM INGREDIENT LEFT JOIN STEP ON INGREDIENT.STEPID = STEP.ID WHERE STEP.ID IN (SELECT STEP.ID FROM STEP WHERE STEP.RECIPEID = \(recipeId))")
+            try Int.fetchOne(db, sql: "SELECT COUNT( DISTINCT INGREDIENT.ID) FROM INGREDIENT LEFT JOIN STEP ON INGREDIENT.STEPID = STEP.ID WHERE STEP.ID IN (SELECT STEP.ID FROM STEP WHERE STEP.RECIPEID = ?)", arguments: [recipeId])
         }) ?? 0
     }
     

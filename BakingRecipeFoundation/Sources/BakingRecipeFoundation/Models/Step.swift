@@ -183,13 +183,13 @@ extension DerivableRequest where RowDecoder == Step {
     ///     }
     public func orderedByNumber(with recipeId: Int64) -> Self {
         filter(by: recipeId)
-            .order(Step.Columns.number) // sort by number in ascending order (asc is the default)
+            .order(Step.Columns.number, Step.Columns.id) // the id keeps the order stable when numbers are equal
     }
 
     public func orderedSubstepsByDuration(of stepId: Int64, with recipeId: Int64) -> Self {
         filter(by: recipeId)
             .filter(Step.Columns.superStepId == stepId)
-            .order(Step.Columns.duration.desc)
+            .order(Step.Columns.duration.desc, Step.Columns.id) // the id keeps the order stable for equal durations
     }
 
     public func filterNotSubsteps(with recipeId: Int64) -> Self {
@@ -256,6 +256,7 @@ public extension Step {
     /// substeps ordered by their and their substeps longest duration  in descending order + this step
     /// this order makes the most sense when doing the substeps and this step
     /// because the substeps are parrallel and so the longest chain has to start first.
+    /// Steps with the same planned duration are ordered by their depth and id, so their order is stable.
     /// also updates numbers
     func stepsForReordering(db: Database, number: inout Int) throws -> [Step] {
 
@@ -263,22 +264,22 @@ public extension Step {
         let stepIds = try Int64.fetchAll(db, sql: """
                                   WITH RECURSIVE step_hierarchy AS (
                                     SELECT
-                                        id, superStepId, 0 AS plannedDuration
+                                        id, superStepId, 0 AS plannedDuration, 0 AS depth
                                     FROM STEP
-                                    WHERE superStepId IS NULL AND id = \(self.id!)
+                                    WHERE superStepId IS NULL AND id = ?
 
                                     UNION ALL
 
                                   SELECT
-                                    s.id, s.superStepId, step_hierarchy.plannedDuration + s.duration
+                                    s.id, s.superStepId, step_hierarchy.plannedDuration + s.duration, step_hierarchy.depth + 1
                                   FROM STEP s, step_hierarchy
                                   WHERE s.superStepId == step_hierarchy.id
                                   )
                                   SELECT id
                                   FROM step_hierarchy
-                                  ORDER BY plannedDuration DESC
+                                  ORDER BY plannedDuration DESC, depth, id
 
-                                  """)
+                                  """, arguments: [self.id!])
 
         //convert the ids to steps
         var steps = try stepIds.compactMap { try Step.fetchOne(db, key: $0) }

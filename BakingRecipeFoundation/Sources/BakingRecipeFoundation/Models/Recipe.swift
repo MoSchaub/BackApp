@@ -283,7 +283,7 @@ extension DerivableRequest where RowDecoder == Recipe {
     ///         try Recipe.all().orderedByNumber.fetchAll(db)
     ///     }
     public var orderedByNumber: Self {
-        order(Recipe.Columns.number.asc)
+        order(Recipe.Columns.number, Recipe.Columns.id) // the id keeps the order stable when numbers are equal
     }
     
     /// A request of recipes filtered with `isFavorite == true`
