@@ -38,7 +38,7 @@ class EditRecipeDataSource: UITableViewDiffableDataSource<RecipeDetailSection, I
     }
     
     override func tableView(_ tableView: UITableView, canMoveRowAt indexPath: IndexPath) -> Bool {
-        if let item = itemIdentifier(for: indexPath) as? StepItem, let step = appData.record(with: Int64(item.id), of: Step.self), step.superStepId == nil {
+        if let item = itemIdentifier(for: indexPath) as? StepItem, let stepId = item.step.id, let step = appData.record(with: stepId, of: Step.self), step.superStepId == nil {
             return true
         } else {
             return false
@@ -46,12 +46,12 @@ class EditRecipeDataSource: UITableViewDiffableDataSource<RecipeDetailSection, I
     }
     
     override func tableView(_ tableView: UITableView, commit editingStyle: UITableViewCell.EditingStyle, forRowAt indexPath: IndexPath) {
-        if editingStyle == .delete, let item = itemIdentifier(for: indexPath) as? StepItem {
+        if editingStyle == .delete, let item = itemIdentifier(for: indexPath) as? StepItem, let stepId = item.step.id {
             var snapshot = self.snapshot()
             snapshot.deleteItems([item])
             apply(snapshot, animatingDifferences: true) {
                 try? self.appData.dbWriter.write { db in
-                    _ = try Step.deleteOne(db, id: Int64(item.id))
+                    _ = try Step.deleteOne(db, id: stepId)
                 }
             }
         }

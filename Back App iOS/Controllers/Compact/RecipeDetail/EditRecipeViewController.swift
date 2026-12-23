@@ -393,7 +393,7 @@ extension EditRecipeViewController {
             if item is ImageItem {
                 imageTapped(sender: indexPath)
             } else if let stepItem = item as? StepItem {
-                showStepDetail(id: Int64(stepItem.id))
+                showStepDetail(id: stepItem.step.id)
             } else if let rowItem = item as? RoleDetailItem<EditRecipeRow>, rowItem.role == .addStep {
                 showStepDetail(id: nil)
             }
