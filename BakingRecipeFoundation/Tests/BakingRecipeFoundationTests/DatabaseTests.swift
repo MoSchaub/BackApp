@@ -70,6 +70,36 @@ struct PersistenceTests {
         }
     }
 
+    @Test("GRDB and StructuredQueries store and read steps and ingredients alike")
+    func structuredQueriesStepRoundTrip() throws {
+        let dbQueue = try makeDatabase()
+        try dbQueue.write { db throws in
+            let recipe = try insertRecipe(db)
+            let superStep = try insertStep(db, in: recipe, name: "Hauptteig")
+            let step = try insertStep(db, in: recipe, name: "Sauerteig", duration: 3600, temperature: 28, superStep: superStep, number: 1) {
+                $0.notes = "notes"
+                $0.isKneadingStep = true
+                $0.endTemp = 24
+            }
+            let ingredient = try insertIngredient(db, in: step, name: "Wasser", mass: 350, type: .bulkLiquid, temperature: 30, number: 2)
+
+            // written by GRDB, read by StructuredQueries; the superstep has no optional values
+            #expect(try Step.where { $0.id.eq(superStep.id) }.fetchAll(db) == [superStep])
+            #expect(try Step.where { $0.id.eq(step.id) }.fetchAll(db) == [step])
+            #expect(try Ingredient.where { $0.id.eq(ingredient.id) }.fetchAll(db) == [ingredient])
+
+            // written by StructuredQueries, read by GRDB
+            var stepCopy = step
+            stepCopy.id = 100
+            var ingredientCopy = ingredient
+            ingredientCopy.id = 100
+            try Step.insert { stepCopy }.execute(db)
+            try Ingredient.insert { ingredientCopy }.execute(db)
+            #expect(try Step.fetchOne(db, key: 100) == stepCopy)
+            #expect(try Ingredient.fetchOne(db, key: 100) == ingredientCopy)
+        }
+    }
+
     @Test("Inserting assigns ids")
     func insertAssignsIds() throws {
         let dbQueue = try makeDatabase()

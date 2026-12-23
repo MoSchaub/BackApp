@@ -69,4 +69,16 @@ struct StepDetailRowsTests {
         #expect(appData.record(with: sharedId, of: Ingredient.self) == nil)
         #expect(appData.record(with: sharedId, of: Step.self)?.superStepId == stepId)
     }
+
+    @Test func removingTheSubstepKeepsTheIngredient() async throws {
+        let dataSource = try #require(sut.tableView.dataSource)
+        let substepRow = IndexPath(row: 0, section: StepDetailSection.ingredients.rawValue)
+        dataSource.tableView?(sut.tableView, commit: .delete, forRowAt: substepRow)
+
+        // the substep becomes a normal step
+        try await waitUntil { appData.record(with: sharedId, of: Step.self)?.superStepId == nil }
+
+        #expect(try #require(appData.record(with: sharedId, of: Step.self)).superStepId == nil)
+        #expect(appData.record(with: sharedId, of: Ingredient.self) != nil)
+    }
 }
