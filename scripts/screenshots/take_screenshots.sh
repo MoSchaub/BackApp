@@ -69,6 +69,7 @@ TEST_RUNNER_SCREENSHOT_DIR="$RAW_DIR" xcodebuild test \
     -project "$ROOT/BackApp.xcodeproj" \
     -scheme "Back App Debug" \
     -destination "platform=iOS Simulator,id=$DEVICE_ID" \
+    -skipMacroValidation \
     -only-testing "Back App iOSUITests/ReadmeScreenshots/testTakeReadmeScreenshots"
 
 # the screenshots are taken, so give the simulator its real status bar back

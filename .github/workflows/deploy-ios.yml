@@ -58,8 +58,9 @@ jobs:
           # every upload needs a new build number: the date and time always increase
           BUILD_NUMBER="$(date -u +%Y%m%d.%H%M)"
           echo "build number $BUILD_NUMBER"
-          xcodebuild clean -project BackApp.xcodeproj -scheme "Back App Release" -configuration Release
+          xcodebuild clean -project BackApp.xcodeproj -scheme "Back App Release" -configuration Release -skipMacroValidation
           # an archive is for devices; without a destination xcodebuild picks a simulator and fails.
+          # The packages' macros can't be approved by hand on a runner, so their validation is skipped.
           # The project signs manually for local builds, here Xcode signs automatically with the API key;
           # settings on the command line override the project's conditional ones (they can't take conditions).
           xcodebuild archive \
@@ -68,6 +69,7 @@ jobs:
             -destination "generic/platform=iOS" \
             -archivePath $PWD/build/BackApp.xcarchive \
             -configuration Release \
+            -skipMacroValidation \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" \
