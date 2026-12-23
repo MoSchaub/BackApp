@@ -5,8 +5,10 @@
 import Foundation
 import BakingRecipeStrings
 import GRDB
+import SQLiteData
 
 ///Ingredient in the Recipe
+@Table("Ingredient")
 public struct Ingredient: BakingRecipeRecord {
     
     /// diffrent styles of ingredients

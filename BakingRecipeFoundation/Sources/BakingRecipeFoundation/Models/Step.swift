@@ -5,7 +5,9 @@
 import Foundation
 import BakingRecipeStrings
 import GRDB
+import SQLiteData
 
+@Table("Step")
 public struct Step: BakingRecipeRecord {
     
     /// unique id of the step

@@ -101,7 +101,7 @@ public extension BackAppData {
     /// creates new blank recipe generates a new number inserts it and returns the inserted recipe
     func addBlankRecipe() throws -> Recipe {
         try self.dbWriter.write { db in
-            let newNumber = try Recipe.fetchCount(db)
+            let newNumber = try Recipe.all().fetchCount(db)
             var newRecipe = Recipe(number: newNumber)
             try newRecipe.insert(db)
             return newRecipe

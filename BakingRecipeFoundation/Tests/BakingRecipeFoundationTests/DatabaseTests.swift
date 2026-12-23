@@ -476,7 +476,7 @@ struct DuplicationTests {
         original.duplicate(writer: dbQueue)
 
         try dbQueue.read { db throws in
-            let recipes = try Recipe.fetchAll(db)
+            let recipes = try Recipe.all().fetchAll(db)
             try #require(recipes.count == 2)
             let copy = try #require(recipes.first { $0.id != original.id })
             #expect(copy.name == original.name)
