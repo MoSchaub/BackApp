@@ -15,6 +15,8 @@ extension Step {
         let primparyLabel = UILabel(frame: .zero)
         primparyLabel.attributedText = NSAttributedString(string: formattedName, attributes: [.font: UIFont.preferredFont(forTextStyle: .headline)])
         primparyLabel.textColor = .primaryCellTextColor
+        // a long name wraps instead of being cut off next to the date or duration
+        primparyLabel.numberOfLines = 0
 
         // secondary Label
         let secondaryLabel = UILabel(frame: .zero)
@@ -50,14 +52,19 @@ extension Step {
             cornerLabel.attributedText = cornerText
             cornerLabel.textColor = .primaryCellTextColor
         } else {
-            // the range for a flexible duration, e.g. "2 h – 3 h"
-            cornerLabel.attributedText = NSAttributedString(string: formattedDurationRange, attributes: [.font:UIFont.preferredFont(forTextStyle: .subheadline)])
+            // the range for a flexible duration, e.g. "2h – 3h"
+            cornerLabel.attributedText = NSAttributedString(string: shortFormattedDurationRange, attributes: [.font:UIFont.preferredFont(forTextStyle: .subheadline)])
             cornerLabel.textColor = .secondaryCellTextColor
+            // VoiceOver reads the units in full
+            cornerLabel.accessibilityLabel = formattedDurationRange
         }
+        cornerLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        cornerLabel.setContentHuggingPriority(.required, for: .horizontal)
 
         let hstack = UIStackView(arrangedSubviews: [nameTempVStack, cornerLabel])
         hstack.axis = .horizontal
         hstack.alignment = .center
+        hstack.spacing = 8
 
         return hstack
     }

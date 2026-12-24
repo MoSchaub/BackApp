@@ -192,4 +192,62 @@ struct ScheduleOptimizerTests {
         let wide = ScheduleNode(stepId: 3, duration: hour, durationRange: 0...48 * hour)
         #expect(optimizer.candidates(for: wide).count <= 103)
     }
+
+    @Test("Parallel substeps of the same length are shortened together")
+    func parallelSubsteps() {
+        // preferred: the main step starts at 21:00 and is done at 22:00, which is already in the window
+        let steps = [
+            ScheduleNode(stepId: 1, duration: hour, substeps: [
+                ScheduleNode(stepId: 2, duration: 3 * hour, durationRange: 2 * hour...5 * hour),
+                ScheduleNode(stepId: 3, duration: 3 * hour, durationRange: 2 * hour...5 * hour),
+            ]),
+        ]
+        let result = schedule(steps, at: date(18))
+
+        #expect(result.entries[2]?.duration == 3 * hour - 5 * minute)
+        #expect(result.entries[3]?.duration == 3 * hour - 5 * minute)
+        #expect(result.endDate == date(21, 55))
+        #expect(result.avoidedTimeConflicts == 0)
+    }
+
+    @Test("A substep is changed a little rather than its step a lot")
+    func substepBeforeTopLevelStep() {
+        // the main step can only get longer, so without changing the substep it would run until 07:00
+        let steps = [
+            ScheduleNode(stepId: 1, duration: 3 * hour, durationRange: 3 * hour...12 * hour, substeps: [
+                ScheduleNode(stepId: 2, duration: hour, durationRange: 45 * minute...hour),
+            ]),
+        ]
+        let result = schedule(steps, at: date(18))
+
+        #expect(result.entries[1]?.isAdjusted == false)
+        #expect(result.entries[2]?.duration == 55 * minute)
+        #expect(result.endDate == date(21, 55))
+        #expect(result.avoidedTimeConflicts == 0)
+    }
+
+    @Test("Of equally good schedules, the one that is done first is used")
+    func ties() {
+        // preferred: done at 12:25; 30 minutes shorter or longer both avoid the window
+        let window = [TimeWindow(startMinute: 12 * 60, endMinute: 12 * 60 + 55)]
+        let steps = [ScheduleNode(stepId: 1, duration: 2 * hour, durationRange: hour...3 * hour)]
+        let result = schedule(steps, at: date(10, 25), avoiding: window)
+
+        #expect(result.endDate == date(11, 55))
+        #expect(result.avoidedTimeConflicts == 0)
+    }
+
+    @Test("Steps are sorted by when they start with the adjusted durations")
+    func sortedByStart() {
+        var fixed = Step(name: "Fixed", recipeId: 1, number: 0)
+        fixed.id = 2
+        var flexible = Step(name: "Flexible", recipeId: 1, number: 0)
+        flexible.id = 3
+        let start = date(18)
+        let schedule = Schedule(startDate: start, endDate: start + 3 * hour, entries: [
+            2: .init(start: start, duration: 2 * hour),
+            3: .init(start: start + hour, duration: hour, preferredDuration: 3 * hour),
+        ])
+        #expect(schedule.sortedByStart([flexible, fixed]).map(\.id) == [2, 3])
+    }
 }

@@ -200,4 +200,64 @@ struct FlexibleDurationTests {
         let schedule = ScheduleCalculator.schedule(for: [node], date: Date(timeIntervalSinceReferenceDate: 0), inverted: false, avoiding: [.night])
         #expect(schedule.entries.count == 1)
     }
+
+    @Test("Turning the wheels one after the other only moves the preferred duration if the chosen value needs it")
+    func editingInTwoTurns() {
+        var step = Step(name: "Stockgare", duration: 135 * 60, recipeId: 1, number: 0)
+        step.setDuration(180 * 60, .longest)
+        let editor = DurationEditor()
+
+        // from 3 h 00 min to 2 h 30 min: first the hours, then the minutes
+        editor.set(120 * 60, .longest, of: &step)
+        #expect(step.duration == 120 * 60)
+        editor.set(150 * 60, .longest, of: &step)
+        #expect(step.duration == 135 * 60)
+        #expect(step.durationRange == 135 * 60...150 * 60)
+    }
+
+    @Test("Passing 0 minutes doesn't leave a duration of 0")
+    func editingPastZero() {
+        var step = makeStep()
+        step.isDurationFlexible = true
+        let editor = DurationEditor()
+
+        editor.set(0, .longest, of: &step)
+        #expect(step.duration == 60)
+        #expect(step.durationRange == 60...60)
+
+        // from 1 h to 45 min
+        step = makeStep()
+        step.isDurationFlexible = true
+        editor.finish()
+        editor.set(0, .preferred, of: &step)
+        editor.set(2700, .preferred, of: &step)
+        #expect(step.duration == 2700)
+        #expect(step.durationRange == 2700...3600)
+    }
+
+    @Test("Editing another duration, or a change from elsewhere, starts from the current durations")
+    func newEdit() {
+        var step = makeStep()
+        step.isDurationFlexible = true
+        let editor = DurationEditor()
+
+        editor.set(1800, .longest, of: &step)
+        editor.set(1200, .shortest, of: &step)
+        #expect(step.duration == 1800)
+        #expect(step.durationRange == 1200...1800)
+
+        step.duration = 1500
+        editor.set(900, .shortest, of: &step)
+        #expect(step.duration == 1500)
+        #expect(step.durationRange == 900...1800)
+    }
+
+    @Test("The short range is a range only if the duration is flexible")
+    func shortRange() {
+        var step = makeStep()
+        #expect(step.shortFormattedDurationRange == step.formattedDuration)
+        step.setDuration(5400, .longest)
+        #expect(step.shortFormattedDurationRange == Strings.durationRange(60.shortFormattedDuration, 90.shortFormattedDuration))
+        #expect(90.shortFormattedDuration.count < 90.formattedDuration.count)
+    }
 }

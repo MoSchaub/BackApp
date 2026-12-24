@@ -172,6 +172,14 @@ public extension Step {
         return Strings.durationRange(range.lowerBound.wholeMinutes.formattedDuration, range.upperBound.wholeMinutes.formattedDuration)
     }
 
+    /// `formattedDurationRange` with short units, e.g. "2h 30m – 3h", for rows with little space
+    var shortFormattedDurationRange: String {
+        guard let range = durationRange, range.lowerBound < range.upperBound else {
+            return formattedDuration
+        }
+        return Strings.durationRange(range.lowerBound.wholeMinutes.shortFormattedDuration, range.upperBound.wholeMinutes.shortFormattedDuration)
+    }
+
     /// the preferred, shortest or longest duration formatted with the right unit
     func formattedDuration(_ kind: DurationKind) -> String {
         duration(kind).wholeMinutes.formattedDuration
@@ -542,7 +550,8 @@ public extension Step {
     func text(schedule: Schedule, roomTemp: Double, scaleFactor: Double, kneadingHeating: Double, reader: DatabaseReader) -> String{
         var text = ""
         
-        for step in sortedSubsteps(reader: reader) {
+        // the substep that starts first comes first, also if the schedule adjusted the durations
+        for step in schedule.sortedByStart(sortedSubsteps(reader: reader)) {
             text += step.text(schedule: schedule, roomTemp: roomTemp, scaleFactor: scaleFactor, kneadingHeating: kneadingHeating, reader: reader)
         }
         

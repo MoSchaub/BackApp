@@ -317,6 +317,15 @@ public extension Schedule {
         }
         return dateFormatter.string(from: start)
     }
+
+    /// `steps` in the order they start. Steps with the same start, or none, keep their order.
+    func sortedByStart(_ steps: [Step]) -> [Step] {
+        steps.enumerated().sorted { lhs, rhs in
+            let lhsStart = lhs.element.id.flatMap(startDate(ofStepWithId:)) ?? .distantFuture
+            let rhsStart = rhs.element.id.flatMap(startDate(ofStepWithId:)) ?? .distantFuture
+            return (lhsStart, lhs.offset) < (rhsStart, rhs.offset)
+        }.map(\.element)
+    }
 }
 
 //MARK: - Association methods

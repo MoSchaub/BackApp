@@ -25,7 +25,7 @@ public class TimePickerCell: CustomCell {
         set {
             guard var newStep = appData.record(with: stepId, of: Step.self) else { return }
             // also moves the other durations of a flexible step, so shortest ≤ preferred ≤ longest
-            newStep.setDuration(newValue, kind)
+            durationEditor.set(newValue, kind, of: &newStep)
             self.appData.update(newStep) { _ in
                 NotificationCenter.default.post(Notification(name: .stepChanged))
             }
@@ -65,14 +65,18 @@ public class TimePickerCell: CustomCell {
     private var kind: Step.DurationKind
     
     private var appData: BackAppData
+
+    /// shared by the pickers of a step, since the cell is replaced after every change
+    private let durationEditor: DurationEditor
     
     /// the datePicker displayed in the cell
     internal lazy var datePicker = UIPickerView(backgroundColor: UIColor.cellBackgroundColor!)
     
-    public init(stepId: Int64, kind: Step.DurationKind = .preferred, appData: BackAppData, reuseIdentifier: String?) {
+    public init(stepId: Int64, kind: Step.DurationKind = .preferred, appData: BackAppData, durationEditor: DurationEditor = DurationEditor(), reuseIdentifier: String?) {
         self.stepId = stepId
         self.kind = kind
         self.appData = appData
+        self.durationEditor = durationEditor
         super.init(style: .default, reuseIdentifier: reuseIdentifier)
         setup()
     }
@@ -147,20 +151,12 @@ extension TimePickerCell: UIPickerViewDelegate, UIPickerViewDataSource {
         }
     }
     
-    private func checkFor00() {
-        if hours == 0 && minutes == 0 {
-            self.minutes = 1
-        }
-    }
-    
     public func pickerView(_ pickerView: UIPickerView, didSelectRow row: Int, inComponent component: Int) {
         doSomething(component: component) {
             self.hours = UInt(row)
         } and: {
             self.minutes = UInt(row)
         }
-        
-        checkFor00()
     }
     
     public func pickerView(_ pickerView: UIPickerView, attributedTitleForRow row: Int, forComponent component: Int) -> NSAttributedString? {

@@ -42,6 +42,9 @@ class StepDetailViewController: BackAppVC {
     
     /// the rows of the duration and temperature section whose picker is expanded below them
     private var expandedPickers: Set<StepDetailRow> = []
+
+    /// keeps the durations from before an edit while a duration picker's wheels are turned
+    private let durationEditor = DurationEditor()
     
     // MARK: - Initalizers
     
@@ -298,6 +301,7 @@ private extension StepDetailViewController {
             
     private func setPicker(below row: StepDetailRow, shown: Bool) {
         guard isPickerShown(below: row) != shown else { return }
+        durationEditor.finish()
 
         if shown {
             expandedPickers.insert(row)
@@ -423,7 +427,7 @@ private extension StepDetailViewController {
                 }
             } else if let picker = item as? PickerItem {
                 if let kind = picker.role.durationKind {
-                    return TimePickerCell(stepId: self.stepId, kind: kind, appData: self.appData, reuseIdentifier: Strings.timePickerCell)
+                    return TimePickerCell(stepId: self.stepId, kind: kind, appData: self.appData, durationEditor: self.durationEditor, reuseIdentifier: Strings.timePickerCell)
                 } else if picker.role == .temperature, let cell = tableView.dequeueReusableCell(withIdentifier: Strings.tempPickerCell, for: indexPath) as? TempPickerCell {
                 cell.id = "rt"
                 cell.delegate = self

@@ -254,6 +254,8 @@ extension SettingsViewController {
                 
                 // about back app
                 cell.textLabel?.text = item.text
+                // the reused cell can still show the times to avoid
+                cell.detailTextLabel?.text = item.detailLabel
                 cell.accessibilityIdentifier = AccessibilityID.aboutCell
                 return cell
             }

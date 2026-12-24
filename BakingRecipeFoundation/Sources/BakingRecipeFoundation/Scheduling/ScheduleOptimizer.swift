@@ -17,8 +17,10 @@ import Foundation
 ///
 /// Durations are tried in steps of 5 minutes (more for very wide ranges), plus the shortest,
 /// longest and preferred duration. The durations of the top-level steps are found by dynamic
-/// programming over the steps in order, which is exact for them. Substep durations are then
-/// improved one step at a time, and both are repeated a few times.
+/// programming over the steps in order, which is exact for them. Substep durations are improved
+/// one change at a time, where a change can also shorten parallel substeps together. Both are repeated
+/// a few times, once starting with the top-level steps and once with the substeps, and the better
+/// result is used. Equally good schedules are always chosen the same way.
 final class ScheduleOptimizer {
 
     private let steps: [ScheduleNode]
@@ -143,9 +145,27 @@ final class ScheduleOptimizer {
 
     /// the chosen durations of the flexible steps, keyed by step id
     func bestDurations() -> [Int64: TimeInterval] {
-        var best = [Int64: TimeInterval]()
-        var bestCost = cost(of: best)
+        let preferredCost = cost(of: [:])
+        guard preferredCost.conflicts > 0 else { return [:] }
 
+        var (best, bestCost) = improvedDurations(startingWith: [:], cost: preferredCost)
+        if steps.contains(where: { $0.allNodes.dropFirst().contains(where: \.isFlexible) }) {
+            // Changing a substep a little can be better than changing a top-level step a lot
+            let substepsFirst = improvedSubstepDurations(startingWith: [:])
+            let result = improvedDurations(startingWith: substepsFirst, cost: cost(of: substepsFirst))
+            if result.cost < bestCost {
+                (best, bestCost) = result
+            }
+        }
+        return best.filter { id, duration in
+            steps.flatMap(\.allNodes).first { $0.stepId == id }?.duration != duration
+        }
+    }
+
+    /// Improves the top-level and the substep durations in turn, as long as there are conflicts and it helps.
+    private func improvedDurations(startingWith durations: [Int64: TimeInterval], cost startCost: Cost) -> (durations: [Int64: TimeInterval], cost: Cost) {
+        var best = durations
+        var bestCost = startCost
         for _ in 0..<maxRounds {
             guard bestCost.conflicts > 0 else { break }
             var candidate = bestTopLevelDurations(substepDurations: best)
@@ -155,9 +175,7 @@ final class ScheduleOptimizer {
             best = candidate
             bestCost = candidateCost
         }
-        return best.filter { id, duration in
-            steps.flatMap(\.allNodes).first { $0.stepId == id }?.duration != duration
-        }
+        return (best, bestCost)
     }
 
     /// One state of the dynamic programming: where the steps processed so far end (or, if inverted,
@@ -200,7 +218,8 @@ final class ScheduleOptimizer {
             let candidates = self.candidates(for: step)
 
             var next = [Int: State]()
-            for (key, state) in states {
+            // in a fixed order, since the order of a dictionary differs between launches
+            for (key, state) in states.sorted(by: { $0.key < $1.key }) {
                 for duration in candidates {
                     // forward: the chain starts at the state, the step after it; inverted: the step ends at the state
                     let stepStart = inverted ? state.offset - duration : state.offset + chain
@@ -222,7 +241,8 @@ final class ScheduleOptimizer {
         }
 
         // the end of the recipe is a moment to check too; if inverted it is the date itself, the same for all states
-        let best = states.min { lhs, rhs in
+        // of equally good states, the first one in a fixed order is used
+        let best = states.sorted(by: { $0.key < $1.key }).min { lhs, rhs in
             (lhs.value.cost + conflictCost(at: inverted ? 0 : lhs.value.offset)) < (rhs.value.cost + conflictCost(at: inverted ? 0 : rhs.value.offset))
         }
         guard var key = best?.key else { return substepDurations }
@@ -240,7 +260,7 @@ final class ScheduleOptimizer {
     /// the `maxStates` cheapest states, so the search stays fast for many flexible steps
     private func pruned(_ states: [Int: State]) -> [Int: State] {
         guard states.count > maxStates else { return states }
-        let kept = states.sorted { $0.value.cost < $1.value.cost }.prefix(maxStates)
+        let kept = states.sorted { ($0.value.cost, $0.key) < ($1.value.cost, $1.key) }.prefix(maxStates)
         return Dictionary(uniqueKeysWithValues: kept.map { ($0.key, $0.value) })
     }
 
@@ -253,7 +273,58 @@ final class ScheduleOptimizer {
         }
     }
 
-    /// Improves the durations of flexible substeps one at a time, as long as that makes the schedule better.
+    /// The ways to shorten the longest substep chain of a step, by shortening all its longer chains together.
+    ///
+    /// If parallel substeps take equally long, shortening only one of them doesn't move the step.
+    private func shortenedChains(using durations: [Int64: TimeInterval]) -> [[Int64: TimeInterval]] {
+        var results = [[Int64: TimeInterval]]()
+        for node in steps.flatMap(\.allNodes) where node.substeps.count > 1 {
+            let longest = node.substeps.map { $0.durationWithSubsteps(using: durations) }.max() ?? 0
+            // no chain can get shorter than this
+            let shortest = node.substeps.map { shortestChain(of: $0) }.max() ?? 0
+            guard shortest < longest else { continue }
+
+            // at most about 100 lengths, like for `candidates(for:)`
+            let gridStep = max(300, ((longest - shortest) / 100 / 300).rounded(.up) * 300)
+            var targets = [TimeInterval]()
+            var target = longest - gridStep
+            while target > shortest {
+                targets.append(target)
+                target -= gridStep
+            }
+            targets.append(shortest)
+
+            for target in targets {
+                var shortened = durations
+                for substep in node.substeps {
+                    shorten(substep, to: target, durations: &shortened)
+                }
+                results.append(shortened)
+            }
+        }
+        return results
+    }
+
+    /// the shortest `node` and its longest substep chain can take together
+    private func shortestChain(of node: ScheduleNode) -> TimeInterval {
+        (node.durationRange?.lowerBound ?? node.duration) + (node.substeps.map { shortestChain(of: $0) }.max() ?? 0)
+    }
+
+    /// Shortens `node`, and its substeps if that isn't enough, until they take at most `length` together.
+    /// Changes nothing if they already do.
+    private func shorten(_ node: ScheduleNode, to length: TimeInterval, durations: inout [Int64: TimeInterval]) {
+        let excess = node.durationWithSubsteps(using: durations) - length
+        guard excess > 0 else { return }
+        let current = durations[node.stepId] ?? node.duration
+        let duration = max(node.durationRange?.lowerBound ?? node.duration, current - excess)
+        durations[node.stepId] = duration
+        for substep in node.substeps {
+            shorten(substep, to: length - duration, durations: &durations)
+        }
+    }
+
+    /// Improves the durations of flexible substeps one change at a time, as long as that makes the schedule better.
+    /// A change is a new duration for one substep, or a shorter length for all parallel substeps of a step.
     private func improvedSubstepDurations(startingWith durations: [Int64: TimeInterval]) -> [Int64: TimeInterval] {
         let flexibleSubsteps = steps.flatMap { $0.allNodes.dropFirst() }.filter(\.isFlexible)
         guard !flexibleSubsteps.isEmpty else { return durations }
@@ -262,19 +333,25 @@ final class ScheduleOptimizer {
         var currentCost = cost(of: current)
         // each pass makes the best single change; there are at most as many useful passes as substeps
         for _ in 0..<(flexibleSubsteps.count * 2) {
-            var bestChange: (id: Int64, duration: TimeInterval, cost: Cost)?
+            var bestChange: (durations: [Int64: TimeInterval], cost: Cost)?
             for substep in flexibleSubsteps {
                 for duration in candidates(for: substep) where duration != (current[substep.stepId] ?? substep.duration) {
                     var trial = current
                     trial[substep.stepId] = duration
                     let trialCost = cost(of: trial)
                     if trialCost < (bestChange?.cost ?? currentCost) {
-                        bestChange = (substep.stepId, duration, trialCost)
+                        bestChange = (trial, trialCost)
                     }
                 }
             }
+            for trial in shortenedChains(using: current) {
+                let trialCost = cost(of: trial)
+                if trialCost < (bestChange?.cost ?? currentCost) {
+                    bestChange = (trial, trialCost)
+                }
+            }
             guard let change = bestChange else { break }
-            current[change.id] = change.duration
+            current = change.durations
             currentCost = change.cost
         }
         return current

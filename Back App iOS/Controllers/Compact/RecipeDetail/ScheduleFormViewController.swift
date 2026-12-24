@@ -55,15 +55,34 @@ class ScheduleFormViewController: BackAppVC {
         snapshot.appendSections([.times, .datepicker])
         snapshot.appendItems([timesItem], toSection: .times)
         snapshot.appendItems([dateItem, pickerItem], toSection: .datepicker)
-        // the switch is only useful if there are times to avoid
+        appendAvoidTimesSection(to: &snapshot)
+
+        self.dataSource.apply(snapshot, animatingDifferences: animated)
+    }
+
+    override func attachPublishers() {
+        super.attachPublishers()
+        // the settings can be opened over this screen. Only updates the switch, so entered values are kept
+        Standarts.standartsChangedPublisher
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] key in
+                guard let self, case .avoidedTimeWindows = key else { return }
+                var snapshot = self.dataSource.snapshot()
+                snapshot.deleteSections([.avoidTimes])
+                self.appendAvoidTimesSection(to: &snapshot)
+                self.dataSource.apply(snapshot, animatingDifferences: false)
+            }
+            .store(in: &tokens)
+    }
+
+    /// adds the switch that adjusts flexible steps; it is only useful if there are times to avoid
+    private func appendAvoidTimesSection(to snapshot: inout NSDiffableDataSourceSnapshot<ScheduleFormSection, Item>) {
         let avoidedTimeWindows = Standarts.avoidedTimeWindows
         if !avoidedTimeWindows.isEmpty {
             let summary = avoidedTimeWindows.map { $0.formatted() }.joined(separator: ", ")
             snapshot.appendSections([.avoidTimes])
             snapshot.appendItems([RoleDetailItem(role: ScheduleFormSection.avoidTimes, name: Strings.adjustFlexibleSteps, detailLabel: summary)], toSection: .avoidTimes)
         }
-
-        self.dataSource.apply(snapshot, animatingDifferences: animated)
     }
 
     /// property to store wether this vc has already dissapeared at least once

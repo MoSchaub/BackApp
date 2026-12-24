@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import UIKit
+import Combine
 import BakingRecipeFoundation
 import BakingRecipeStrings
 import BackAppCore
@@ -13,6 +14,8 @@ class ScheduleViewController: UITableViewController {
     let roomTemp: Double
     let times: Decimal?
     let appData: BackAppData
+
+    private var tokens = Set<AnyCancellable>()
     
     private lazy var dataSource = makeDataSource()
     
@@ -39,6 +42,23 @@ extension ScheduleViewController {
         setUpNavigationBar()
         updateConflictFooter()
         self.tableView.separatorStyle = .none
+        attachPublishers()
+    }
+
+    /// the settings can be opened over this screen, and the times to avoid change the schedule
+    private func attachPublishers() {
+        Standarts.standartsChangedPublisher
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] key in
+                switch key {
+                case .avoidedTimeWindows, .adjustsFlexibleSteps:
+                    self?.updateList(animated: false, reloading: true)
+                    self?.updateConflictFooter()
+                default:
+                    break
+                }
+            }
+            .store(in: &tokens)
     }
 
     override func viewDidLayoutSubviews() {
@@ -84,14 +104,13 @@ private extension ScheduleViewController {
     }
     
     private func createUpdatedSnapshot(completion: @escaping (NSDiffableDataSourceSnapshot<Int, StepItem>) -> Void ) {
-        var sections = [Int]()
-        let _ = self.appData.reorderedSteps(for: self.recipe.id!).enumerated().map { sections.append($0.offset)} //get a section for each step
+        // read the steps once, not once per section
+        let stepItems = self.appData.scheduledSteps(for: self.recipe.id!).map { StepItem(step: $0) }
+        let sections = Array(stepItems.indices) //get a section for each step
         
         var snapshot = NSDiffableDataSourceSnapshot<Int, StepItem>() // create the snapshot
         
         snapshot.appendSections(sections) //append sections
-        // read the steps once, not once per section
-        let stepItems = self.recipe.allReoderedStepItems(appData: self.appData)
         for section in sections {
             snapshot.appendItems([stepItems[section]], toSection: section)
         }
@@ -99,8 +118,13 @@ private extension ScheduleViewController {
     }
     
     // - MARK: - Snapshot
-    private func updateList(animated: Bool = true) {
+    /// - Parameter reloading: whether to also update the rows of steps that are already shown
+    private func updateList(animated: Bool = true, reloading: Bool = false) {
         self.createUpdatedSnapshot { snapshot in
+            var snapshot = snapshot
+            if reloading {
+                snapshot.reloadItems(snapshot.itemIdentifiers)
+            }
             self.dataSource.apply(snapshot, animatingDifferences: animated)
         }
     }

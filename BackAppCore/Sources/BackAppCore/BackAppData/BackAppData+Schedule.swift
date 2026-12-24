@@ -30,6 +30,16 @@ public extension BackAppData {
             ScheduleCalculator.schedule(for: nodes, date: recipe.date, inverted: recipe.inverted, avoiding: windows, calendar: calendar)
         }
     }
+
+    /// The steps of a recipe in the order they start in its schedule.
+    ///
+    /// `reorderedSteps(for:)` orders substeps by their preferred durations, but with adjusted durations
+    /// another substep can have to start first. Steps with the same start keep that order.
+    func scheduledSteps(for recipeId: Int64) -> [Step] {
+        let steps = reorderedSteps(for: recipeId)
+        guard let schedule = schedule(for: recipeId) else { return steps }
+        return schedule.sortedByStart(steps)
+    }
 }
 
 /// Keeps the last calculated schedule with everything it was calculated from.
