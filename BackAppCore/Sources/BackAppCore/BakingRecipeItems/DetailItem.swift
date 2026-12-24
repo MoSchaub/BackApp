@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import BakingRecipeFoundation
+import BakingRecipeStrings
 
 public class DetailItem: TextItem {
     public var detailLabel: String
@@ -19,7 +20,7 @@ public class IngredientItem: DetailItem {
 
     public init(ingredientId: Int64, name: String, detailLabel: String? = nil) {
         self.ingredientId = ingredientId
-        super.init(id: Item.id(for: ingredientId, of: Ingredient.self), name: name, detailLabel: detailLabel)
+        super.init(id: RowID.record(ingredientId, of: Ingredient.self), name: name, detailLabel: detailLabel)
     }
 }
 
@@ -29,7 +30,7 @@ public class SubstepItem: DetailItem {
 
     public init(stepId: Int64, name: String, detailLabel: String? = nil) {
         self.stepId = stepId
-        super.init(id: Item.id(for: stepId, of: Step.self), name: name, detailLabel: detailLabel)
+        super.init(id: RowID.record(stepId, of: Step.self), name: name, detailLabel: detailLabel)
     }
 }
 

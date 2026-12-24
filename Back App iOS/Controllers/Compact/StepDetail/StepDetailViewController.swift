@@ -574,7 +574,7 @@ private extension StepDetailViewController {
         let notesItem = TextFieldItem(text: step.notes)
         
         let ingredientItems = appData.ingredients(with: step.id!).map{ IngredientItem(ingredientId: $0.id!, name: $0.formattedName, detailLabel: $0.detailLabel(for: step, appData: appData)) }
-        let substepItems = appData.sortedSubsteps(for: step.id!).map { SubstepItem(stepId: $0.id!, name: $0.formattedName, detailLabel: appData.totalFormattedMass(for: $0.id!) + " " + $0.formattedTemp(roomTemp: Standarts.roomTemp) )}
+        let substepItems = appData.sortedSubsteps(for: step.id!).map { SubstepItem(stepId: $0.id!, name: $0.formattedName, detailLabel: Strings.substepDetail(mass: appData.totalFormattedMass(for: $0.id!), temperature: $0.formattedTemp(roomTemp: Standarts.roomTemp)))}
         let addIngredientItem = DetailItem(name: Strings.addIngredient)
         
         // create the snapshot

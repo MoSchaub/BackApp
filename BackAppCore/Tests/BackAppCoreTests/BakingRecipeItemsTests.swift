@@ -12,6 +12,7 @@ import Foundation
 import Testing
 @testable import BackAppCore
 import BakingRecipeFoundation
+import BakingRecipeStrings
 
 @Suite("Baking recipe items")
 struct BakingRecipeItemsTests {
@@ -58,7 +59,7 @@ struct BakingRecipeItemsTests {
         var step = Step(name: "Kneten", recipeId: 1, number: 0)
         step.id = 42
         let item = StepItem(step: step)
-        #expect(item.id == "Step-42")
+        #expect(item.id == RowID.record(42, of: Step.self))
         #expect(item.step == step)
         #expect(ScheduleItem(step: step).id == item.id)
     }
