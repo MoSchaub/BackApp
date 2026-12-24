@@ -66,7 +66,6 @@ public extension BackAppData {
         ]
         
         return try json.rawData(options: .sortedKeys)
-        }
     }
 
     private func encodeRecipeToJson(with id: Int64) -> JSON {
