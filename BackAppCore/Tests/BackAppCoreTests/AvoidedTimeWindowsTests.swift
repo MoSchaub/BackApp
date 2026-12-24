@@ -84,7 +84,7 @@ struct AvoidedTimeWindowsTests {
             Standarts.adjustsFlexibleSteps = true
             // preferred: done at 22:00, in the night; 5 minutes shorter it is done at 21:55
             let schedule = try #require(appData.schedule(for: recipeId))
-            #expect(schedule.entries[stepId]?.duration == 3 * 3600 - 300)
+            #expect(schedule.entries[stepId]?.duration == TimeInterval(3 * 3600 - 300))
             #expect(schedule.avoidedTimeConflicts == 0)
         }
     }
@@ -100,7 +100,7 @@ struct AvoidedTimeWindowsTests {
             Standarts.adjustsFlexibleSteps = false
             #expect(appData.scheduleAvoidedTimeWindows.isEmpty)
             let schedule = try #require(appData.schedule(for: recipeId))
-            #expect(schedule.entries[stepId]?.duration == 3 * 3600)
+            #expect(schedule.entries[stepId]?.duration == TimeInterval(3 * 3600))
             #expect(schedule.entries[stepId]?.isAdjusted == false)
         }
     }
@@ -114,14 +114,14 @@ struct AvoidedTimeWindowsTests {
             Standarts.avoidedTimeWindows = []
 
             let before = try #require(appData.schedule(for: recipeId))
-            #expect(before.entries[stepId]?.duration == 3 * 3600)
+            #expect(before.entries[stepId]?.duration == TimeInterval(3 * 3600))
 
             var changed = try #require(appData.record(with: stepId, of: Step.self))
             changed.setDuration(4 * 3600, .preferred)
             appData.update(changed)
 
             let after = try #require(appData.schedule(for: recipeId))
-            #expect(after.entries[stepId]?.duration == 4 * 3600)
+            #expect(after.entries[stepId]?.duration == TimeInterval(4 * 3600))
         }
     }
 }
