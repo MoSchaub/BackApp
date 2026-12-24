@@ -232,6 +232,8 @@ class RecipeDetailViewController: UITableViewController {
     //MARK: Observer
     private func attachPublishers() {
         NotificationCenter.default.publisher(for: .horizontalSizeClassDidChange)
+            // the navigation controller may not have the new size class yet when the split view posts this
+            .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 guard let self = self else { return }
                 self.configureNavbarItems()

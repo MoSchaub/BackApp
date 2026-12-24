@@ -127,7 +127,10 @@ extension BackAppCoreTests {
         let lines = Set(text.components(separatedBy: "\n"))
         let steps = appData.reorderedSteps(for: recipeId)
         #expect(steps.count == 5)
-        for step in steps {
+        for reorderedStep in steps {
+            // like the schedule: `reorderedSteps` changes the numbers, the start dates belong to the stored steps
+            let stepId = try #require(reorderedStep.id)
+            let step = try #require(appData.record(with: stepId, of: Step.self))
             let line = "\(step.formattedName) \(appData.formattedStartDate(for: step, with: recipeId))"
             #expect(lines.contains(line), "\(line) is missing in \(text)")
         }
