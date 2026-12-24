@@ -80,6 +80,8 @@ struct PersistenceTests {
                 $0.notes = "notes"
                 $0.isKneadingStep = true
                 $0.endTemp = 24
+                $0.minDuration = 1800
+                $0.maxDuration = 7200
             }
             let ingredient = try insertIngredient(db, in: step, name: "Wasser", mass: 350, type: .bulkLiquid, temperature: 30, number: 2)
 
