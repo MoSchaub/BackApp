@@ -13,6 +13,12 @@ class ScheduleViewController: UITableViewController {
     let roomTemp: Double
     let times: Decimal?
     let appData: BackAppData
+
+    /// scene that saves this schedule for state restoration while it is shown
+    private weak var restorationScene: UIScene?
+
+    /// whether the recipe's screen is below this one, it isn't when the schedule was started from the recipe list
+    private var isAboveRecipeScreen = false
     
     private lazy var dataSource = makeDataSource()
     
@@ -46,6 +52,27 @@ extension ScheduleViewController {
         
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 50
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+
+        // remember this schedule, so iOS reopens it after terminating the app in the background;
+        // its start or end is saved with the recipe
+        guard let recipeId = recipe.id else { return }
+        isAboveRecipeScreen = navigationController?.viewControllers.contains { $0 is RecipeDetailViewController } ?? false
+        restorationScene = view.window?.windowScene
+        restorationScene?.userActivity = RecipeStateRestoration.activity(forScheduleOf: recipeId, times: times ?? 1)
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+
+        // only forget the schedule when going back
+        guard isMovingFromParent, let recipeId = recipe.id,
+              RecipeStateRestoration.recipeId(from: restorationScene?.userActivity) == recipeId
+        else { return }
+        restorationScene?.userActivity = isAboveRecipeScreen ? RecipeStateRestoration.activity(for: recipeId) : nil
     }
 }
 
@@ -104,7 +131,7 @@ private extension ScheduleViewController {
 private extension ScheduleViewController {
     @objc private func shareText(sender: UIBarButtonItem) {
         
-        let textToShare = appData.text(for: recipe.id!, roomTemp: roomTemp, scaleFactor: factor, kneadingHeating: Standarts.kneadingHeating) //get the text to share
+        let textToShare = appData.text(for: recipe.id!, roomTemp: roomTemp, scaleFactor: factor, kneadingHeating: Standarts.activeKneadingHeating) //get the text to share
         
         let vc = UIActivityViewController(activityItems: [textToShare], applicationActivities: nil) //share the text
         vc.popoverPresentationController?.barButtonItem = sender

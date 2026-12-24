@@ -26,6 +26,8 @@ public extension BackAppData {
         case duration
         case temperature
         case notes
+        case isKneadingStep
+        case endTemp
         case substeps
         case ingredients
         case mass
@@ -111,6 +113,13 @@ public extension BackAppData {
         }
         if step.notes != "" {
             json[CodingKeys.notes.rawValue].string = step.notes
+        }
+        // left out when not set, like the other optional values
+        if step.isKneadingStep {
+            json[CodingKeys.isKneadingStep.rawValue].bool = true
+        }
+        if let endTemp = step.endTemp {
+            json[CodingKeys.endTemp.rawValue].double = endTemp
         }
         
         return json

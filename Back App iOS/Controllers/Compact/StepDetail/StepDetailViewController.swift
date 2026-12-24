@@ -286,7 +286,7 @@ private extension StepDetailViewController {
             // nothing was saved, e.g. the step was deleted in the meantime
             guard ingredient.id != nil else { return }
         }
-        let vc = IngredientDetailViewController(ingredient: ingredient, appData: appData) { newValue in
+        let vc = IngredientDetailViewController(ingredient: ingredient, appData: appData, startsEditingName: id == nil) { newValue in
             self.appData.update(newValue)
             DispatchQueue.main.async {
                 self.updateDataSource(animated: false)

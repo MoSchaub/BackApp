@@ -18,6 +18,10 @@ public struct Ingredient: BakingRecipeRecord {
         /// water or something similar
         case bulkLiquid = 4.187
         
+        /// a liquid that isn't counted as water in the dough yield and whose temperature isn't calculated, e.g. eggs
+        /// - NOTE: has the heat capacity of water; the value differs a little from `bulkLiquid`'s, since it identifies the type
+        case otherLiquid = 4.186
+        
         /// some kind of flour
         case flour = 1.465
         
@@ -33,6 +37,7 @@ public struct Ingredient: BakingRecipeRecord {
         public var name: String {
             switch self {
             case .bulkLiquid: return Strings.bulkLiquid
+            case .otherLiquid: return Strings.otherLiquid
             case .flour: return Strings.flour
             case .ta150: return Strings.ta150
             case .ta200: return Strings.ta200

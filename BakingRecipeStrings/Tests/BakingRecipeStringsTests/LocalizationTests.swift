@@ -223,7 +223,7 @@ struct StaticConstantTests {
             Strings.imageCell, Strings.stepCell, Strings.infoStripCell, Strings.infoCell,
             Strings.textFieldCell, Strings.scheduleCell, Strings.switchCell, Strings.kneadingHeatingCell,
             Strings.apperanceCell, Strings.languageCell, Strings.textCell, Strings.kneadingStepCell,
-            Strings.endTempCell, Strings.timesCell,
+            Strings.endTempCell, Strings.timesCell, Strings.startRecipeCell,
         ]
         #expect(Set(identifiers).count == identifiers.count)
     }

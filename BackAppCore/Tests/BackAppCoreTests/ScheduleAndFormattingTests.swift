@@ -102,4 +102,65 @@ extension BackAppCoreTests {
 
         #expect(try listStepCount() == 3)
     }
+
+    /// the shared text has the same start time for every step as the schedule, also for nested substeps (#6)
+    @Test(arguments: [false, true])
+    func sharedTextHasTheTimesOfTheSchedule(inverted: Bool) throws {
+        var recipe = Recipe(name: "Nested", number: 0)
+        recipe.inverted = inverted
+        appData.insert(&recipe)
+        let recipeId = try #require(recipe.id)
+
+        func addStep(_ name: String, minutes: Double, superStep: Step? = nil, number: Int) throws -> Step {
+            var step = Step(name: name, duration: minutes * 60, recipeId: recipeId, number: number)
+            step.superStepId = superStep?.id
+            appData.insert(&step)
+            return step
+        }
+        let mainDough = try addStep("Main dough", minutes: 20, number: 0)
+        let starter = try addStep("Starter", minutes: 180, superStep: mainDough, number: 1)
+        _ = try addStep("Refresh", minutes: 60, superStep: starter, number: 2)
+        _ = try addStep("Soaker", minutes: 30, superStep: mainDough, number: 3)
+        _ = try addStep("Bake", minutes: 45, number: 4)
+
+        let text = appData.text(for: recipeId, roomTemp: 20, scaleFactor: 1, kneadingHeating: 0)
+        let lines = Set(text.components(separatedBy: "\n"))
+        let steps = appData.reorderedSteps(for: recipeId)
+        #expect(steps.count == 5)
+        for step in steps {
+            let line = "\(step.formattedName) \(appData.formattedStartDate(for: step, with: recipeId))"
+            #expect(lines.contains(line), "\(line) is missing in \(text)")
+        }
+    }
+
+    /// kneading heating only counts while it is turned on in the settings, also in the recipe's rows
+    @Test
+    func kneadingHeatingOnlyCountsWhenEnabled() throws {
+        let (heating, enabled) = (Standarts.kneadingHeating, Standarts.kneadingHeatingEnabled)
+        defer {
+            Standarts.kneadingHeating = heating
+            Standarts.kneadingHeatingEnabled = enabled
+        }
+        var recipe = Recipe(name: "Kneaded", number: 0)
+        appData.insert(&recipe)
+        var step = Step(name: "Knead", temperature: 26, isKneadingStep: true, recipeId: try #require(recipe.id), number: 0)
+        appData.insert(&step)
+        var water = Ingredient(stepId: try #require(step.id), name: "", amount: 100, type: .bulkLiquid, number: 0)
+        appData.insert(&water)
+        func shownTemperature() -> String? {
+            StepRows(step: step, reader: appData.databaseReader).ingredients.first?.tempText
+        }
+
+        Standarts.kneadingHeating = 0
+        Standarts.kneadingHeatingEnabled = true
+        let withoutHeating = try #require(shownTemperature())
+
+        Standarts.kneadingHeating = 10
+        #expect(Standarts.activeKneadingHeating == 10)
+        #expect(shownTemperature() != withoutHeating)
+
+        Standarts.kneadingHeatingEnabled = false
+        #expect(Standarts.activeKneadingHeating == 0)
+        #expect(shownTemperature() == withoutHeating)
+    }
 }

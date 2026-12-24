@@ -31,6 +31,7 @@ public struct Strings {
     public static let amountCellPlaceholder2 = NSLocalizedString("amountCellPlaceholder2", bundle: .module, comment: "")
     public static let appTitle = NSLocalizedString("appTitle", bundle: .module, comment: "")
     public static let bulkLiquid = NSLocalizedString("bulkLiquid", bundle: .module, comment: "")
+    public static let otherLiquid = NSLocalizedString("otherLiquid", bundle: .module, comment: "Ingredient type: a liquid that isn't counted as water in the dough yield")
     public static let type = NSLocalizedString("type", bundle: .module, comment: "")
     public static let duration = NSLocalizedString("duration", bundle: .module, comment: "")
     public static let dynamicTemp = NSLocalizedString("dynamicTemp", bundle: .module, comment: "")
@@ -187,4 +188,8 @@ public struct Strings {
     public static let kneadingStepCell = "kneadingStep"
     public static let endTempCell = "endTempCell"
     public static let timesCell = "timesCell"
+    public static let startRecipeCell = "startRecipe"
+
+    /// key of the number of pieces of a shown schedule in the activity for state restoration
+    public static let scheduleTimesKey = "scheduleTimes"
 }

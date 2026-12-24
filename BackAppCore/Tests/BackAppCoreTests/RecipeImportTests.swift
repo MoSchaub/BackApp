@@ -130,6 +130,45 @@ struct RecipeImportTests {
         _ = try #require(try appData.dbWriter.read { try appData.recipeInfo(recipeId: recipeId, db: $0) })
     }
 
+    @Test("Kneading steps and end temperatures survive exporting and importing")
+    func exportingKneadingAndEndTemperature() throws {
+        var recipe = Recipe(name: "Bread", number: 0)
+        appData.insert(&recipe)
+        let recipeId = try #require(recipe.id)
+        var knead = Step(name: "Knead", isKneadingStep: true, recipeId: recipeId, number: 0)
+        knead.endTemp = 26.5
+        appData.insert(&knead)
+        var bake = Step(name: "Bake", recipeId: recipeId, number: 1)
+        appData.insert(&bake)
+
+        let url = try #require(appData.exportRecipesToFile(recipes: [recipe]))
+        let imported = BackAppData.empty()
+        #expect(imported.importData(try Data(contentsOf: url)) == 1)
+
+        let steps = Dictionary(uniqueKeysWithValues: imported.allSteps.map { ($0.name, $0) })
+        #expect(steps["Knead"]?.isKneadingStep == true)
+        #expect(steps["Knead"]?.endTemp == 26.5)
+        #expect(steps["Bake"]?.isKneadingStep == false)
+        #expect(steps["Bake"]?.endTemp == nil)
+    }
+
+    @Test("Every ingredient type survives exporting and importing", arguments: Ingredient.Style.allCases)
+    func exportingIngredientTypes(type: Ingredient.Style) throws {
+        var recipe = Recipe(name: "Bread", number: 0)
+        appData.insert(&recipe)
+        var step = Step(name: "Mix", recipeId: try #require(recipe.id), number: 0)
+        appData.insert(&step)
+        // the initializer doesn't detect the type from the name
+        var ingredient = Ingredient(stepId: try #require(step.id), amount: 10, type: type, number: 0)
+        appData.insert(&ingredient)
+
+        let url = try #require(appData.exportRecipesToFile(recipes: [recipe]))
+        let imported = BackAppData.empty()
+        imported.importData(try Data(contentsOf: url))
+
+        #expect(imported.allIngredients.map(\.type) == [type])
+    }
+
     // MARK: Helpers
 
     private func writeTemporaryFile(contents: String) throws -> URL {

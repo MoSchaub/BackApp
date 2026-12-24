@@ -4,6 +4,7 @@
 
 import Foundation
 import BakingRecipeFoundation
+import BakingRecipeStrings
 
 /// Encodes the recipe a scene is showing into an `NSUserActivity`, so iOS can hand it
 /// back through `UISceneSession.stateRestorationActivity` after it terminated the app
@@ -22,6 +23,23 @@ public enum RecipeStateRestoration {
         let activity = NSUserActivity(activityType: activityType)
         activity.addUserInfoEntries(from: [recipeIdKey: recipeId])
         return activity
+    }
+
+    /// activity describing that the schedule of the recipe with `recipeId` is shown for `times` pieces
+    public static func activity(forScheduleOf recipeId: Int64, times: Decimal) -> NSUserActivity {
+        let activity = activity(for: recipeId)
+        // as text, a Decimal isn't a property list value
+        activity.addUserInfoEntries(from: [Strings.scheduleTimesKey: times.description])
+        return activity
+    }
+
+    /// number of pieces of the schedule stored in `activity`, or nil if it does not describe a shown schedule
+    public static func scheduleTimes(from activity: NSUserActivity?) -> Decimal? {
+        guard recipeId(from: activity) != nil,
+              let text = activity?.userInfo?[Strings.scheduleTimesKey] as? String,
+              let times = Decimal(string: text), times > 0
+        else { return nil }
+        return times
     }
 
     /// id of the recipe stored in `activity`, or nil if it does not describe a shown recipe

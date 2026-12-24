@@ -121,7 +121,7 @@ class RecipeDetailViewController: UITableViewController {
         tableView.register(CustomCell.self, forCellReuseIdentifier: Strings.timesCell)
         tableView.register(StepCell.self, forCellReuseIdentifier: Strings.stepCell)
         tableView.register(ImageCell.self, forCellReuseIdentifier: Strings.imageCell)
-        tableView.register(DetailCell.self, forCellReuseIdentifier: Strings.detailCell)
+        tableView.register(StartRecipeCell.self, forCellReuseIdentifier: Strings.startRecipeCell)
         tableView.register(InfoStripCell.self, forCellReuseIdentifier: Strings.infoStripCell)
         tableView.register(TextViewCell.self, forCellReuseIdentifier: Strings.infoCell)
     }
@@ -140,8 +140,8 @@ class RecipeDetailViewController: UITableViewController {
                 return imageCell
             } else if let detailItem = item as? DetailItem {
 
-                //detail items
-                return DetailCell(text: detailItem.text, reuseIdentifier: Strings.detailCell)
+                //start recipe, the only detail item
+                return StartRecipeCell(text: detailItem.text, reuseIdentifier: Strings.startRecipeCell)
             } else if let stripItem = item as? InfoStripItem {
 
                 //infoStrip

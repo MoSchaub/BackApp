@@ -12,6 +12,9 @@ import UIKit
 
 public class DetailCell: CustomCell {
     
+    /// the color of the chevron
+    internal var indicatorColor: UIColor? { .baTintBackgroundColor }
+    
     override public init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: .value1, reuseIdentifier: reuseIdentifier)
     }
@@ -38,7 +41,21 @@ public class DetailCell: CustomCell {
         if let indicatorButton = self.allSubviews.compactMap({ $0 as? UIButton }).last {
             let image = indicatorButton.backgroundImage(for: .normal)?.withRenderingMode(.alwaysTemplate)
             indicatorButton.setBackgroundImage(image, for: .normal)
-            indicatorButton.tintColor = .baTintBackgroundColor
+            indicatorButton.tintColor = indicatorColor
         }
+    }
+}
+
+/// The row that starts a recipe, in the accent color so it stands out from the recipe's other rows.
+public final class StartRecipeCell: DetailCell {
+    
+    override var normalBackgroundColor: UIColor? { .baTintColor }
+    
+    // the usual chevron has nearly the same color as this background
+    override var indicatorColor: UIColor? { .primaryCellTextColor }
+    
+    override func setup() {
+        super.setup()
+        accessibilityTraits.insert(.button)
     }
 }

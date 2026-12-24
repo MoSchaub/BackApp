@@ -62,7 +62,7 @@ public struct StepRows: Sendable, Equatable {
         var bulkLiquidTempText: String?
         if ingredients.contains(where: { $0.type == .bulkLiquid }) {
             if let temperature = try? step.bulkLiquidTemperature(roomTemp: Standarts.roomTemp,
-                                                                kneadingHeating: Standarts.kneadingHeating, db: db) {
+                                                                kneadingHeating: Standarts.activeKneadingHeating, db: db) {
                 bulkLiquidTempText = Measurement(value: temperature, unit: UnitTemperature.celsius).formatted
             } else {
                 bulkLiquidTempText = "error"

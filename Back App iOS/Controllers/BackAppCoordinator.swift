@@ -90,13 +90,13 @@ final class BackAppCoordinator: Coordinator, RecipeListCoordinatorDelegate {
         splitViewController.present(SettingsViewController.makeSheet(appData: appData), animated: true)
     }
 
-    /// shows the recipe described by a state restoration activity, if it still exists
+    /// shows the recipe, or its schedule, described by a state restoration activity, if it still exists
     func restoreState(from activity: NSUserActivity?) {
         guard let recipe = appData.recipeToRestore(from: activity),
               let recipeListCoordinator = childCoordinators.lazy.compactMap({ $0 as? RecipeListCoordinator }).first
         else { return }
 
-        recipeListCoordinator.restore(recipe)
+        recipeListCoordinator.restore(recipe, scheduleTimes: RecipeStateRestoration.scheduleTimes(from: activity))
     }
 
     /// imports the recipe files at the given urls

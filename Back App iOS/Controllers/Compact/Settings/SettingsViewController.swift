@@ -48,6 +48,7 @@ extension SettingsViewController {
     override func loadView() {
         super.loadView()
         tableView.accessibilityIdentifier = AccessibilityID.settingsTable
+        tableView.separatorColor = .secondaryCellBackgroundColor // like the recipe list
         registerCells()
         setupNavigationBar()
     }

@@ -13,6 +13,9 @@ import BakingRecipeUIFoundation
 
 public class CustomCell: UITableViewCell {
     
+    /// the background while the cell is neither highlighted nor selected
+    internal var normalBackgroundColor: UIColor? { .cellBackgroundColor }
+    
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         setup()
@@ -30,7 +33,7 @@ public class CustomCell: UITableViewCell {
     }
     
     internal func setup() {
-        self.backgroundColor = UIColor.cellBackgroundColor
+        self.backgroundColor = normalBackgroundColor
         
         textLabel?.textColor = .primaryCellTextColor
         detailTextLabel?.textColor = .secondaryCellTextColor
@@ -49,14 +52,14 @@ public class CustomCell: UITableViewCell {
     override public func setHighlighted(_ highlighted: Bool, animated: Bool) {
         super.setHighlighted(highlighted, animated: animated)
         // Use your custom highlight color, or fallback to default
-        contentView.backgroundColor = highlighted ? UIColor.selectedCellBackgroundColor : UIColor.cellBackgroundColor
+        contentView.backgroundColor = highlighted ? UIColor.selectedCellBackgroundColor : normalBackgroundColor
         backgroundColor = contentView.backgroundColor
     }
 
     override public func setSelected(_ selected: Bool, animated: Bool) {
         super.setSelected(selected, animated: animated)
         // Use your custom selected color
-        contentView.backgroundColor = selected ? UIColor.selectedCellBackgroundColor : UIColor.cellBackgroundColor
+        contentView.backgroundColor = selected ? UIColor.selectedCellBackgroundColor : normalBackgroundColor
         backgroundColor = contentView.backgroundColor
     }
 
@@ -67,8 +70,8 @@ public class CustomCell: UITableViewCell {
             backgroundColor = UIColor.selectedCellBackgroundColor
             contentView.backgroundColor = UIColor.selectedCellBackgroundColor
         } else {
-            backgroundColor = UIColor.cellBackgroundColor
-            contentView.backgroundColor = UIColor.cellBackgroundColor
+            backgroundColor = normalBackgroundColor
+            contentView.backgroundColor = normalBackgroundColor
         }
     }
     

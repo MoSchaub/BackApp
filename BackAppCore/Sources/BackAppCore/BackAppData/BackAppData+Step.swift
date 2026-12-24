@@ -121,7 +121,7 @@ public extension BackAppData {
     
     ///temperature for bulk liquids so the step has the right temperature
     func temperature(for ingredient: Ingredient, roomTemp: Double) -> Double {
-        let kneadingHeating = Standarts.kneadingHeatingEnabled ? Standarts.kneadingHeating : 0.0
+        let kneadingHeating = Standarts.activeKneadingHeating
         return findStepAndReturnAttribute(for: ingredient.stepId, failValue: 0) { step in
             (try? step.bulkLiquidTemperature(roomTemp: roomTemp, kneadingHeating: kneadingHeating, databaseReader: databaseReader)) ?? roomTemp
         }

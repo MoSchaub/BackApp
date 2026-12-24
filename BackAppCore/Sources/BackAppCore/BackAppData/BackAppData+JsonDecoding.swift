@@ -185,6 +185,11 @@ public extension BackAppData {
             step.notes = notes
         }
         
+        // files from before version 1.4.1 don't have these two
+        step.isKneadingStep = json[CodingKeys.isKneadingStep.rawValue].boolValue
+        
+        step.endTemp = json[CodingKeys.endTemp.rawValue].importableDouble(in: JSON.temperatureRange)
+        
         //insert into the database
         try step.insert(db)
         let stepId = step.id!

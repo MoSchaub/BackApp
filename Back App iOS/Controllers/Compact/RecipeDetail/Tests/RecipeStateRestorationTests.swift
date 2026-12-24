@@ -113,5 +113,44 @@ extension HostSceneTests {
             #expect(splitView.detailViewControllers.first is RecipeDetailViewController)
             #expect(try splitView.recipeList.shownRecipeId == recipe.id)
         }
+
+        // MARK: Schedule (#62)
+
+        private var savedScheduleTimes: Decimal? {
+            RecipeStateRestoration.scheduleTimes(from: splitView.windowScene.userActivity)
+        }
+
+        /// iOS reopens the schedule with its pieces and doesn't change the date it was made for
+        @Test(arguments: [UIUserInterfaceSizeClass.regular, .compact])
+        func restoringASchedule(horizontalSizeClass: UIUserInterfaceSizeClass) async throws {
+            try await splitView.show(horizontalSizeClass: horizontalSizeClass)
+            var recipe = recipe
+            recipe.date = Date(timeIntervalSince1970: 1_000_000)
+            recipe.inverted = true
+            splitView.appData.update(recipe)
+
+            splitView.coordinator.restore(recipe, scheduleTimes: 2.5)
+            try await waitUntil { savedScheduleTimes != nil }
+
+            #expect(savedScheduleTimes == 2.5)
+            #expect(savedRecipeId == recipe.id)
+            #expect(try splitView.recipeList.shownRecipeId == recipe.id)
+            let recipeId = try #require(recipe.id)
+            let saved = try #require(splitView.appData.record(with: recipeId, of: Recipe.self))
+            #expect(saved.date == recipe.date)
+            #expect(saved.inverted)
+        }
+
+        @Test func goingBackFromTheScheduleForgetsIt() async throws {
+            try await splitView.show(horizontalSizeClass: .regular)
+            splitView.coordinator.restore(recipe, scheduleTimes: 2)
+            try await waitUntil { savedScheduleTimes != nil }
+
+            splitView.detailViewControllers.last?.navigationController?.popViewController(animated: false)
+
+            try await waitUntil { savedScheduleTimes == nil }
+            #expect(savedScheduleTimes == nil)
+            #expect(savedRecipeId == recipe.id)
+        }
     }
 }

@@ -16,7 +16,7 @@ extension Ingredient {
     }
 
     func tempText(in step: Step) -> String {
-        if let temp = try? step.bulkLiquidTemperature(roomTemp: Standarts.roomTemp, kneadingHeating: Standarts.kneadingHeating, databaseReader: BackAppData.shared.databaseReader) {
+        if let temp = try? step.bulkLiquidTemperature(roomTemp: Standarts.roomTemp, kneadingHeating: Standarts.activeKneadingHeating, databaseReader: BackAppData.shared.databaseReader) {
             return Measurement(value: temp, unit: .celsius).formatted
         } else {
             print("Error getting the temp for the ingredient with name: \(self.formattedName)")

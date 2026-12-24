@@ -15,13 +15,16 @@ class ScheduleFormViewController: BackAppVC {
 
     private(set) lazy var dataSource = makeDataSource()
 
-    init(recipe: Binding<Recipe>, appData: BackAppData) {
+    /// - Parameter keepsDate: whether to keep the recipe's date for a schedule that is opened again, instead of starting now
+    init(recipe: Binding<Recipe>, appData: BackAppData, keepsDate: Bool = false) {
         self._recipe = recipe
         self.times = recipe.wrappedValue.times
         super.init(appData: appData)
 
         //set date to now
-        self.recipe.date = Date()
+        if !keepsDate {
+            self.recipe.date = Date()
+        }
     }
 
     required init?(coder: NSCoder) {
