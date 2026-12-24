@@ -16,6 +16,7 @@
 - **Recipes open faster.** Opening a big recipe with a photo held up the app until the photo was decoded and every step's rows were calculated, with the water temperature calculated once per ingredient. The recipe now opens right away: it is read in the background and its rows follow a moment later, the photo is decoded in the background and fades in, and the water temperature is calculated once per step. Opening the same recipe again shows its photo right away. In a measurement with 12 steps and a camera photo, opening blocked the app for about 10 ms instead of about 200 ms. (#79)
 - **Typing, reordering and importing are more reliable.** Text you typed is now saved on the main thread, so a quick change elsewhere, such as marking a recipe as a favourite, is no longer overwritten. Reordering steps or recipes and importing recipes are each saved in one go, so a second quick drag uses the right order and a failed import leaves no half recipe behind. Screens you closed are released again instead of staying in memory and reacting to every change, and recipe photos in the list are decoded in the background. (#84)
 - **Substeps no longer go missing in a step.** When a substep and an ingredient of the same step had the same internal number, the step's screen showed only one of them.
+- **Substeps without a duration come before their step.** A substep that takes 0 minutes, for example from an imported recipe without durations, was listed after the step that needs it.
 
 ### Under the hood
 

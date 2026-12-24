@@ -152,7 +152,7 @@ struct PersistenceTests {
         }
     }
 
-    @Test("Steps with the same planned duration are ordered by depth, then id")
+    @Test("Steps with the same planned duration are ordered by depth, deepest first, then id")
     func equalDurations() throws {
         let dbQueue = try makeDatabase()
         try dbQueue.write { db throws in
@@ -162,11 +162,28 @@ struct PersistenceTests {
             for id in [Int64(3), 2] {
                 try insertStep(db, in: recipe, name: "sub\(id)", duration: 600, superStep: superStep) { $0.id = id }
             }
-            // takes no time, so it is planned at the same time as its superstep
+            // takes no time, so it is planned at the same time as its superstep, but is needed for it
             try insertStep(db, in: recipe, name: "sub1", duration: 0, superStep: superStep) { $0.id = 1 }
 
             #expect(superStep.sortedSubsteps(db: db).map(\.id) == [2, 3, 1])
-            #expect(try recipe.reoderedSteps(db: db).map(\.id) == [2, 3, 10, 1])
+            #expect(try recipe.reoderedSteps(db: db).map(\.id) == [2, 3, 1, 10])
+        }
+    }
+
+    @Test("Substeps without a duration are before their superstep on every level")
+    func substepsWithoutDuration() throws {
+        let dbQueue = try makeDatabase()
+        try dbQueue.write { db throws in
+            let recipe = try insertRecipe(db)
+            // the ids and numbers alone would give the opposite order
+            let superStep = try insertStep(db, in: recipe, name: "super", duration: 60, number: 0) { $0.id = 1 }
+            let substep = try insertStep(db, in: recipe, name: "sub", duration: 0, superStep: superStep, number: 1) { $0.id = 2 }
+            try insertStep(db, in: recipe, name: "subsub", duration: 0, superStep: substep, number: 2) { $0.id = 3 }
+            try insertStep(db, in: recipe, name: "next", duration: 0, number: 3) { $0.id = 4 }
+
+            let steps = try recipe.reoderedSteps(db: db)
+            #expect(steps.map(\.id) == [3, 2, 1, 4])
+            #expect(steps.map(\.number) == [1, 2, 3, 4])
         }
     }
 

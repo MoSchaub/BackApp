@@ -256,7 +256,8 @@ public extension Step {
     /// substeps ordered by their and their substeps longest duration  in descending order + this step
     /// this order makes the most sense when doing the substeps and this step
     /// because the substeps are parrallel and so the longest chain has to start first.
-    /// Steps with the same planned duration are ordered by their depth and id, so their order is stable.
+    /// Of steps with the same planned duration the deepest comes first, so a substep without a duration
+    /// is still before its superstep. The id keeps the order stable for the rest.
     /// also updates numbers
     func stepsForReordering(db: Database, number: inout Int) throws -> [Step] {
 
@@ -277,7 +278,7 @@ public extension Step {
                                   )
                                   SELECT id
                                   FROM step_hierarchy
-                                  ORDER BY plannedDuration DESC, depth, id
+                                  ORDER BY plannedDuration DESC, depth DESC, id
 
                                   """, arguments: [self.id!])
 
