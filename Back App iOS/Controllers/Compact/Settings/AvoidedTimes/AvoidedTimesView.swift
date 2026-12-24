@@ -50,7 +50,7 @@ struct AvoidedTimesView: View {
             )
             .labelsHidden()
 
-            Text("–")
+            Text(Strings.timeRangeSeparator)
                 .accessibilityHidden(true)
 
             DatePicker(

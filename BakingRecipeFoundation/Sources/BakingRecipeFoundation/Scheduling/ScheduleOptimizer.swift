@@ -75,9 +75,15 @@ final class ScheduleOptimizer {
         }
     }
 
+    /// `offset` in whole seconds, limited so that extreme durations saved by older versions don't crash the conversion
+    private static func wholeSeconds(_ offset: TimeInterval) -> Int {
+        let limit: TimeInterval = 1e12
+        return Int(Swift.min(Swift.max(offset, -limit), limit).rounded())
+    }
+
     /// whether the moment `offset` seconds after `date` is in a time to avoid
     private func isConflict(at offset: TimeInterval) -> Bool {
-        let key = Int(offset.rounded())
+        let key = Self.wholeSeconds(offset)
         if let cached = conflictCache[key] {
             return cached
         }
@@ -204,7 +210,7 @@ final class ScheduleOptimizer {
                     }
                     let offset = inverted ? stepStart - chain : stepStart + duration
 
-                    let nextKey = Int(offset.rounded())
+                    let nextKey = Self.wholeSeconds(offset)
                     if let existing = next[nextKey], !(cost < existing.cost) {
                         continue
                     }

@@ -65,7 +65,7 @@ extension Step {
     /// the duration the step takes in the schedule, marked if it differs from its normal duration
     private func scheduledDurationText(_ entry: Schedule.Entry?) -> String {
         guard let entry, entry.isAdjusted else { return formattedDuration }
-        return Strings.adjustedDuration(Int(entry.duration / 60).formattedDuration)
+        return Strings.adjustedDuration(entry.duration.wholeMinutes.formattedDuration)
     }
 
     /// vertical stack view for the step in recipe detail

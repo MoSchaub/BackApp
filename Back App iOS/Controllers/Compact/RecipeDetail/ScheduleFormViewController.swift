@@ -31,7 +31,7 @@ class ScheduleFormViewController: BackAppVC {
     override func registerCells() {
         tableView.register(DecimalCell.self, forCellReuseIdentifier: "times")
         tableView.register(DatePickerCell.self, forCellReuseIdentifier: "datePicker")
-        tableView.register(SwitchCell.self, forCellReuseIdentifier: "avoidTimes")
+        tableView.register(SwitchCell.self, forCellReuseIdentifier: Strings.adjustFlexibleStepsCell)
     }
 
     override func setupToolbar() {
@@ -115,7 +115,7 @@ internal extension ScheduleFormViewController {
                     self.recipe.date = newDate
                 }), reuseIdentifier: "datePicker")
             } else if let item = item as? RoleDetailItem<ScheduleFormSection>, item.role == .avoidTimes,
-                      let cell = tableView.dequeueReusableCell(withIdentifier: "avoidTimes", for: indexPath) as? SwitchCell {
+                      let cell = tableView.dequeueReusableCell(withIdentifier: Strings.adjustFlexibleStepsCell, for: indexPath) as? SwitchCell {
                 // adjust flexible steps to avoid the times to avoid
                 cell.textLabel?.text = item.text
                 cell.detailTextLabel?.text = item.detailLabel

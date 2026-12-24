@@ -188,4 +188,17 @@ struct FlexibleDurationTests {
             #expect(ranges == [1800...7200, 1800...7200])
         }
     }
+
+    @Test("Extreme durations saved by older versions don't crash formatting or scheduling")
+    func extremeDurations() {
+        var step = Step(duration: 1e300, recipeId: 1, number: 0)
+        step.minDuration = 60
+        step.maxDuration = 1e300
+        #expect(!step.formattedDurationRange.isEmpty)
+        #expect(!step.formattedDuration(.longest).isEmpty)
+
+        let node = ScheduleNode(stepId: 1, duration: step.duration, durationRange: step.durationRange)
+        let schedule = ScheduleCalculator.schedule(for: [node], date: Date(timeIntervalSinceReferenceDate: 0), inverted: false, avoiding: [.night])
+        #expect(schedule.entries.count == 1)
+    }
 }

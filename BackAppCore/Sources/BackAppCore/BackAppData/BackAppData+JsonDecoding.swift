@@ -175,10 +175,10 @@ public extension BackAppData {
         }
 
         // flexible duration. Files from older versions don't have these keys, so their steps keep a fixed duration.
-        if let minDuration = json[CodingKeys.minDuration.rawValue].double, minDuration > 0 {
+        if let minDuration = json[CodingKeys.minDuration.rawValue].importableDouble(in: 0...JSON.maximumDuration), minDuration > 0 {
             step.minDuration = minDuration
         }
-        if let maxDuration = json[CodingKeys.maxDuration.rawValue].double, maxDuration > 0 {
+        if let maxDuration = json[CodingKeys.maxDuration.rawValue].importableDouble(in: 0...JSON.maximumDuration), maxDuration > 0 {
             step.maxDuration = maxDuration
         }
         

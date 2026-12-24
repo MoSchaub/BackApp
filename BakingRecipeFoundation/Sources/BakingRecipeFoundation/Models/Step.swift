@@ -167,12 +167,12 @@ public extension Step {
         guard let range = durationRange, range.lowerBound < range.upperBound else {
             return formattedDuration
         }
-        return Strings.durationRange(Int(range.lowerBound/60).formattedDuration, Int(range.upperBound/60).formattedDuration)
+        return Strings.durationRange(range.lowerBound.wholeMinutes.formattedDuration, range.upperBound.wholeMinutes.formattedDuration)
     }
 
     /// the preferred, shortest or longest duration formatted with the right unit
     func formattedDuration(_ kind: DurationKind) -> String {
-        Int(duration(kind)/60).formattedDuration
+        duration(kind).wholeMinutes.formattedDuration
     }
     
     /// the temperature of the step formatted with Celsius
