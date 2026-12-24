@@ -71,9 +71,17 @@ public struct Recipe: BakingRecipeRecord {
         }
     }
     
+    /// the number of pieces to divide by when calculating amounts:
+    /// times is nil or 0 in old data and in imported files without a quantity, that counts as one piece
+    public var timesForScaling: Decimal {
+        guard let times, times > 0 else { return 1 }
+        return times
+    }
+
     /// timesText + indivialMass given a total Mass, e. g. 12 pieces, 11 g each
     public func timesTextWithIndivialMass(with totalMass: Double) -> String {
-        Strings.piecesWithMass(self.timesText, mass: (totalMass/Double(self.times!.description)!).formattedMass)
+        let pieces = NSDecimalNumber(decimal: self.timesForScaling).doubleValue
+        return Strings.piecesWithMass(self.timesText, mass: (totalMass/pieces).formattedMass)
     }
 
     /// the number of pieces with the plural form of the displayed (rounded) number, e. g. "12 pieces"
@@ -243,7 +251,9 @@ public extension Recipe {
         isFavorite = row[3]
         difficulty = Difficulty(rawValue: row[4]) ?? Difficulty.easy
         inverted = row[5]
-        times = row[6]
+        // not `row[6]`, which crashes if the value isn't a number: importing a file with an
+        // out of range quantity stored "NaN" up to version 1.4
+        times = Decimal.fromDatabaseValue(row[6] as DatabaseValue).flatMap { $0.isNaN ? nil : $0 }
         date = row[7]
         imageData = row[8]
         number = row[9]
@@ -336,7 +346,7 @@ public extension Recipe {
     private func totalDuration(db: Database) throws -> Int {
         var allTimes: Int = 0
         for step in try self.notSubsteps(db: db) {
-            allTimes += Int(try step.durationWithSubsteps(db: db)/60)
+            allTimes += try step.durationWithSubsteps(db: db).wholeMinutes
         }
         return allTimes
     }
@@ -446,8 +456,10 @@ public extension Recipe {
     }
     
     //reorderSteps to make sense
-    func reorderedSteps(writer: DatabaseWriter) -> [Step] {
-        (try? writer.write { db in
+    /// - Note: only reads, so it uses a read access (a `DatabaseWriter` is also a `DatabaseReader`);
+    ///   a read doesn't wait behind pending writes like `writer.write` did.
+    func reorderedSteps(reader: DatabaseReader) -> [Step] {
+        (try? reader.read { db in
             try reoderedSteps(db: db)
         }) ?? []
     }
@@ -488,15 +500,18 @@ extension Recipe {
             let steps = (try? recipe.notSubsteps(db: db)) ?? []
 
             recipe.id = nil
-            try! recipe.insert(db)
+            // `try` instead of `try!`: a failure rolls back the whole duplicate instead of crashing
+            try recipe.insert(db)
 
-            _ = steps.map { $0.duplicate(db: db, with: recipe.id!, superStepId: nil) }
+            for step in steps {
+                try step.duplicate(db: db, with: recipe.id!, superStepId: nil)
+            }
         }
     }
 }
 
 extension Step {
-    func duplicate(db: Database, with recipeId: Int64, superStepId: Int64?) {
+    func duplicate(db: Database, with recipeId: Int64, superStepId: Int64?) throws {
         var step = self
         let ingredients = (try? step.ingredients(db: db)) ?? []
         let substeps = step.sortedSubsteps(db: db)
@@ -504,19 +519,23 @@ extension Step {
         step.id = nil
         step.recipeId = recipeId
         step.superStepId = superStepId
-        try! step.insert(db)
+        try step.insert(db)
 
-        _ = ingredients.map { $0.duplicate(db: db, with: step.id!)}
-        _ = substeps.map { $0.duplicate(db: db, with: recipeId, superStepId: step.id!)}
+        for ingredient in ingredients {
+            try ingredient.duplicate(db: db, with: step.id!)
+        }
+        for substep in substeps {
+            try substep.duplicate(db: db, with: recipeId, superStepId: step.id!)
+        }
     }
 }
 
 extension Ingredient {
-    func duplicate(db: Database, with stepId: Int64) {
+    func duplicate(db: Database, with stepId: Int64) throws {
         var ingredient = self
 
         ingredient.id = nil
         ingredient.stepId = stepId
-        try! ingredient.insert(db)
+        try ingredient.insert(db)
     }
 }

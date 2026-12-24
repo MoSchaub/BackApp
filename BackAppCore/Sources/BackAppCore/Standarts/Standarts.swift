@@ -86,7 +86,7 @@ public struct Standarts {
     
     #if canImport(Combine)
     @available(iOS 13.0, *)
-    public static var standartsChangedPublisher = PassthroughSubject<standartsChangedKey, Never>()
+    public static let standartsChangedPublisher = PassthroughSubject<standartsChangedKey, Never>()
     #endif
     
     public enum standartsChangedKey: Equatable {

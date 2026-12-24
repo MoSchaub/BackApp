@@ -48,6 +48,7 @@ class SettingsViewController: UITableViewController {
 extension SettingsViewController {
     override func loadView() {
         super.loadView()
+        tableView.accessibilityIdentifier = AccessibilityID.settingsTable
         registerCells()
         setupNavigationBar()
     }
@@ -83,13 +84,16 @@ private extension SettingsViewController {
     // MARK: NavigationBar
     
     func setupNavigationBar() {
-        DispatchQueue.main.async {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
             //title
             self.title = Strings.settings
             
-            //large Title
-            self.navigationController!.navigationBar.prefersLargeTitles = true
-            self.navigationController!.navigationItem.largeTitleDisplayMode = .always
+            //large Title, only once the screen is in its navigation controller
+            if let navigationController = self.navigationController {
+                navigationController.navigationBar.prefersLargeTitles = true
+                navigationController.navigationItem.largeTitleDisplayMode = .always
+            }
 
             // Add Close button for modal presentation
             let closeItem = UIBarButtonItem(barButtonSystemItem: .close, target: self, action: #selector(self.dismissSelf))
@@ -146,7 +150,8 @@ extension SettingsViewController {
     }
     
     @objc private func exportAllRecipes(sender: UIView) {
-        let ac = UIActivityViewController(activityItems: [appData.exportAllRecipesToFile()], applicationActivities: nil)
+        guard let url = appData.exportAllRecipesToFile() else { return }
+        let ac = UIActivityViewController(activityItems: [url], applicationActivities: nil)
         
         ac.popoverPresentationController?.sourceView = sender
         present(ac,animated: true, completion: deselectRow)
@@ -160,7 +165,9 @@ extension SettingsViewController {
     // MARK: DataSource
     
     private func makeDiffableDataSource() -> SettingsDataSource {
-        SettingsDataSource(tableView: tableView) { [self] (tableView, indexPath, item) -> UITableViewCell? in
+        // weak: the data source is owned by this view controller
+        SettingsDataSource(tableView: tableView) { [weak self] (tableView, indexPath, item) -> UITableViewCell? in
+            guard let self = self else { return CustomCell() }
             let section = indexPath.section
             if section == SettingsSection.export.rawValue, let item = item as? TextItem,
                let cell = tableView.dequeueReusableCell(withIdentifier: Strings.apperanceCell, for: indexPath) as? CustomCell {
@@ -204,8 +211,11 @@ extension SettingsViewController {
                        let cell = tableView.dequeueReusableCell(withIdentifier: Strings.kneadingHeatingCell, for: indexPath) as? KneadingHeatingCell {
                         
                         //kneading heating Cell
+                        // the subscriptions live as long as the cell shows this row, providing it again replaces them
+                        cell.providerTokens.removeAll()
                         Standarts.standartsChangedPublisher
-                            .sink { key in
+                            .sink { [weak cell] key in
+                                guard let cell = cell else { return }
                                 switch key {
                                 case .kneadingHeating(let newValue):
                                     cell.defaultValue = newValue
@@ -214,7 +224,7 @@ extension SettingsViewController {
                                 default:
                                     _ = 1
                                 }
-                            }.store(in: &self.tokens)
+                            }.store(in: &cell.providerTokens)
                         
                         if Standarts.kneadingHeatingEnabled {
                             cell.defaultValue = Standarts.kneadingHeating
@@ -222,7 +232,7 @@ extension SettingsViewController {
                         
                         cell.valueChangedPublisher.sink { (kneadingCell, newValue) in
                             Standarts.kneadingHeating = newValue
-                        }.store(in: &self.tokens)
+                        }.store(in: &cell.providerTokens)
                         
                         return cell
                     } else if self.roomTempPickerShown, let cell = tableView.dequeueReusableCell(withIdentifier: Strings.tempPickerCell, for: indexPath) as? TempPickerCell {
@@ -366,3 +376,21 @@ extension SettingsViewController {
     
 }
 
+
+extension SettingsViewController {
+
+    /// The settings in a sheet, the same from every screen.
+    static func makeSheet(appData: BackAppData) -> UINavigationController {
+        let navigationController = UINavigationController(rootViewController: SettingsViewController(appData: appData))
+        // a form sheet fits the short list on iPad (HIG: prefer the page or form sheet styles in iPadOS),
+        // on iPhone it looks like a page sheet
+        navigationController.modalPresentationStyle = .formSheet
+        if let sheet = navigationController.sheetPresentationController {
+            // half height shows the temperatures right away, dragging up shows the rest
+            sheet.detents = [.medium(), .large()]
+            // shows that the sheet can be resized, and lets VoiceOver resize it (HIG: include a grabber)
+            sheet.prefersGrabberVisible = true
+        }
+        return navigationController
+    }
+}

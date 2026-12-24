@@ -143,6 +143,12 @@ public class TextViewCell: CustomCell, UITextViewDelegate {
     //MARK: Updating Text
 
     public func textViewDidEndEditing(_ textView: UITextView) {
+        // handle the last typed change now, the timer mustn't write into the binding after the screen is gone
+        if let textViewTimer, textViewTimer.isValid {
+            // a timer that doesn't repeat is invalidated after it fired
+            textViewTimer.fire()
+        }
+        textViewTimer = nil
         self.textContent = textView.text
         setupLinkDetection()
 
@@ -156,7 +162,25 @@ public class TextViewCell: CustomCell, UITextViewDelegate {
 
     public func textViewDidChange(_ textView: UITextView) {
         textViewTimer?.invalidate()
-        textViewTimer = Timer.scheduledTimer(timeInterval: self.typingTimerIntervall, target: self, selector: #selector(typingStopped), userInfo: nil, repeats: false)
+        // weak: a timer keeps its target alive until it fired, the cell can be gone by then
+        textViewTimer = Timer.scheduledTimer(withTimeInterval: self.typingTimerIntervall, repeats: false) { [weak self] _ in
+            self?.typingStopped()
+        }
+    }
+
+    public override func prepareForReuse() {
+        super.prepareForReuse()
+        textViewTimer?.invalidate()
+        textViewTimer = nil
+    }
+
+    public override func didMoveToWindow() {
+        super.didMoveToWindow()
+        // removed from the screen, e.g. the editor was closed: don't write into the binding anymore
+        if window == nil {
+            textViewTimer?.invalidate()
+            textViewTimer = nil
+        }
     }
 
     @objc func typingStopped() {

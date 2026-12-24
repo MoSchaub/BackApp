@@ -15,9 +15,8 @@ import GRDB
 import Combine
 
 public extension Notification.Name {
-    static var recipesChanged: Notification.Name {
-        return Notification.Name.init(rawValue: "recipesChanged")
-    }
+    /// posted on the main queue when recipes were added or imported
+    static let recipesChanged = Notification.Name.init(rawValue: "recipesChanged")
 }
 
 // Feeds the list of recipes
@@ -40,8 +39,12 @@ public extension BackAppData {
         try RecipeListItem.fetchAll(db, RecipeListItem.request)
     }
 
+    /// the recipe list, delivered on the main queue
+    /// - Note: Uses `.immediate` scheduling, which delivers the first value synchronously on subscription
+    ///   and requires subscribing on the main queue, so get and subscribe to it on main only.
     var recipeListPublisher: DatabasePublishers.Value<[RecipeListItem]> {
-        ValueObservation
+        dispatchPrecondition(condition: .onQueue(.main))
+        return ValueObservation
             .tracking { db in
                 try self.recipeList(db: db)
             }
@@ -55,7 +58,7 @@ public extension BackAppData {
         public var timesText: String
     }
 
-    private func recipeInfo(recipeId: Int64, db: Database) throws -> RecipeDetailItem? {
+    internal func recipeInfo(recipeId: Int64, db: Database) throws -> RecipeDetailItem? {
         guard let recipe = try Recipe.fetchOne(db, id: recipeId) else {
             return nil
         }
@@ -68,12 +71,16 @@ public extension BackAppData {
         return RecipeDetailItem.init(recipe: recipe, stepItems: stepsItems, infoStripItem: infoStripItem, timesText: timesText)
     }
 
+    /// the recipe's detail screen content, read in the background and delivered on the main queue
+    ///
+    /// Reading it on the main thread when the screen opens took about 100 ms for a big recipe, which delayed
+    /// the screen's appearance; in the background the screen opens right away and its rows follow a moment later.
     func recipeInfoPublisher(for recipeId: Int64) -> DatabasePublishers.Value<RecipeDetailItem?> {
         ValueObservation
             .tracking { db in
                 try self.recipeInfo(recipeId: recipeId, db: db)
             }
-            .publisher(in: dbWriter, scheduling: .immediate) //immediate to improve recipe loading times
+            .publisher(in: dbWriter, scheduling: .async(onQueue: .main))
     }
 }
 
@@ -100,6 +107,21 @@ public extension BackAppData {
             return newRecipe
         }
     }
+
+    /// whether the recipe still looks like it did after `addBlankRecipe()`: no name, info, image or steps,
+    /// and the default quantity, difficulty and settings. False if the recipe doesn't exist.
+    func isBlankRecipe(id recipeId: Int64) -> Bool {
+        guard let recipe = record(with: recipeId, of: Recipe.self) else { return false }
+        let blank = Recipe(number: recipe.number)
+        return recipe.name.isEmpty
+            && recipe.info.isEmpty
+            && recipe.imageData == nil
+            && recipe.times == blank.times
+            && recipe.difficulty == blank.difficulty
+            && recipe.inverted == blank.inverted
+            && recipe.isFavorite == blank.isFavorite
+            && steps(with: recipeId).isEmpty
+    }
 }
 
 //MARK: - Recipe Properties
@@ -107,7 +129,8 @@ public extension BackAppData {
     
     ///func to reduce code
     private func findRecipeAndReturnAttribute<T>(for recipeId: Int64, failValue: T, successCompletion: ((Recipe) -> T) ) -> T {
-        guard let recipe = self.allRecipes.first(where: { $0.id == recipeId }) else {
+        // fetch only this recipe instead of all recipes
+        guard let recipe = self.record(with: recipeId, of: Recipe.self) else {
             return failValue
         }
         
@@ -123,10 +146,10 @@ public extension BackAppData {
     
     /// totalAmount of all ingredients in the recipe
     func totalAmount(for recipeId: Int64) -> Double {
-        var summ: Double = 0
-        // iterate through all non substeps cause totalMass also uses the substeps
-        _ = self.notSubsteps(for: recipeId).map { summ += self.totalMass(for: $0.id!)}
-        return summ
+        // one read instead of one per step
+        (try? databaseReader.read { db in
+            try Recipe.fetchOne(db, id: recipeId)?.totalAmount(db: db)
+        }) ?? 0
     }
 
     /// total formatted amount of all ingredients in a given recipe in gramms
@@ -186,7 +209,7 @@ public extension BackAppData {
 
     func reorderedSteps(for recipeId: Int64) -> [Step] {
         findRecipeAndReturnAttribute(for: recipeId, failValue: []) { recipe in
-            recipe.reorderedSteps(writer: self.dbWriter)
+            recipe.reorderedSteps(reader: self.databaseReader)
         }
     }
 

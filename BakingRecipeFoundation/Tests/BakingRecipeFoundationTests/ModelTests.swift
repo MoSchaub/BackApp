@@ -77,6 +77,15 @@ struct RecipeModelTests {
         #expect(recipe.timesTextWithIndivialMass(with: 1000) == "4 pieces, 250.0 g each")
     }
 
+    @Test("timesTextWithIndivialMass counts a recipe without times as one piece")
+    func timesTextWithIndividualMassWithoutTimes() {
+        var withoutTimes = Recipe(number: 0)
+        withoutTimes.times = nil
+        var onePiece = Recipe(number: 0)
+        onePiece.times = 1
+        #expect(withoutTimes.timesTextWithIndivialMass(with: 1000) == onePiece.timesTextWithIndivialMass(with: 1000))
+    }
+
     @Test("neutralizedForExport clears personal state and keeps the content")
     func neutralizedForExport() {
         var recipe = Recipe(name: "Brot", number: 2)

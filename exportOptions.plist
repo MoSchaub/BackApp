@@ -3,16 +3,9 @@
 <plist version="1.0">
     <dict>
         <key>method</key>
-        <string>app-store</string>
-        <key>provisioningProfiles</key>
-        <dict>
-            <key>com.moritzschaub.Back-App-iOS</key>
-            <string>BackAppStoreConnect</string>
-        </dict>
+        <string>app-store-connect</string>
         <key>signingStyle</key>
-        <string>manual</string>
-        <key>compileBitcode</key>
-        <true/>
+        <string>automatic</string>
         <key>destination</key>
         <string>export</string>
     </dict>

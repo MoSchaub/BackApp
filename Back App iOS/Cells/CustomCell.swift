@@ -34,7 +34,12 @@ public class CustomCell: UITableViewCell {
         
         textLabel?.textColor = .primaryCellTextColor
         detailTextLabel?.textColor = .secondaryCellTextColor
-        
+
+        // the labels switch to their highlighted color (white by default) while the cell is selected,
+        // which is unreadable on the light selected background in dark mode
+        textLabel?.highlightedTextColor = .primaryCellTextColor
+        detailTextLabel?.highlightedTextColor = .secondaryCellTextColor
+
         selectedBackgroundView = UIView(backgroundColor: UIColor.selectedCellBackgroundColor!)
         
         selectionStyle = .blue

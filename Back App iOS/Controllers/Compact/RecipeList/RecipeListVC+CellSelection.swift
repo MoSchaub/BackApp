@@ -8,18 +8,11 @@ import BackAppCore
 extension RecipeListViewController {
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-        DispatchQueue.global(qos: .utility).async {
-            guard !self.pressed else { return }
-            self.pressed = true
-            guard let item = self.dataSource.itemIdentifier(for: indexPath) else { return}
-
-            self.delegate.navigateToRecipeDetail(from: self, with: item)
-
-            self.pressed = false
-        }
-    }
-
-    private func navigateToRecipe(_ item: BackAppData.RecipeListItem) {
+        // on the main thread right away: going through another queue delayed opening the recipe,
+        // and the data source must only be used on the main thread
+        guard let item = dataSource.itemIdentifier(for: indexPath) else { return }
+        // on a single screen a second tap while the recipe is being pushed would push it a second time
+        if splitViewController?.isCollapsed ?? true, item.recipe.id == shownRecipeId { return }
         delegate.navigateToRecipeDetail(from: self, with: item)
     }
 

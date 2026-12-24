@@ -29,9 +29,8 @@ struct BackAppCoreTests {
         // Strings.* resolve lazily via NSLocalizedString, so setting AppleLanguages here
         // is picked up on first access and forces English output.
         UserDefaults.standard.set(["en"], forKey: "AppleLanguages")
-        // Locale.current cannot be changed at runtime, so use the production override hook
-        // to make temperature formatting deterministic (en_US -> °F).
-        MeasurementFormatting.localeOverride = Locale(identifier: "en_US")
+        // MeasurementFormatting.localeOverride is a global read by every suite running in parallel,
+        // so it is only set (and restored) by the test that needs it, see `recipeText()`.
         // Nuke the database before each test instance
         self.appData = BackAppData.shared(resetDatabase: true)
     }
@@ -280,10 +279,10 @@ struct BackAppCoreTests {
         let ingredients = appData.allIngredients
 
         // the bare test runner has no app sandbox, so the Documents directory may not
-        // exist yet; exportRecipesToFile force-tries writing into it and would crash
+        // exist yet; exportRecipesToFile would fail to write into it
         try FileManager.default.createDirectory(at: FileManager.default.documentsDirectory, withIntermediateDirectories: true)
 
-        let url = appData.exportAllRecipesToFile()
+        let url = try #require(appData.exportAllRecipesToFile())
 
         try appData.deleteAll(of: Recipe.self)
 
@@ -402,8 +401,14 @@ struct BackAppCoreTests {
 
         let recipeExample = try insertExampleRecipe()
         let recipeId = try #require(recipeExample.id)
-        // MeasurementFormatting.localeOverride is set to en_US in init,
-        // so temperatures are formatted in °F (20°C -> 68°F).
+        // Locale.current cannot be changed at runtime, so use the production override hook
+        // to make temperature formatting deterministic (en_US -> °F, 20°C -> 68°F).
+        // Set only for this test and restored afterwards: the override is global, and this suite is
+        // serialized, so no other test of it formats temperatures meanwhile. Other suites of this target
+        // don't check formatted temperatures.
+        let previousLocale = MeasurementFormatting.localeOverride
+        MeasurementFormatting.localeOverride = Locale(identifier: "en_US")
+        defer { MeasurementFormatting.localeOverride = previousLocale }
         #expect(appData.text(for: recipeId, roomTemp: 20, scaleFactor: 1, kneadingHeating: 0) == "Sauerteigcracker 1 piece\nMischen \(dateFormatter.string(from: Date()))\n\tVollkornmehl: 50.0 g \n\tAnstellgut TA 200: 120.0 g \n\tOlivenöl: 40.0 g 68°F\n\tSaaten: 30.0 g \n\tSalz: 5.0 g \nBacken \(dateFormatter.string(from: Date().addingTimeInterval(Recipe.example.stepIngredients[0].step.duration)))\n170˚ C\nDone: \(dateFormatter.string(from: Date().addingTimeInterval(TimeInterval(recipeExample.totalDuration(reader: reader) * 60))))")
     }
 

@@ -45,6 +45,10 @@ public class KneadingHeatingCell: CustomCell {
     
     /// notify the enclosing viewController that the value changed
     public var valueChangedPublisher = PassthroughSubject<(KneadingHeatingCell, Double), Never>()
+
+    /// subscriptions the enclosing viewController made for this cell, they end when the cell is reused or deallocated,
+    /// so providing the cell again doesn't add more of them
+    public var providerTokens = Set<AnyCancellable>()
     
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: .default, reuseIdentifier: reuseIdentifier)
@@ -54,6 +58,11 @@ public class KneadingHeatingCell: CustomCell {
     required init?(coder: NSCoder) {
         super.init(coder: coder)
         setup()
+    }
+
+    public override func prepareForReuse() {
+        super.prepareForReuse()
+        providerTokens.removeAll()
     }
  
 }

@@ -11,11 +11,16 @@ protocol RecipeListViewDelegate {
 
     func navigateToRecipeDetail(from recipeListViewController: RecipeListViewController, with: BackAppData.RecipeListItem)
 
-    func presentNewRecipePopover(from recipeListViewController: RecipeListViewController)
+    /// creates a new recipe and opens its editor
+    func showNewRecipe(from recipeListViewController: RecipeListViewController)
+
+    /// the recipe with `recipeId` is no longer shown beside or instead of the list
+    func didStopShowingRecipe(id recipeId: Int64)
 
     func presentRoomTempSheet(from recipeListViewController: RecipeListViewController)
 
-    func presentImportAlert(from recipeListViewController: RecipeListViewController)
+    /// shows the outcome of an import, `title` and `message` come from the `.alertShouldBePresented` notification
+    func presentImportAlert(title: String, message: String, from recipeListViewController: RecipeListViewController)
 
     func editRecipeViewController(for recipeId: Int64) -> EditRecipeViewController
 

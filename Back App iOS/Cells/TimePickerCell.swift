@@ -19,10 +19,11 @@ public class TimePickerCell: CustomCell {
     ///currently selected duration
     private var time: TimeInterval {
         get {
-            return appData.record(with: stepId, of: Step.self)!.duration(kind)
+            // the step can be deleted while the picker is still visible
+            return appData.record(with: stepId, of: Step.self)?.duration(kind) ?? 0
         }
         set {
-            var newStep = appData.record(with: stepId, of: Step.self)!
+            guard var newStep = appData.record(with: stepId, of: Step.self) else { return }
             // also moves the other durations of a flexible step, so shortest ≤ preferred ≤ longest
             newStep.setDuration(newValue, kind)
             self.appData.update(newStep) { _ in
@@ -31,9 +32,12 @@ public class TimePickerCell: CustomCell {
         }
     }
     
+    /// rows of the hours wheel (0 to 72 hours), an imported step can take longer
+    private static let numberOfHours = 73
+
     private var hours: UInt {
         get {
-            UInt(Int(self.time/60).hours)
+            UInt(self.time.wholeMinutes.hours)
         }
         set {
             
@@ -42,7 +46,7 @@ public class TimePickerCell: CustomCell {
     }
     private var minutes: UInt {
         get {
-            UInt(Int(self.time/60).minutes)
+            UInt(self.time.wholeMinutes.minutes)
         }
         set {
             self.time = Double(hours * 3600 + newValue * 60)
@@ -50,7 +54,7 @@ public class TimePickerCell: CustomCell {
     }
     
     private func setDatePickerWheels() {
-        self.datePicker.selectRow(Int(hours), inComponent: 0, animated: false)
+        self.datePicker.selectRow(min(Int(hours), Self.numberOfHours - 1), inComponent: 0, animated: false)
         self.datePicker.selectRow(Int(minutes), inComponent: 1, animated: false)
     }
     
@@ -109,7 +113,7 @@ private extension TimePickerCell {
     }
     
     private func setPicker() {
-        self.datePicker.selectRow(Int(hours), inComponent: 0, animated: false)
+        self.datePicker.selectRow(min(Int(hours), Self.numberOfHours - 1), inComponent: 0, animated: false)
         self.datePicker.selectRow(Int(minutes), inComponent: 1, animated: true)
     }
     
@@ -124,7 +128,7 @@ extension TimePickerCell: UIPickerViewDelegate, UIPickerViewDataSource {
     public func pickerView(_ pickerView: UIPickerView, numberOfRowsInComponent component: Int) -> Int {
         var returnValue = 0
         doSomething(component: component) {
-            returnValue = 73
+            returnValue = Self.numberOfHours
         } and: {
             returnValue = 60
         }

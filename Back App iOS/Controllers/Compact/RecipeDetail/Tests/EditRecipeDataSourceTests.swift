@@ -8,6 +8,7 @@ import GRDB
 @testable import Back_App
 @preconcurrency @testable import BackAppCore
 import BakingRecipeFoundation
+import BakingRecipeStrings
 
 /// Moving a step row must rebuild the edit recipe table from the database,
 /// otherwise the snapshot keeps the old order and substeps don't follow their superstep.
@@ -38,7 +39,7 @@ struct EditRecipeDataSourceTests {
         sauerteig.superStepId = hauptteig.id
         appData.insert(&sauerteig)
 
-        sut = EditRecipeViewController(recipeId: recipeId, creating: false, appData: appData)
+        sut = EditRecipeViewController(recipeId: recipeId, appData: appData)
         sut.beginAppearanceTransition(true, animated: false)
     }
 

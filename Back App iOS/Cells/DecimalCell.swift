@@ -91,7 +91,8 @@ private extension DecimalCell {
         addSubview(textField)
         setTextFieldConstraints()
         NotificationCenter.default.publisher(for: .decimalCellTextFieldShouldBecomeFirstResponder)
-            .sink { _ in
+            .sink { [weak self] _ in
+                guard let self = self else { return }
                 self.textField.becomeFirstResponder()
             }
             .store(in: &tokens)

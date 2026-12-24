@@ -38,7 +38,7 @@ struct FlexibleDurationExportTests {
             $0.setDuration(1800, .shortest)
             $0.setDuration(7200, .longest)
         }
-        let data = source.exportData(for: source.allRecipes)
+        let data = try source.exportData(for: source.allRecipes)
 
         let stepJSON = try exportedStep(in: data)
         #expect(stepJSON["minDuration"] as? Double == 1800)
@@ -54,7 +54,7 @@ struct FlexibleDurationExportTests {
     @Test("A fixed duration is exported without bounds")
     func fixedDuration() throws {
         let source = try makeAppData { _ in }
-        let data = source.exportData(for: source.allRecipes)
+        let data = try source.exportData(for: source.allRecipes)
 
         let stepJSON = try exportedStep(in: data)
         #expect(stepJSON["minDuration"] == nil)
@@ -91,5 +91,19 @@ struct FlexibleDurationExportTests {
         let appData = BackAppData.empty()
         appData.importData(data)
         #expect(appData.allSteps.first?.isDurationFlexible == false)
+    }
+
+    @Test("Bounds far out of range are ignored")
+    func extremeBounds() throws {
+        let data = Data("""
+        {"recipes": [{"name": "Endless Bread", "number": 0, "steps": [
+            {"name": "Mix", "duration": 600, "number": 0, "minDuration": 300, "maxDuration": 1e300}
+        ]}]}
+        """.utf8)
+
+        let appData = BackAppData.empty()
+        #expect(appData.importData(data) == 1)
+        let step = try #require(appData.allSteps.first)
+        #expect(step.durationRange == 300...600)
     }
 }

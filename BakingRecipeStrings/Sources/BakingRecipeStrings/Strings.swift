@@ -20,7 +20,6 @@ public struct Strings {
     public static let Alert_ActionOk = NSLocalizedString("Alert_ActionOk", bundle: .module, comment: "")
     public static let Alert_ActionRemove = NSLocalizedString("Alert_ActionRemove", bundle: .module, comment: "")
     public static let Alert_ActionDelete = NSLocalizedString("Alert_ActionDelete", bundle: .module, comment: "")
-    public static let Alert_ActionSave = NSLocalizedString("Alert_ActionSave", bundle: .module, comment: "")
     public static let Alert_Error = NSLocalizedString("Alert_Error", bundle: .module, comment: "")
     public static let EditButton_Done = NSLocalizedString("EditButton_Done", bundle: .module, comment: "")
     public static let EditButton_Edit = NSLocalizedString("EditButton_Edit", bundle: .module, comment: "")
@@ -32,7 +31,6 @@ public struct Strings {
     public static let amountCellPlaceholder2 = NSLocalizedString("amountCellPlaceholder2", bundle: .module, comment: "")
     public static let appTitle = NSLocalizedString("appTitle", bundle: .module, comment: "")
     public static let bulkLiquid = NSLocalizedString("bulkLiquid", bundle: .module, comment: "")
-    public static let CancelRecipeMessage = NSLocalizedString("CancelRecipeMessage", bundle: .module, comment: "")
     public static let type = NSLocalizedString("type", bundle: .module, comment: "")
     public static let duration = NSLocalizedString("duration", bundle: .module, comment: "")
     public static let dynamicTemp = NSLocalizedString("dynamicTemp", bundle: .module, comment: "")
@@ -74,20 +72,22 @@ public struct Strings {
     public static let startDate = NSLocalizedString("startDate", bundle: .module, comment: "")
     public static let endDate = NSLocalizedString("endDate", bundle: .module, comment: "")
     public static let settings = NSLocalizedString("settings", bundle: .module, comment: "")
+    /// the menu bar item that opens the app's own settings, below the system's "Baking App Settings…" item
+    public static let appSettingsMenuItem = NSLocalizedString("appSettingsMenuItem", bundle: .module, comment: "")
     public static let kneadingHeating = NSLocalizedString("kneadingHeating", bundle: .module, comment: "")
     public static let kneadingHeatCellPlaceholder = NSLocalizedString("kneadingHeatCellPlaceholder", bundle: .module, comment: "")
     public static let language = NSLocalizedString("language", bundle: .module, comment: "")
-    public static var favorites = NSLocalizedString("favorites", bundle: .module, comment: "")
-    public static var weighIn = NSLocalizedString("weighIn", bundle: .module, comment: "")
-    public static var doughYield = NSLocalizedString("doughYield", bundle: .module, comment: "")
-    public static var roomTempQuestionLabel = NSLocalizedString("roomTempQuestionLabel", bundle: .module, comment: "")
-    public static var schedule = NSLocalizedString("schedule", bundle: .module, comment: "")
-    public static var createSchedule = NSLocalizedString("createSchedule", bundle: .module, comment: "")
-    public static var isKneadingStep = NSLocalizedString("isKneadingStep", bundle: .module, comment: "")
-    public static var share = NSLocalizedString("share", bundle: .module, comment: "")
-    public static var addFavorite = NSLocalizedString("addFavorite", bundle: .module, comment: "")
-    public static var removeFavorite = NSLocalizedString("removeFavorite", bundle: .module, comment: "")
-    public static var endTemp = NSLocalizedString("endTemp", bundle: .module, comment: "")
+    public static let favorites = NSLocalizedString("favorites", bundle: .module, comment: "")
+    public static let weighIn = NSLocalizedString("weighIn", bundle: .module, comment: "")
+    public static let doughYield = NSLocalizedString("doughYield", bundle: .module, comment: "")
+    public static let roomTempQuestionLabel = NSLocalizedString("roomTempQuestionLabel", bundle: .module, comment: "")
+    public static let schedule = NSLocalizedString("schedule", bundle: .module, comment: "")
+    public static let createSchedule = NSLocalizedString("createSchedule", bundle: .module, comment: "")
+    public static let isKneadingStep = NSLocalizedString("isKneadingStep", bundle: .module, comment: "")
+    public static let share = NSLocalizedString("share", bundle: .module, comment: "")
+    public static let addFavorite = NSLocalizedString("addFavorite", bundle: .module, comment: "")
+    public static let removeFavorite = NSLocalizedString("removeFavorite", bundle: .module, comment: "")
+    public static let endTemp = NSLocalizedString("endTemp", bundle: .module, comment: "")
     public static let flexibleDuration = NSLocalizedString("flexibleDuration", bundle: .module, comment: "Switch in the step detail that lets a step take longer or shorter than its duration")
     public static let shortestDuration = NSLocalizedString("shortestDuration", bundle: .module, comment: "The shortest a step with a flexible duration can take")
     public static let longestDuration = NSLocalizedString("longestDuration", bundle: .module, comment: "The longest a step with a flexible duration can take")
@@ -96,9 +96,9 @@ public struct Strings {
     public static let avoidedTimesExplanation = NSLocalizedString("avoidedTimesExplanation", bundle: .module, comment: "Footer of the times to avoid screen, explaining what they are used for")
     public static let noAvoidedTimes = NSLocalizedString("noAvoidedTimes", bundle: .module, comment: "Settings detail when no times to avoid are set")
     public static let adjustFlexibleSteps = NSLocalizedString("adjustFlexibleSteps", bundle: .module, comment: "Switch in the schedule form: change flexible durations so steps don't start in a time to avoid")
-    public static var duplicate = NSLocalizedString("duplicate", bundle: .module, comment: "")
-    public static var addRecipe = NSLocalizedString("addRecipe", bundle: .module, comment: "")
-    public static var license = NSLocalizedString("License", bundle: .module, comment: "")
+    public static let duplicate = NSLocalizedString("duplicate", bundle: .module, comment: "")
+    public static let addRecipe = NSLocalizedString("addRecipe", bundle: .module, comment: "")
+    public static let license = NSLocalizedString("License", bundle: .module, comment: "")
     public static let version = String.localizedStringWithFormat(
         NSLocalizedString("versionFormat", bundle: .module, comment: "App version on the about screen; first the release, then the build number"),
         Bundle.main.releaseVersionNumber!, Bundle.main.buildVersionNumber!
@@ -213,6 +213,9 @@ public struct Strings {
     public static let languageCell = "language"
     public static let textCell = "text"
     public static let kneadingStepCell = "kneadingStep"
+    public static let adjustFlexibleStepsCell = "adjustFlexibleSteps"
+    /// shown between the start and end picker of a time to avoid
+    public static let timeRangeSeparator = "–"
     public static let endTempCell = "endTempCell"
     public static let timesCell = "timesCell"
 }

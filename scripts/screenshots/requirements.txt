@@ -1,0 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Moritz Schaub <moritz@pfaender.net>
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+Pillow>=10.1
+PyJWT[crypto]>=2.8

@@ -56,8 +56,3 @@ func stepSubRow(formattedName: String, tempText: String?, amountText: String, ev
     return containerViewForSubstepIngredient(subviews: subviews, even: even)
 }
 
-extension Step {
-    func stepRow(scaleFactor: Double?, even: Bool) -> UIView {
-        return stepSubRow(formattedName: formattedName, tempText: formattedEndTemp(roomTemp: Standarts.roomTemp), amountText: totalFormattedMass(reader: BackAppData.shared.databaseReader, factor: scaleFactor ?? 1), even: even)
-    }
-}

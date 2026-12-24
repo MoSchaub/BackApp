@@ -88,25 +88,31 @@ private extension IngredientDetailViewController {
     
     ///create the diffableDataSource
     func makeDiffableDataSource() -> IngredientDetailDataSource {
-    
-        /// format func for amountCell
-        func format(amountText: String) -> String {
-            guard let mass = Double(amountText.trimmingCharacters(in: .letters).trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")) else { return self.ingredient.formattedAmount }
-            ingredient.mass = mass
-            return ingredient.formatted(rest: amountText)
-        }
-        return IngredientDetailDataSource(tableView: tableView) { (tableView, indexPath, textItem) -> UITableViewCell? in
+
+        return IngredientDetailDataSource(tableView: tableView) { [weak self] (tableView, indexPath, textItem) -> UITableViewCell? in
+            guard let self else { return nil }
+
+            /// format func for amountCell, the cell keeps it, so it mustn't keep this screen alive
+            let format: (String) -> String = { [weak self] amountText in
+                // the screen is gone, there is no ingredient to update, leave the text as it is
+                guard let self else { return amountText }
+                guard let mass = Double(amountText.trimmingCharacters(in: .letters).trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: ",", with: ".")) else { return self.ingredient.formattedAmount }
+                self.ingredient.mass = mass
+                return self.ingredient.formatted(rest: amountText)
+            }
+
             if textItem is TextFieldItem, let cell = tableView.dequeueReusableCell(withIdentifier: Strings.nameCell, for: indexPath) as? TextFieldCell {
                 cell.textField.text = self.ingredient.name
                 cell.textField.placeholder = Strings.name
                 cell.textField.accessibilityIdentifier = AccessibilityID.nameField
-                cell.textChanged = { text in
-                    self.ingredient.name = text
+                cell.textChanged = { [weak self] text in
+                    self?.ingredient.name = text
                 }
                 return cell
             } else if textItem is AmountItem {
 
-                return AmountCell(ingredient: self.ingredient, reuseIdentifier: Strings.amountCell, format: format) {
+                return AmountCell(ingredient: self.ingredient, reuseIdentifier: Strings.amountCell, format: format) { [weak self] in
+                    guard let self else { return }
                     DispatchQueue.main.async {
                         self.updateDataSource(animated: false)
                     }
@@ -186,8 +192,8 @@ extension IngredientDetailViewController {
             
             self.reloadTypeHeader()
             
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                self.collapseTypeSection()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+                self?.collapseTypeSection()
             }
         }
     }

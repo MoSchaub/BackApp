@@ -3,23 +3,35 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import XCTest
+import BakingRecipeStrings
 
 final class Back_App_iOSUITests: BackAppUITestCase {
 
-    private var saveRecipeButton: XCUIElement { app.buttons[AccessibilityID.saveRecipeButton].firstMatch }
-    private var cancelRecipeButton: XCUIElement { app.buttons[AccessibilityID.cancelRecipeButton].firstMatch }
+    /// The edit button of a recipe's detail screen, shown after going back from a new recipe with input
+    private var editRecipeButton: XCUIElement { app.buttons[AccessibilityID.editRecipeButton].firstMatch }
     private var addStepCell: XCUIElement { cell(AccessibilityID.addStepCell) }
     private var editStepsButton: XCUIElement { app.buttons[AccessibilityID.editStepsButton].firstMatch }
     private var addIngredientCell: XCUIElement { cell(AccessibilityID.addIngredientCell) }
     private var amountTextField: XCUIElement { app.textFields[AccessibilityID.ingredientAmountField] }
 
-    /// "Delete" in the alert shown when cancelling a new recipe.
-    /// Alert actions can't have an accessibility identifier, so this one is found by its title.
-    private var cancelDeleteButton: XCUIElement {
-        app.alerts[AccessibilityID.cancelRecipeAlert].buttons["Delete"]
-    }
-
     // MARK: - Tests
+
+    /// On iPad with a hardware keyboard, ⌥⌘, opens the app's own settings from the menu bar
+    /// (⌘, belongs to the system's item, which opens the app's page in the Settings app),
+    /// and pressing it again doesn't open them a second time while they are shown.
+    func testOptionCommandCommaOpensTheSettings() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "the menu bar and its key commands are on iPad")
+        app.launch()
+        let settingsTable = app.tables[AccessibilityID.settingsTable]
+        assertExists(addButton)
+        XCTAssertFalse(settingsTable.exists)
+
+        app.typeKey(",", modifierFlags: [.command, .option])
+        assertExists(settingsTable)
+
+        app.typeKey(",", modifierFlags: [.command, .option])
+        XCTAssertEqual(app.tables.matching(identifier: AccessibilityID.settingsTable).count, 1)
+    }
 
     func testAddingRecipeStepUpdateBug() throws {
         app.launch()
@@ -33,8 +45,9 @@ final class Back_App_iOSUITests: BackAppUITestCase {
         doneButton.tap()
 
         goBack()
-        cancelRecipeButton.tap()
-        cancelDeleteButton.tap()
+        // the new recipe has input, so going back from its editor shows it
+        goBack()
+        assertExists(editRecipeButton)
     }
 
     func testAddingIngredientBug() throws {
@@ -51,8 +64,9 @@ final class Back_App_iOSUITests: BackAppUITestCase {
 
         goBack()
         goBack()
-        cancelRecipeButton.tap()
-        cancelDeleteButton.tap()
+        // the new recipe has input, so going back from its editor shows it
+        goBack()
+        assertExists(editRecipeButton)
     }
 
     func testIngredientMassTextConvertBug() throws {
@@ -96,7 +110,10 @@ final class Back_App_iOSUITests: BackAppUITestCase {
             addStep(step)
         }
 
-        saveRecipeButton.tap()
+        // going back shows the new recipe, then the list (on iPad it is already shown next to the recipe)
+        goBack()
+        assertExists(editRecipeButton)
+        backToRecipeList()
 
         assertExists(app.staticTexts[recipe.name])
 
@@ -126,6 +143,7 @@ final class Back_App_iOSUITests: BackAppUITestCase {
 
     /// After iOS terminated the app in the background, it reopens the recipe that was shown (#29).
     func testShownRecipeIsRestoredAfterTerminationInBackground() throws {
+        try skipUnlessRelaunchTestsAreEnabled()
         app.launchArguments.append("-includeTestingRecipe")
         app.launch()
 
@@ -140,6 +158,7 @@ final class Back_App_iOSUITests: BackAppUITestCase {
 
     /// After going back to the list, a relaunch starts on the list again (#29).
     func testRecipeListIsRestoredAfterLeavingRecipe() throws {
+        try skipUnlessRelaunchTestsAreEnabled()
         app.launchArguments.append("-includeTestingRecipe")
         app.launch()
 
@@ -156,12 +175,29 @@ final class Back_App_iOSUITests: BackAppUITestCase {
     }
 
     func testInEditingDissmissCrash() throws {
+        // on iPad the blank recipe is left by picking another recipe
+        app.launchArguments.append("-includeTestingRecipe")
         app.launch()
         app.swipeDown()
 
         addButton.tap()
         nameTextField.tap()
-        cancelRecipeButton.tap()
+        leaveBlankRecipe()
+    }
+
+    /// Going back from a new recipe without any input returns to the list and removes the recipe.
+    func testAddingRecipeWithoutInputRemovesIt() throws {
+        // on iPad the blank recipe is left by picking another recipe
+        app.launchArguments.append("-includeTestingRecipe")
+        app.launch()
+
+        addButton.tap()
+        assertExists(nameTextField)
+        leaveBlankRecipe()
+
+        assertExists(addButton)
+        XCTAssertTrue(app.staticTexts["unnamed recipe"].waitForNonExistence(timeout: timeout),
+                      "the blank recipe was not removed")
     }
 
     // The schedule tests (testnormalSchedule, testScheduleInverted, testScheduleDiffrentDate,
@@ -242,6 +278,16 @@ final class Back_App_iOSUITests: BackAppUITestCase {
 
     // MARK: - Flows
 
+    /// Leaves the editor of a new recipe without input: Back on iPhone; on iPad, where the list is shown
+    /// next to it and there is no back button, by picking another recipe (HIG: the sidebar selection drives the detail).
+    private func leaveBlankRecipe(file: StaticString = #filePath, line: UInt = #line) {
+        if showsRecipeList {
+            app.staticTexts[Recipe.example.name].tap()
+        } else {
+            goBack(file: file, line: line)
+        }
+    }
+
     /// Opens `Recipe.example` in the edit recipe screen and enters edit mode in the steps section.
     private func openExampleRecipeInEditMode() {
         app.launchArguments.append("-includeTestingRecipe")
@@ -306,6 +352,16 @@ final class Back_App_iOSUITests: BackAppUITestCase {
         XCTAssertTrue(reorderButton("Backen").exists, file: file, line: line)
     }
 
+    /// Skips the tests that relaunch the app after killing it in the background, unless `RUN_RELAUNCH_TESTS=1` is set.
+    ///
+    /// They are unreliable: apps aren't suspended while UI testing, so the simulator often hasn't stored the scene's
+    /// state restoration activity yet when the test kills the app, and the relaunched app starts on the list.
+    /// `RecipeStateRestorationTests` and `StateRestorationTests` cover state restoration instead.
+    private func skipUnlessRelaunchTestsAreEnabled() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["RUN_RELAUNCH_TESTS"] == "1",
+                          "Relaunching after termination in the background is unreliable in UI tests, set RUN_RELAUNCH_TESTS=1 to run it.")
+    }
+
     /// Sends the app to the background, kills it like iOS does to free memory and launches it again
     /// with the same database. Unlike swiping it away in the app switcher, this keeps the scene's
     /// state restoration activity.
@@ -368,6 +424,8 @@ final class Back_App_iOSUITests: BackAppUITestCase {
             assertExists(minutesWheel)
             minutesWheel.adjust(toPickerWheelValue: "\(Int(step.time / 60)) minutes")
         }
+        // close the picker again, it pushes the add ingredient row to the bottom edge of the screen
+        cell(AccessibilityID.stepDurationCell).tap()
 
         // ingredients
         for ingredient in step.ingredients {

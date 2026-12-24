@@ -5,11 +5,19 @@
 import Foundation
 
 class BASplitViewController: UISplitViewController {
-    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
-        if UITraitCollection.current.horizontalSizeClass != previousTraitCollection?.horizontalSizeClass {
-            // update nav bar
-            NotificationCenter.default.post(name: .horizontalSizeClassDidChange, object: nil)
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+
+        // the list rebuilds its navigation bar and selection when the split view collapses or expands,
+        // e.g. when folding or unfolding the iPhone Duo. Registering keeps UIKit's own trait handling intact.
+        registerForTraitChanges([UITraitHorizontalSizeClass.self]) { (self: Self, previousTraitCollection: UITraitCollection) in
+            self.horizontalSizeClassMayHaveChanged(from: previousTraitCollection)
         }
     }
 
+    private func horizontalSizeClassMayHaveChanged(from previousTraitCollection: UITraitCollection) {
+        guard traitCollection.horizontalSizeClass != previousTraitCollection.horizontalSizeClass else { return }
+        NotificationCenter.default.post(name: .horizontalSizeClassDidChange, object: nil)
+    }
 }

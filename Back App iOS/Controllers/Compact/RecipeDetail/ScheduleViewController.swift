@@ -64,7 +64,8 @@ private extension ScheduleViewController {
     // - MARK: - NavigationBar
     private func setUpNavigationBar() {
         title = recipe.formattedName + " - \(Strings.schedule) "
-        navigationItem.prompt = Strings.piecesCount(NSDecimalNumber(decimal: self.times!).doubleValue, formatted: self.times!.description)
+        let times = self.times ?? 1
+        navigationItem.prompt = Strings.piecesCount(NSDecimalNumber(decimal: times).doubleValue, formatted: times.description)
         navigationItem.largeTitleDisplayMode = .never
         navigationItem.rightBarButtonItem = .init(barButtonSystemItem: .action, target: self, action: #selector(shareText))
         navigationController?.setToolbarHidden(true, animated: true)
@@ -89,8 +90,10 @@ private extension ScheduleViewController {
         var snapshot = NSDiffableDataSourceSnapshot<Int, StepItem>() // create the snapshot
         
         snapshot.appendSections(sections) //append sections
+        // read the steps once, not once per section
+        let stepItems = self.recipe.allReoderedStepItems(appData: self.appData)
         for section in sections {
-            snapshot.appendItems([self.recipe.allReoderedStepItems(appData: self.appData)[section]], toSection: section)
+            snapshot.appendItems([stepItems[section]], toSection: section)
         }
         completion(snapshot)
     }
@@ -152,7 +155,7 @@ private extension ScheduleViewController {
     //calculate the factor
     private var factor: Double {
         let times = self.times ?? 1
-        let recipeTimes = self.recipe.times ?? 1
+        let recipeTimes = self.recipe.timesForScaling
         let devided = times/recipeTimes
         return Double.init(truncating: devided as NSNumber)
     }

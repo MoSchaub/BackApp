@@ -125,6 +125,7 @@ SPDX-License-Identifier = "CC-BY-SA-4.0"
 path = [
   "ExampleRecipeFiles/de/*.bakingAppRecipe",
   "ExampleRecipeFiles/en/*.bakingAppRecipe",
+  "ExampleRecipeFiles/fr/*.bakingAppRecipe",
   "Ovend Brut.bakingAppRecipe",
 ]
 precedence = "closest"

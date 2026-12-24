@@ -36,34 +36,36 @@ public extension BackAppData {
     }
     
     ///exports all recipes to a file
-    /// - Returns: the url the file is written to
-    func exportAllRecipesToFile() -> URL {
+    /// - Returns: the url the file is written to, nil if it couldn't be written
+    func exportAllRecipesToFile() -> URL? {
         return exportRecipesToFile(recipes: self.allRecipes)
     }
     
     //encodes recipes with its steps and ingredients to a .bakingAppRecipeFile
-    func exportRecipesToFile(recipes: [Recipe]) -> URL {
-        let data = exportData(for: recipes)
-
+    /// - Returns: the url the file is written to, nil if it couldn't be written, e.g. when the device is full
+    func exportRecipesToFile(recipes: [Recipe]) -> URL? {
         let url = FileManager.default.documentsDirectory.appendingPathComponent("exportedRecipes.bakingAppRecipe")
-
-         try! data.write(to: url)
-
-        return url
+        
+        do {
+            let data = try exportData(for: recipes)
+            try data.write(to: url)
+            return url
+        } catch {
+            print("exporting the recipes failed: \(error.localizedDescription)")
+            return nil
+        }
     }
-
+    
     /// the contents of a .bakingAppRecipe file with the given recipes
-    internal func exportData(for recipes: [Recipe]) -> Data {
-        let recipesJSON = recipes.map { encodeRecipeToJson(with: $0.id!) }
-
+    internal func exportData(for recipes: [Recipe]) throws -> Data {
+        // a recipe without an id isn't in the database (anymore), there is nothing to export
+        let recipesJSON = recipes.compactMap(\.id).map { encodeRecipeToJson(with: $0) }
+        
         let json: JSON = [
             CodingKeys.recipes.rawValue:recipesJSON
         ]
-
-        if #available(iOS 11.0, *) {
-            return try! json.rawData(options: .sortedKeys)
-        } else {
-            return try! json.rawData(options: .prettyPrinted)
+        
+        return try json.rawData(options: .sortedKeys)
         }
     }
 

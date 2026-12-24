@@ -35,13 +35,15 @@ public class TextFieldCell: CustomCell {
     /// - Note: internal because its needs to be overwritten in a subclass
     internal func setTextFieldBehavior() {
         textField.controlEventPublisher(for: .editingDidEnd)
-            .sink { _ in
+            .sink { [weak self] _ in
+                guard let self = self else { return }
                 self.updateText()
                 NotificationCenter.default.post(name: .fieldDoneButtonItemShouldBeRemoved, object: nil)
             }
             .store(in: &tokens)
-        textField.controlEventPublisher(for: .editingChanged).sink { _ in self.updateText() }.store(in: &tokens)
-        textField.controlEventPublisher(for: .editingDidBegin).sink { _ in
+        textField.controlEventPublisher(for: .editingChanged).sink { [weak self] _ in self?.updateText() }.store(in: &tokens)
+        textField.controlEventPublisher(for: .editingDidBegin).sink { [weak self] _ in
+            guard let self = self else { return }
             NotificationCenter.default.post(name: .fieldDoneButtonItemShouldBeDisplayed, object: self.textField)
         }.store(in: &tokens)
     }
@@ -101,16 +103,28 @@ extension TextFieldCell: UITextFieldDelegate {
     
     /// Serial, so text changes are saved in the order they were typed.
     /// A concurrent queue let an older value (e.g. "Mis") overwrite a newer one ("Mischen").
-    private static let updateQueue = DispatchQueue(label: "TextFieldCell.updateText", qos: .userInitiated)
+    /// Internal, so tests can hold it to simulate a slow save.
+    static let updateQueue = DispatchQueue(label: "TextFieldCell.updateText", qos: .userInitiated)
 
+    /// Runs `work` on the main queue once the text of every field that already ended editing is saved,
+    /// including changes the fields pass on to the main queue.
+    static func afterPendingUpdates(_ work: @escaping () -> Void) {
+        updateQueue.async {
+            DispatchQueue.main.async(execute: work)
+        }
+    }
+
+    /// Saves the text on the main queue, in the order the changes happened.
+    ///
+    /// `textChanged` mutates view controller state and writes to the database, so it must not run on a background
+    /// queue: that raced with edits on the main queue and lost changes. The serial `updateQueue` is only used to
+    /// order the saves and to let `afterPendingUpdates` (and tests) wait for them.
     @objc internal func updateText(completion: (() -> ())? = nil ) {
-        let textFieldText = textField.text
+        guard let textChanged = textChanged, let text = textField.text else { return }
         Self.updateQueue.async {
-            if let textChanged = self.textChanged, let text = textFieldText {//force away from main thread to not interrupt the ux
+            DispatchQueue.main.async {
                 textChanged(text)
-                if let completion = completion {
-                    completion()
-                }
+                completion?()
             }
         }
     }
