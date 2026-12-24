@@ -16,7 +16,7 @@ extension BackAppCoreTests {
 
     /// Inserts the complex example (substep "Sauerteig" of "Hauptteig") plus a trailing top-level
     /// step "Backen", so the table shows `["Sauerteig", "Hauptteig", "Backen"]`.
-    func insertComplexRecipeWithTrailingStep() throws -> Int64 {
+    func insertComplexRecipeWithTrailingStep() throws -> RecordID {
         let recipeId = try insertComplexRecipeAndGetId()
         let lastNumber = try #require(appData.steps(with: recipeId).map(\.number).max())
         var backen = Step(name: "Backen", recipeId: recipeId, number: lastNumber + 1)
@@ -27,7 +27,7 @@ extension BackAppCoreTests {
     }
 
     /// Moves a row like the edit table does and waits for the background write to land.
-    func moveRow(in recipeId: Int64, from source: Int, to destination: Int, expecting expected: [String]) async {
+    func moveRow(in recipeId: RecordID, from source: Int, to destination: Int, expecting expected: [String]) async {
         appData.moveStep(with: recipeId, from: source, to: destination)
         await poll(timeout: 3) { appData.reorderedSteps(for: recipeId).map(\.formattedName) == expected }
     }

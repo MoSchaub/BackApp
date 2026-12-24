@@ -73,17 +73,17 @@ struct RecipeDetailPerformanceTests {
     }
 
     /// a recipe with 12 steps of 6 ingredients each, every third step with 2 substeps, and notes
-    static func insertBigRecipe(into appData: BackAppData, imageData: Data?) throws -> Int64 {
+    static func insertBigRecipe(into appData: BackAppData, imageData: Data?) throws -> RecordID {
         var recipe = Recipe(name: "Big recipe", number: 0)
-        recipe.imageData = imageData
         recipe.info = String(repeating: "A long description of the bread. ", count: 20)
         appData.insert(&recipe)
-        let recipeId = try #require(recipe.id)
+        let recipeId = recipe.id
+        appData.setImageData(imageData, for: recipeId)
         for stepNumber in 0..<12 {
             var step = Step(name: "Step \(stepNumber)", duration: 1800, temperature: 24,
                             notes: "Mix well and let it rest", recipeId: recipeId, number: stepNumber)
             appData.insert(&step)
-            let stepId = try #require(step.id)
+            let stepId = step.id
             for number in 0..<6 {
                 var ingredient = Ingredient(stepId: stepId, name: "Ingredient \(number)", amount: 100,
                                             type: number == 0 ? .flour : .bulkLiquid, number: number)
@@ -94,7 +94,7 @@ struct RecipeDetailPerformanceTests {
                     var substep = Step(name: "Substep \(stepNumber).\(number)", duration: 600, recipeId: recipeId, number: number)
                     substep.superStepId = stepId
                     appData.insert(&substep)
-                    let substepId = try #require(substep.id)
+                    let substepId = substep.id
                     var ingredient = Ingredient(stepId: substepId, name: "Starter", amount: 50, type: .ta200, number: 0)
                     appData.insert(&ingredient)
                 }
@@ -116,7 +116,7 @@ struct RecipeDetailPerformanceTests {
     }
 
     /// the first content of the recipe's detail screen, it is read in the background
-    static func detailItem(of recipeId: Int64, in appData: BackAppData) async throws -> BackAppData.RecipeDetailItem {
+    static func detailItem(of recipeId: RecordID, in appData: BackAppData) async throws -> BackAppData.RecipeDetailItem {
         for try await item in appData.recipeInfoPublisher(for: recipeId).values {
             return try #require(item)
         }

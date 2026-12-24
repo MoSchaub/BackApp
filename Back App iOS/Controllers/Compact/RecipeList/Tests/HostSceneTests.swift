@@ -102,8 +102,8 @@ enum HostSceneTests {
             (splitViewController.viewController(for: .secondary) as? UINavigationController)?.viewControllers ?? []
         }
 
-        var recipeIds: [Int64] {
-            appData.allRecipes.compactMap(\.id)
+        var recipeIds: [RecordID] {
+            appData.allRecipes.map(\.id)
         }
 
         /// shows the split view with the given width, regular width shows the list beside the recipe

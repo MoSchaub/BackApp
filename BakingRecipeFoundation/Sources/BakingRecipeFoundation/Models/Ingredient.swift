@@ -53,9 +53,8 @@ public struct Ingredient: BakingRecipeRecord {
         }
     }
     
-    ///id of the ingredient, is counted up incrementally
-    ///optional so that you can instantiate a record before it gets inserted and gains an id (by `didInsert(with:for:)`)
-    public var id: Int64?
+    /// unique id of the ingredient, which a new ingredient has before it is inserted
+    public var id: RecordID = RecordID()
     
     /// name of the ingredient
     ///- NOTE: Should only be used when the name is modified. Use formattedNameInstead
@@ -76,7 +75,7 @@ public struct Ingredient: BakingRecipeRecord {
     private var c: Double
     
     /// the id of the step the ingredient is used for
-    public var stepId: Int64
+    public var stepId: RecordID
     
     /// the number in a step used for sorting the ingredient
     public var number: Int
@@ -166,7 +165,7 @@ public extension Ingredient {
     }
     
     //initializer
-    init(stepId: Int64, name: String = "", amount: Double = 0, type: Style = .other, number: Int) {
+    init(stepId: RecordID, name: String = "", amount: Double = 0, type: Style = .other, number: Int) {
         self.name = name
         self.mass = amount
         self.c = type.rawValue
@@ -238,10 +237,6 @@ public extension Ingredient {
         container[Columns.number] = number
     }
     
-    /// Update auto-increment id upon successful insertion
-    mutating func didInsert(_ inserted: InsertionSuccess) {
-        id = inserted.rowID
-    }
     
 }
 
@@ -256,12 +251,12 @@ extension DerivableRequest where RowDecoder == Ingredient {
     ///     let ingredients: [Ingredient] = try dbWriter.read { db in
     ///         try Ingredient.all().orderedByNumber().fetchAll(db)
     ///     }
-    public func orderedByNumber(with stepId: Int64) -> Self {
+    public func orderedByNumber(with stepId: RecordID) -> Self {
         filter(by: stepId)/// filter stepid
-            .order(Ingredient.Columns.number, Ingredient.Columns.id) // the id keeps the order stable when numbers are equal
+            .order(Ingredient.Columns.number, Column.rowID) // of equal numbers the ingredient added first comes first
     }
     
-    private func filter(by stepId: Int64) -> Self {
+    private func filter(by stepId: RecordID) -> Self {
         filter(Ingredient.Columns.stepId == stepId) /// filter stepId
     }
 }

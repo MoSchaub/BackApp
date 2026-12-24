@@ -24,7 +24,7 @@ extension BackAppCoreTests {
         appData.update(recipe)
 
         let reader = appData.databaseReader
-        let recipeId = try #require(recipe.id)
+        let recipeId = recipe.id
         let totalDuration = TimeInterval(recipe.totalDuration(reader: reader) * 60)
 
         #expect(recipe.startDate(reader: reader) == start)
@@ -50,7 +50,7 @@ extension BackAppCoreTests {
         appData.update(recipe)
 
         let reader = appData.databaseReader
-        let recipeId = try #require(recipe.id)
+        let recipeId = recipe.id
         let start = end.addingTimeInterval(-TimeInterval(recipe.totalDuration(reader: reader) * 60))
 
         #expect(recipe.startDate(reader: reader) == start)
@@ -70,7 +70,7 @@ extension BackAppCoreTests {
     func scaledIngredientAmounts() throws {
         let recipeId = try insertExampleRecipeAndGetId()
         let mischen = try #require(appData.steps(with: recipeId).first(where: { $0.name == "Mischen" }))
-        let stepId = try #require(mischen.id)
+        let stepId = mischen.id
         let anstellgut = try #require(appData.ingredients(with: stepId).first(where: { $0.name == "Anstellgut TA 200" }))
 
         #expect(anstellgut.scaledFormattedAmount(with: 10) == "1200.0 g")

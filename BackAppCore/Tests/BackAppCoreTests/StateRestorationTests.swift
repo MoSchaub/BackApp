@@ -16,8 +16,8 @@ struct StateRestorationTests {
 
     // MARK: Encoding and decoding the activity
 
-    @Test(arguments: [Int64(0), 1, 42, .max])
-    func recipeIdRoundTripsThroughActivity(recipeId: Int64) {
+    @Test(arguments: [0, 1, 42, RecordID()] as [RecordID])
+    func recipeIdRoundTripsThroughActivity(recipeId: RecordID) {
         let activity = RecipeStateRestoration.activity(for: recipeId)
 
         #expect(activity.activityType == RecipeStateRestoration.activityType)
@@ -53,6 +53,8 @@ struct StateRestorationTests {
         [:],
         ["unrelatedKey": 3],
         [RecipeStateRestoration.recipeIdKey: "3"],
+        // versions up to 1.4 stored integer ids
+        [RecipeStateRestoration.recipeIdKey: Int64(3)],
     ] as [[String: any Sendable]])
     func malformedUserInfoIsIgnored(userInfo: [String: any Sendable]) {
         let activity = NSUserActivity(activityType: RecipeStateRestoration.activityType)
@@ -64,7 +66,7 @@ struct StateRestorationTests {
     // MARK: Looking up the recipe
 
     @Test func existingRecipeIsRestored() throws {
-        let recipeId = try #require(appData.addBlankRecipe().id)
+        let recipeId = try appData.addBlankRecipe().id
 
         let restored = appData.recipeToRestore(from: RecipeStateRestoration.activity(for: recipeId))
 
@@ -74,7 +76,7 @@ struct StateRestorationTests {
 
     @Test func deletedRecipeIsNotRestored() throws {
         let recipe = try appData.addBlankRecipe()
-        let recipeId = try #require(recipe.id)
+        let recipeId = recipe.id
         appData.delete(recipe)
         try #require(appData.record(with: recipeId, of: Recipe.self) == nil, "the recipe should be deleted")
 

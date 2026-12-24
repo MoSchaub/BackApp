@@ -36,14 +36,13 @@ struct RecordPersistenceTests {
         recipe.times = Decimal(12)
         // whole seconds, because GRDB stores dates with millisecond precision
         recipe.date = Date(timeIntervalSince1970: 1_700_000_000)
-        recipe.imageData = Data([0xDE, 0xAD, 0xBE, 0xEF])
 
         let inserted = try appData.dbWriter.write { db -> Recipe in
             var copy = recipe
             try copy.insert(db)
             return copy
         }
-        let id = try #require(inserted.id)
+        let id = inserted.id
 
         let fetched = try #require(appData.record(with: id, of: Recipe.self))
         #expect(fetched == inserted)
@@ -57,10 +56,10 @@ struct RecordPersistenceTests {
             var recipe = Recipe(name: "host recipe", number: 0)
             try recipe.insert(db)
 
-            var superStep = Step(name: "super", recipeId: recipe.id!, number: 0)
+            var superStep = Step(name: "super", recipeId: recipe.id, number: 0)
             try superStep.insert(db)
 
-            var step = Step(name: "Kneten", duration: 123, temperature: 24.5, notes: "some notes", recipeId: recipe.id!, number: 3)
+            var step = Step(name: "Kneten", duration: 123, temperature: 24.5, notes: "some notes", recipeId: recipe.id, number: 3)
             step.superStepId = superStep.id
             // the memberwise initializer hardcodes isKneadingStep to false, so set it afterwards
             step.isKneadingStep = true
@@ -68,7 +67,7 @@ struct RecordPersistenceTests {
             try step.insert(db)
             return step
         }
-        let id = try #require(inserted.id)
+        let id = inserted.id
 
         let fetched = try #require(appData.record(with: id, of: Step.self))
         #expect(fetched == inserted)
@@ -79,18 +78,18 @@ struct RecordPersistenceTests {
             var recipe = Recipe(name: "host recipe", number: 0)
             try recipe.insert(db)
 
-            var step = Step(recipeId: recipe.id!, number: 0)
+            var step = Step(recipeId: recipe.id, number: 0)
             try step.insert(db)
 
             // the name must not contain flour/liquid keywords ("Mehl", "Wasser", ...),
             // otherwise Ingredient's auto type detection would overwrite the
             // explicitly chosen .ta150 type when the name changes later
-            var ingredient = Ingredient(stepId: step.id!, name: "Anstellgut", amount: 42.5, type: .ta150, number: 2)
+            var ingredient = Ingredient(stepId: step.id, name: "Anstellgut", amount: 42.5, type: .ta150, number: 2)
             ingredient.temperature = 18.25
             try ingredient.insert(db)
             return ingredient
         }
-        let id = try #require(inserted.id)
+        let id = inserted.id
 
         let fetched = try #require(appData.record(with: id, of: Ingredient.self))
         #expect(fetched == inserted)
@@ -108,10 +107,10 @@ struct RecordPersistenceTests {
             try first.insert(db)
 
             for number in 0..<2 {
-                var step = Step(recipeId: second.id!, number: number)
+                var step = Step(recipeId: second.id, number: number)
                 try step.insert(db)
             }
-            var step = Step(recipeId: first.id!, number: 0)
+            var step = Step(recipeId: first.id, number: 0)
             try step.insert(db)
         }
 
@@ -127,7 +126,7 @@ struct RecordPersistenceTests {
         try appData.dbWriter.write { db in
             var recipe = Recipe(name: "published", number: 0)
             try recipe.insert(db)
-            var step = Step(recipeId: recipe.id!, number: 0)
+            var step = Step(recipeId: recipe.id, number: 0)
             try step.insert(db)
         }
 

@@ -10,14 +10,13 @@ import GRDB
 @preconcurrency @testable import BackAppCore
 import BakingRecipeFoundation
 
-/// Ingredients and steps have their own ids in the database, so an ingredient and a substep of the same step
-/// can have the same id. The step's screen shows both in one section, where every row needs its own id.
+/// Nothing in the database keeps an ingredient and a substep of the same step from having the same id. The step's screen shows both in one section, where every row needs its own id.
 @MainActor
 struct StepDetailRowsTests {
 
     let appData: BackAppData
-    let stepId: Int64
-    let sharedId: Int64 = 100
+    let stepId: RecordID
+    let sharedId = RecordID()
     let sut: StepDetailViewController
     let window: UIWindow
 
@@ -26,11 +25,11 @@ struct StepDetailRowsTests {
 
         var recipe = Recipe(name: "Rolls", number: 0)
         appData.insert(&recipe)
-        let recipeId = try #require(recipe.id)
+        let recipeId = recipe.id
 
         var step = Step(name: "Main dough", recipeId: recipeId, number: 1)
         appData.insert(&step)
-        stepId = try #require(step.id)
+        stepId = step.id
 
         var substep = Step(name: "Sourdough", recipeId: recipeId, number: 0)
         substep.id = sharedId

@@ -70,7 +70,7 @@ private extension ScheduleViewController {
     // - MARK: - Data Source
     private func makeDataSource() -> UITableViewDiffableDataSource<Int, StepItem> {
         UITableViewDiffableDataSource<Int, StepItem>(tableView: tableView) { (tableView, indexPath, item) -> UITableViewCell? in
-            if let stepId = item.step.id, let step = self.appData.record(with: stepId, of: Step.self) {
+            if let step = self.appData.record(with: item.step.id, of: Step.self) {
                 return StepCell(vstack: step.vstack(scaleFactor: self.factor), reuseIdentifier: Strings.scheduleCell, editMode: false)
             }
             return UITableViewCell()
@@ -79,7 +79,7 @@ private extension ScheduleViewController {
     
     private func createUpdatedSnapshot(completion: @escaping (NSDiffableDataSourceSnapshot<Int, StepItem>) -> Void ) {
         var sections = [Int]()
-        let _ = self.appData.reorderedSteps(for: self.recipe.id!).enumerated().map { sections.append($0.offset)} //get a section for each step
+        let _ = self.appData.reorderedSteps(for: self.recipe.id).enumerated().map { sections.append($0.offset)} //get a section for each step
         
         var snapshot = NSDiffableDataSourceSnapshot<Int, StepItem>() // create the snapshot
         
@@ -104,7 +104,7 @@ private extension ScheduleViewController {
 private extension ScheduleViewController {
     @objc private func shareText(sender: UIBarButtonItem) {
         
-        let textToShare = appData.text(for: recipe.id!, roomTemp: roomTemp, scaleFactor: factor, kneadingHeating: Standarts.kneadingHeating) //get the text to share
+        let textToShare = appData.text(for: recipe.id, roomTemp: roomTemp, scaleFactor: factor, kneadingHeating: Standarts.kneadingHeating) //get the text to share
         
         let vc = UIActivityViewController(activityItems: [textToShare], applicationActivities: nil) //share the text
         vc.popoverPresentationController?.barButtonItem = sender

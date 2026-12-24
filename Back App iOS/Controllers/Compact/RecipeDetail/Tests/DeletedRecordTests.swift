@@ -19,8 +19,8 @@ import BakingRecipeFoundation
 struct DeletedRecordTests {
 
     let appData: BackAppData
-    let recipeId: Int64
-    let stepId: Int64
+    let recipeId: RecordID
+    let stepId: RecordID
     let window: UIWindow
 
     init() throws {
@@ -28,11 +28,11 @@ struct DeletedRecordTests {
 
         var recipe = Recipe(name: "Rolls", number: 0)
         appData.insert(&recipe)
-        recipeId = try #require(recipe.id)
+        recipeId = recipe.id
 
         var step = Step(name: "Main dough", recipeId: recipeId, number: 0)
         appData.insert(&step)
-        stepId = try #require(step.id)
+        stepId = step.id
         var ingredient = Ingredient(stepId: stepId, name: "Flour", amount: 500, type: .flour, number: 0)
         appData.insert(&ingredient)
 

@@ -13,14 +13,13 @@ struct RecipeModelTests {
     @Test("A new recipe starts with sensible defaults")
     func defaults() {
         let recipe = Recipe(name: "Brot", number: 3)
-        #expect(recipe.id == nil)
+        #expect(recipe.id != Recipe(name: "Brot", number: 3).id)
         #expect(recipe.name == "Brot")
         #expect(recipe.info.isEmpty)
         #expect(recipe.isFavorite == false)
         #expect(recipe.difficulty == .easy)
         #expect(recipe.inverted == false)
         #expect(recipe.times == 1)
-        #expect(recipe.imageData == nil)
         #expect(recipe.number == 3)
     }
 
@@ -112,7 +111,6 @@ struct RecipeModelTests {
         recipe.difficulty = .medium
         recipe.times = 3
         recipe.date = Date(timeIntervalSince1970: 1_700_000_000)
-        recipe.imageData = Data([0x01, 0x02])
 
         let decoded = try JSONDecoder().decode(Recipe.self, from: JSONEncoder().encode(recipe))
         #expect(decoded == recipe)
@@ -128,8 +126,8 @@ struct RecipeModelTests {
 
         let complex = Recipe.complexExample(number: 4)
         #expect(complex.recipe.number == 4)
-        #expect(complex.stepIngredients.allSatisfy { $0.step.recipeId == 4 })
-        #expect(complex.stepIngredients[1].step.superStepId == 1)
+        #expect(complex.stepIngredients.allSatisfy { $0.step.recipeId == complex.recipe.id })
+        #expect(complex.stepIngredients[1].step.superStepId == complex.stepIngredients[0].step.id)
 
         let multilayer = Recipe.multilayerSubstepExample(number: 2)
         #expect(multilayer.stepIngredients.count == 7)
@@ -143,7 +141,7 @@ struct StepModelTests {
     @Test("The initializer stores every argument")
     func initializer() {
         let step = Step(name: "Kneten", duration: 600, temperature: 24, notes: "langsam", isKneadingStep: true, recipeId: 5, number: 2)
-        #expect(step.id == nil)
+        #expect(step.id != Step(recipeId: 5, number: 2).id)
         #expect(step.name == "Kneten")
         #expect(step.duration == 600)
         #expect(step.temperature == 24)
@@ -238,7 +236,8 @@ struct IngredientModelTests {
 
     @Test("An unknown heat capacity reads as .other")
     func unknownHeatCapacity() throws {
-        let json = #"{"name":"x","mass":1,"c":42,"stepId":0,"number":0}"#
+        let id = RecordID().uuidString
+        let json = #"{"id":"\#(id)","name":"x","mass":1,"c":42,"stepId":"\#(id)","number":0}"#
         let ingredient = try JSONDecoder().decode(Ingredient.self, from: Data(json.utf8))
         #expect(ingredient.type == .other)
     }

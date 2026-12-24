@@ -24,7 +24,6 @@ struct PersistenceTests {
                 $0.inverted = true
                 $0.times = 12
                 $0.date = Date(timeIntervalSince1970: 1_700_000_000)
-                $0.imageData = Data([0xCA, 0xFE])
             }
             let superStep = try insertStep(db, in: recipe, name: "Hauptteig", number: 0)
             let step = try insertStep(db, in: recipe, name: "Sauerteig", duration: 3600, temperature: 28, superStep: superStep, number: 1) {
@@ -49,24 +48,23 @@ struct PersistenceTests {
                 $0.isFavorite = true
                 $0.times = Decimal(string: "2.5")
                 $0.date = Date(timeIntervalSince1970: 1_700_000_000.123)
-                $0.imageData = Data([0xCA, 0xFE])
             }
             var copy = recipe
-            copy.id = try #require(recipe.id) + 1
+            copy.id = RecordID()
             try Recipe.insert { copy }.execute(db)
 
             // the same values and types in every column but the id
             let columns = """
                 name, info, isFavorite, difficulty, times, typeof(times), date, typeof(date), \
-                inverted, imageData, typeof(imageData), number
+                inverted, number
                 """
-            let rows = try Row.fetchAll(db, sql: "SELECT \(columns) FROM Recipe ORDER BY id")
+            let rows = try Row.fetchAll(db, sql: "SELECT \(columns) FROM Recipe")
             try #require(rows.count == 2)
             #expect(rows[0] == rows[1])
 
             // each library reads what the other one wrote
             #expect(try Recipe.fetchOne(db, key: copy.id)?.times == Decimal(string: "2.5"))
-            #expect(try Recipe.where { $0.number.eq(4) }.order(by: \.id).fetchAll(db).first == Recipe.fetchOne(db, key: recipe.id))
+            #expect(try Recipe.where { $0.id.eq(recipe.id) }.fetchAll(db).first == Recipe.fetchOne(db, key: recipe.id))
         }
     }
 
@@ -95,21 +93,23 @@ struct PersistenceTests {
             ingredientCopy.id = 100
             try Step.insert { stepCopy }.execute(db)
             try Ingredient.insert { ingredientCopy }.execute(db)
-            #expect(try Step.fetchOne(db, key: 100) == stepCopy)
-            #expect(try Ingredient.fetchOne(db, key: 100) == ingredientCopy)
+            #expect(try Step.fetchOne(db, id: stepCopy.id) == stepCopy)
+            #expect(try Ingredient.fetchOne(db, id: ingredientCopy.id) == ingredientCopy)
         }
     }
 
-    @Test("Inserting assigns ids")
-    func insertAssignsIds() throws {
+    @Test("Inserting keeps the ids the records were created with")
+    func insertKeepsIds() throws {
         let dbQueue = try makeDatabase()
         try dbQueue.write { db throws in
-            let recipe = try insertRecipe(db)
-            let step = try insertStep(db, in: recipe, name: "s")
+            let recipe = try insertRecipe(db) { $0.id = 7 }
+            let step = try insertStep(db, in: recipe, name: "s") { $0.id = 8 }
             let ingredient = try insertIngredient(db, in: step, name: "i", mass: 1)
-            #expect(recipe.id != nil)
-            #expect(step.id != nil)
-            #expect(ingredient.id != nil)
+            #expect(recipe.id == 7)
+            #expect(step.id == 8)
+            #expect(try String.fetchAll(db, sql: "SELECT id FROM Recipe") == [recipe.id.uuidString])
+            #expect(try String.fetchAll(db, sql: "SELECT id FROM Step") == [step.id.uuidString])
+            #expect(try String.fetchAll(db, sql: "SELECT id FROM Ingredient") == [ingredient.id.uuidString])
         }
     }
 
@@ -126,47 +126,46 @@ struct PersistenceTests {
         }
     }
 
-    @Test("Records with the same number are ordered by their id")
+    @Test("Records with the same number are in the order they were added")
     func equalNumbers() throws {
         let dbQueue = try makeDatabase()
         try dbQueue.write { db throws in
-            // inserted with descending ids, so the order doesn't just follow the insertion
-            for id in [Int64(3), 2, 1] {
+            // the ids are random in the app, so they must not decide the order
+            for id in [RecordID(integerLiteral: 3), 2, 1] {
                 try insertRecipe(db, name: "recipe\(id)", number: 1) { $0.id = id }
             }
-            let recipe = try #require(try Recipe.fetchOne(db, key: 1))
-            for id in [Int64(3), 2, 1] {
+            let recipe = try #require(try Recipe.fetchOne(db, id: 1))
+            for id in [RecordID(integerLiteral: 3), 2, 1] {
                 try insertStep(db, in: recipe, name: "step\(id)", number: 1) { $0.id = id }
             }
-            let step = try #require(try Step.fetchOne(db, key: 1))
-            for id in [Int64(3), 2, 1] {
+            let step = try #require(try Step.fetchOne(db, id: 1))
+            for id in [RecordID(integerLiteral: 3), 2, 1] {
                 var ingredient = Ingredient(stepId: 1, name: "ingredient\(id)", amount: 1, type: .other, number: 1)
                 ingredient.id = id
                 try ingredient.insert(db)
             }
 
-            #expect(try Recipe.all().orderedByNumber.fetchAll(db).map(\.id) == [1, 2, 3])
-            #expect(try Step.all().orderedByNumber(with: 1).fetchAll(db).map(\.id) == [1, 2, 3])
-            #expect(try recipe.reoderedSteps(db: db).map(\.id) == [1, 2, 3])
-            #expect(try step.ingredients(db: db).map(\.id) == [1, 2, 3])
+            #expect(try Recipe.all().orderedByNumber.fetchAll(db).map(\.id) == [3, 2, 1])
+            #expect(try Step.all().orderedByNumber(with: 1).fetchAll(db).map(\.id) == [3, 2, 1])
+            #expect(try recipe.reoderedSteps(db: db).map(\.id) == [3, 2, 1])
+            #expect(try step.ingredients(db: db).map(\.id) == [3, 2, 1])
         }
     }
 
-    @Test("Steps with the same planned duration are ordered by depth, deepest first, then id")
+    @Test("Steps with the same planned duration are ordered by depth, deepest first, then in the order they were added")
     func equalDurations() throws {
         let dbQueue = try makeDatabase()
         try dbQueue.write { db throws in
             let recipe = try insertRecipe(db)
-            // the superstep has the highest id
             let superStep = try insertStep(db, in: recipe, name: "super", duration: 60) { $0.id = 10 }
-            for id in [Int64(3), 2] {
+            for id in [RecordID(integerLiteral: 3), 2] {
                 try insertStep(db, in: recipe, name: "sub\(id)", duration: 600, superStep: superStep) { $0.id = id }
             }
             // takes no time, so it is planned at the same time as its superstep, but is needed for it
             try insertStep(db, in: recipe, name: "sub1", duration: 0, superStep: superStep) { $0.id = 1 }
 
-            #expect(superStep.sortedSubsteps(db: db).map(\.id) == [2, 3, 1])
-            #expect(try recipe.reoderedSteps(db: db).map(\.id) == [2, 3, 1, 10])
+            #expect(superStep.sortedSubsteps(db: db).map(\.id) == [3, 2, 1])
+            #expect(try recipe.reoderedSteps(db: db).map(\.id) == [3, 2, 1, 10])
         }
     }
 
@@ -175,7 +174,7 @@ struct PersistenceTests {
         let dbQueue = try makeDatabase()
         try dbQueue.write { db throws in
             let recipe = try insertRecipe(db)
-            // the ids and numbers alone would give the opposite order
+            // the numbers alone would give the opposite order
             let superStep = try insertStep(db, in: recipe, name: "super", duration: 60, number: 0) { $0.id = 1 }
             let substep = try insertStep(db, in: recipe, name: "sub", duration: 0, superStep: superStep, number: 1) { $0.id = 2 }
             try insertStep(db, in: recipe, name: "subsub", duration: 0, superStep: substep, number: 2) { $0.id = 3 }
@@ -184,6 +183,24 @@ struct PersistenceTests {
             let steps = try recipe.reoderedSteps(db: db)
             #expect(steps.map(\.id) == [3, 2, 1, 4])
             #expect(steps.map(\.number) == [1, 2, 3, 4])
+        }
+    }
+
+    @Test("A step whose superstep isn't in the recipe is shown as a step of its own")
+    func unknownSuperStep() throws {
+        let dbQueue = try makeDatabase()
+        try dbQueue.write { db throws in
+            let recipe = try insertRecipe(db)
+            let otherRecipe = try insertRecipe(db)
+            let otherStep = try insertStep(db, in: otherRecipe, name: "other")
+            let superStep = try insertStep(db, in: recipe, name: "super", number: 0)
+            try insertStep(db, in: recipe, name: "sub", superStep: superStep, number: 1)
+            let orphan = try insertStep(db, in: recipe, name: "orphan", number: 2) { $0.superStepId = RecordID() }
+            try insertStep(db, in: recipe, name: "suborphan", superStep: orphan, number: 3)
+            try insertStep(db, in: recipe, name: "in another recipe", superStep: otherStep, number: 4)
+
+            #expect(try recipe.notSubsteps(db: db).map(\.name) == ["super", "orphan", "in another recipe"])
+            #expect(try recipe.reoderedSteps(db: db).map(\.name) == ["sub", "super", "suborphan", "orphan", "in another recipe"])
         }
     }
 
@@ -589,6 +606,7 @@ struct DuplicationTests {
         let original = try dbQueue.write { db -> Recipe in
             let recipe = try insertRecipe(db, name: "Brot")
             let step = try insertStep(db, in: recipe, name: "Hauptteig", duration: 600)
+            try RecipeImage(recipeId: recipe.id, imageData: Data([0xCA, 0xFE])).insert(db)
             try insertIngredient(db, in: step, name: "Mehl", mass: 500, type: .flour)
             let sub = try insertStep(db, in: recipe, name: "Sauerteig", duration: 1200, superStep: step, number: 1)
             try insertIngredient(db, in: sub, name: "Anstellgut", mass: 50, type: .ta200)
@@ -602,6 +620,7 @@ struct DuplicationTests {
             try #require(recipes.count == 2)
             let copy = try #require(recipes.first { $0.id != original.id })
             #expect(copy.name == original.name)
+            #expect(try RecipeImage.fetchOne(db, key: copy.id)?.imageData == Data([0xCA, 0xFE]))
 
             let copiedSteps = try copy.steps.fetchAll(db)
             #expect(copiedSteps.map(\.name).sorted() == ["Hauptteig", "Sauerteig"])

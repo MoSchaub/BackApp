@@ -21,7 +21,7 @@ final class RecipeListCoordinator: Coordinator {
 
     /// recipe created with the add button, it is deleted if it is still blank once it is no longer shown.
     /// Its editor is kept until then, so the input it still has to save isn't lost.
-    var newRecipe: (id: Int64, editor: EditRecipeViewController)?
+    var newRecipe: (id: RecordID, editor: EditRecipeViewController)?
 
     init(navigationController: UINavigationController, splitViewController: BASplitViewController,
          delegate: RecipeListCoordinatorDelegate) {
@@ -41,7 +41,7 @@ final class RecipeListCoordinator: Coordinator {
 
 extension RecipeListCoordinator: RecipeListViewDelegate {
 
-    func editRecipeViewController(for recipeId: Int64) -> EditRecipeViewController {
+    func editRecipeViewController(for recipeId: RecordID) -> EditRecipeViewController {
         EditRecipeViewController(recipeId: recipeId, appData: delegate.appData) {
 
             // Dismiss detail closure used if recipe is deleted
@@ -60,7 +60,7 @@ extension RecipeListCoordinator: RecipeListViewDelegate {
         }
     }
 
-    func didStopShowingRecipe(id recipeId: Int64) {
+    func didStopShowingRecipe(id recipeId: RecordID) {
         guard let newRecipe, newRecipe.id == recipeId else { return }
         self.newRecipe = nil
 

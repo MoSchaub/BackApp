@@ -16,13 +16,13 @@ public class StepItem: Item, Decodable {
 
     public init(step: Step) {
         self.step = step
-        super.init(id: RowID.record(step.id!, of: Step.self))
+        super.init(id: RowID.record(step.id, of: Step.self))
     }
 
     init(step: Step, db: Database) {
         self.step = step
         self.rows = StepRows(step: step, db: db)
-        super.init(id: RowID.record(step.id!, of: Step.self))
+        super.init(id: RowID.record(step.id, of: Step.self))
     }
 
     private enum CodingKeys: CodingKey {

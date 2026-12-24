@@ -16,13 +16,13 @@ public extension BackAppData {
         allRecords()
     }
     
-    func ingredients(with stepId: Int64) -> [Ingredient] {
+    func ingredients(with stepId: RecordID) -> [Ingredient] {
         (try? self.databaseReader.read { db in
             try? Ingredient.all().orderedByNumber(with: stepId).fetchAll(db)
         }) ?? []
     }
     
-    func moveIngredient(with stepId: Int64, from source: Int, to destination: Int) {
+    func moveIngredient(with stepId: RecordID, from source: Int, to destination: Int) {
         self.moveRecord(in: ingredients(with: stepId), from: source, to: destination)
     }
     

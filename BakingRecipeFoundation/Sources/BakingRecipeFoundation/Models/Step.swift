@@ -10,9 +10,8 @@ import SQLiteData
 @Table("Step")
 public struct Step: BakingRecipeRecord {
     
-    /// unique id of the step
-    ///optional so that you can instantiate a record before it gets inserted and gains an id (by `didInsert(with:for:)`)
-    public var id: Int64?
+    /// unique id of the step, which a new step has before it is inserted
+    public var id: RecordID = RecordID()
     
     /// name of the step
     ///- NOTE: Should only be used to set not to get. Use formatted name instead
@@ -49,16 +48,16 @@ public struct Step: BakingRecipeRecord {
     }
     
     /// the id of the recipe the step is in
-    public var recipeId: Int64
+    public var recipeId: RecordID
     
     /// the id of the superstep
     ///- NOTE: optional because a step can be without a superstep
-    public var superStepId: Int64? = nil
+    public var superStepId: RecordID? = nil
     
     /// number of the step for sorting
     public var number: Int
     
-    public init(name: String = "", duration: TimeInterval = 60, temperature: Double? = nil, notes: String = "", isKneadingStep: Bool = false, recipeId: Int64, number: Int) {
+    public init(name: String = "", duration: TimeInterval = 60, temperature: Double? = nil, notes: String = "", isKneadingStep: Bool = false, recipeId: RecordID, number: Int) {
         self.name = name
         self.duration = duration
         self.temperature = temperature
@@ -164,14 +163,6 @@ public extension Step {
     }
 }
 
-//MARK: SQL Persistence methods
-public extension Step {
-    /// Update auto-increment id upon succesfull insertion
-    mutating func didInsert(_ inserted: InsertionSuccess) {
-        id = inserted.rowID
-    }
-}
-
 //MARK: SQL Requests
 extension DerivableRequest where RowDecoder == Step {
     // A request of steps with a recipeId ordered by number in ascending order.
@@ -181,23 +172,28 @@ extension DerivableRequest where RowDecoder == Step {
     ///     let steps: [Step] = try dbWriter.read { db in
     ///         try Step.all().orderedByNumber(with: 1).fetchAll(db)
     ///     }
-    public func orderedByNumber(with recipeId: Int64) -> Self {
+    public func orderedByNumber(with recipeId: RecordID) -> Self {
         filter(by: recipeId)
-            .order(Step.Columns.number, Step.Columns.id) // the id keeps the order stable when numbers are equal
+            .order(Step.Columns.number, Column.rowID) // of equal numbers the step added first comes first
     }
 
-    public func orderedSubstepsByDuration(of stepId: Int64, with recipeId: Int64) -> Self {
+    public func orderedSubstepsByDuration(of stepId: RecordID, with recipeId: RecordID) -> Self {
         filter(by: recipeId)
             .filter(Step.Columns.superStepId == stepId)
-            .order(Step.Columns.duration.desc, Step.Columns.id) // the id keeps the order stable for equal durations
+            .order(Step.Columns.duration.desc, Column.rowID) // of equal durations the step added first comes first
     }
 
-    public func filterNotSubsteps(with recipeId: Int64) -> Self {
+    /// The steps that are no substeps of another step.
+    ///
+    /// They include steps whose superstep isn't in the recipe. With iCloud sync one device can add a substep
+    /// while another one deletes its superstep, and such a step would otherwise be shown nowhere.
+    public func filterNotSubsteps(with recipeId: RecordID) -> Self {
         orderedByNumber(with: recipeId)
-            .filter(Step.Columns.superStepId == nil)
+            .filter(Step.Columns.superStepId == nil
+                    || !Step.filter(Step.Columns.recipeId == recipeId).select(Step.Columns.id).contains(Step.Columns.superStepId))
     }
     
-    private func filter(by recipeId: Int64) -> Self {
+    private func filter(by recipeId: RecordID) -> Self {
         filter(Step.Columns.recipeId == recipeId) /// filter recipeid
     }
 }
@@ -206,8 +202,10 @@ extension DerivableRequest where RowDecoder == Step {
 extension Step {
     static let ingredients = hasMany(Ingredient.self)
     
-    static let substeps = hasMany(Step.self, key: "substeps")
-    static let superStep = belongsTo(Step.self, key: "superStep")
+    // explicit: without a foreign key in the schema, GRDB can't infer it and stops with a fatal error
+    private static let superStepForeignKey = ForeignKey([Columns.superStepId])
+    static let substeps = hasMany(Step.self, key: "substeps", using: superStepForeignKey)
+    static let superStep = belongsTo(Step.self, key: "superStep", using: superStepForeignKey)
     
     static let recipe = belongsTo(Recipe.self)
 }
@@ -216,7 +214,7 @@ extension Step {
 public extension Step {
 
     private var ingredients: QueryInterfaceRequest<Ingredient> {
-        Ingredient.all().orderedByNumber(with: self.id!)
+        Ingredient.all().orderedByNumber(with: self.id)
     }
     
     /// ingredients of the step
@@ -230,7 +228,7 @@ public extension Step {
     // should be more efficient than self.ingredients(reader: reader).count
     func ingredientCount(reader: DatabaseReader) -> Int {
         (try? reader.read { db in
-            try? Ingredient.all().orderedByNumber(with: self.id!).fetchCount(db)
+            try? Ingredient.all().orderedByNumber(with: self.id).fetchCount(db)
         }) ?? 0
     }
 
@@ -239,7 +237,7 @@ public extension Step {
     }
 
     var substeps: QueryInterfaceRequest<Step> {
-        Step.all().orderedSubstepsByDuration(of: self.id!, with: recipeId)
+        Step.all().orderedSubstepsByDuration(of: self.id, with: recipeId)
     }
 
     func sortedSubsteps(db: Database) -> [Step] {
@@ -257,30 +255,30 @@ public extension Step {
     /// this order makes the most sense when doing the substeps and this step
     /// because the substeps are parrallel and so the longest chain has to start first.
     /// Of steps with the same planned duration the deepest comes first, so a substep without a duration
-    /// is still before its superstep. The id keeps the order stable for the rest.
+    /// is still before its superstep. For the rest the step added first comes first.
     /// also updates numbers
     func stepsForReordering(db: Database, number: inout Int) throws -> [Step] {
 
         //get the ordered ids from the database
-        let stepIds = try Int64.fetchAll(db, sql: """
+        let stepIds = try RecordID.fetchAll(db, sql: """
                                   WITH RECURSIVE step_hierarchy AS (
                                     SELECT
-                                        id, superStepId, 0 AS plannedDuration, 0 AS depth
+                                        id, rowid AS position, 0 AS plannedDuration, 0 AS depth
                                     FROM STEP
-                                    WHERE superStepId IS NULL AND id = ?
+                                    WHERE id = ?
 
                                     UNION ALL
 
                                   SELECT
-                                    s.id, s.superStepId, step_hierarchy.plannedDuration + s.duration, step_hierarchy.depth + 1
+                                    s.id, s.rowid, step_hierarchy.plannedDuration + s.duration, step_hierarchy.depth + 1
                                   FROM STEP s, step_hierarchy
                                   WHERE s.superStepId == step_hierarchy.id
                                   )
                                   SELECT id
                                   FROM step_hierarchy
-                                  ORDER BY plannedDuration DESC, depth DESC, id
+                                  ORDER BY plannedDuration DESC, depth DESC, position
 
-                                  """, arguments: [self.id!])
+                                  """, arguments: [self.id])
 
         //convert the ids to steps
         var steps = try stepIds.compactMap { try Step.fetchOne(db, key: $0) }

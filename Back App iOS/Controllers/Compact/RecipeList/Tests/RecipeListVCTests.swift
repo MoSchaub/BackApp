@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import BakingRecipeFoundation
 import XCTest
 import BackAppCore
 import BakingRecipeStrings
@@ -31,7 +32,7 @@ class MockDelegate: RecipeListViewDelegate {
 
     }
 
-    func didStopShowingRecipe(id recipeId: Int64) {
+    func didStopShowingRecipe(id recipeId: RecordID) {
 
     }
     
@@ -43,7 +44,7 @@ class MockDelegate: RecipeListViewDelegate {
         
     }
     
-    func editRecipeViewController(for recipeId: Int64) -> Back_App.EditRecipeViewController {
+    func editRecipeViewController(for recipeId: RecordID) -> Back_App.EditRecipeViewController {
         return EditRecipeViewController(recipeId: recipeId, appData: appData)
     }
     

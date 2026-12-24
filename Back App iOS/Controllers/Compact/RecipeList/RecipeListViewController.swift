@@ -43,7 +43,7 @@ class RecipeListViewController: UITableViewController {
     /// While the split view is expanded, the list keeps this recipe's row selected,
     /// so the sidebar always shows which recipe the detail column belongs to
     /// (also after state restoration and after the list reloaded).
-    private(set) var shownRecipeId: Int64? {
+    private(set) var shownRecipeId: RecordID? {
         didSet {
             // e.g. a new recipe without input is deleted once it is no longer shown
             if let oldValue, oldValue != shownRecipeId {
@@ -101,7 +101,7 @@ class RecipeListViewController: UITableViewController {
             DispatchQueue.main.async {
                 // a deleted recipe is only closed if it is the shown one, e.g. a blank new recipe
                 // is deleted after another recipe was shown
-                if let deletedRecipeId = notification.userInfo?[BackAppData.DeletedRecipeUserInfoKey.id] as? Int64,
+                if let deletedRecipeId = notification.userInfo?[BackAppData.DeletedRecipeUserInfoKey.id] as? RecordID,
                    deletedRecipeId != self.shownRecipeId {
                     return
                 }
@@ -236,7 +236,7 @@ extension RecipeListViewController {
     /// - Parameters:
     ///   - recipeId: id of the shown recipe, nil if none is shown
     ///   - scrollToVisible: whether to scroll the row into view, e.g. after state restoration
-    func setShownRecipe(id recipeId: Int64?, scrollToVisible: Bool = false) {
+    func setShownRecipe(id recipeId: RecordID?, scrollToVisible: Bool = false) {
         shownRecipeId = recipeId
         shouldScrollToShownRecipe = scrollToVisible
         updateShownRecipeSelection()

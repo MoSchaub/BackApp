@@ -11,8 +11,8 @@ public extension Recipe {
         TextFieldItem(text: name)
     }
     
-    var imageItem: ImageItem {
-        ImageItem(imageData: imageData)
+    func imageItem(appData: BackAppData) -> ImageItem {
+        ImageItem(imageData: appData.imageData(for: id))
     }
     
     func amountItem() -> AmountItem {
@@ -26,7 +26,7 @@ public extension Recipe {
     /// an ``InfoStripItem`` with the recipes formatted Values
     /// - Parameter appData: database interfacefor accessing the recipes formatted Values
     func infoStripItem(appData: BackAppData) -> Item {
-        InfoStripItem(weighIn: appData.totalFormattedAmount(for: self.id!), formattedDuration: appData.totalCompactFormattedDuration(for: self.id!), doughYield: appData.formattedTotalDoughYield(for: self.id!))
+        InfoStripItem(weighIn: appData.totalFormattedAmount(for: self.id), formattedDuration: appData.totalCompactFormattedDuration(for: self.id), doughYield: appData.formattedTotalDoughYield(for: self.id))
     }
 
     internal func infoStripItem(db: Database) throws -> InfoStripItem {
@@ -40,15 +40,15 @@ public extension Recipe {
     func stepItems(appData: BackAppData, editing: Bool = false) -> [StepItem] {
         let steps: [Step]
         if editing {
-            steps = appData.notSubsteps(for: self.id!)
+            steps = appData.notSubsteps(for: self.id)
         } else {
-            steps = appData.reorderedSteps(for: self.id!)
+            steps = appData.reorderedSteps(for: self.id)
         }
         return steps.map({ StepItem(step: $0)})
     }
 
     /// items for all steps in right order
     func allReoderedStepItems(appData: BackAppData) -> [StepItem] {
-        appData.reorderedSteps(for: self.id!).map{ StepItem(step: $0) }
+        appData.reorderedSteps(for: self.id).map{ StepItem(step: $0) }
     }
 }

@@ -25,7 +25,7 @@ class EditRecipeViewController: BackAppVC {
     private var imagePickerController: UIImagePickerController?
 
     // id of the recipe for pulling the recipe from the database
-    private let recipeId: Int64
+    private let recipeId: RecordID
 
     // recipe pulled from teh database, updates the database on set
     private var recipe: Recipe {
@@ -62,7 +62,7 @@ class EditRecipeViewController: BackAppVC {
     private var dismissDetail: (() -> ())?
 
     //initializer
-    init(recipeId: Int64, appData: BackAppData, dismissDetail: (() -> ())? = nil ) {
+    init(recipeId: RecordID, appData: BackAppData, dismissDetail: (() -> ())? = nil ) {
         self.recipeId = recipeId
         self.dismissDetail = dismissDetail
         super.init(appData: appData)
@@ -81,7 +81,7 @@ class EditRecipeViewController: BackAppVC {
     }
 
     /// whether the recipe is still in the database; after it was deleted the getter returns the example,
-    /// which has no id, so the rows can't be built from it and the screen keeps showing the old ones
+    /// whose steps aren't stored, so the rows can't be built from it and the screen keeps showing the old ones
     private var recipeExists: Bool {
         appData.record(with: recipeId, of: Recipe.self) != nil
     }
@@ -91,7 +91,7 @@ class EditRecipeViewController: BackAppVC {
         var snapshot = NSDiffableDataSourceSnapshot<RecipeDetailSection, Item>()
         snapshot.appendSections(RecipeDetailSection.allCases)
         snapshot.appendItems([recipe.nameItem()], toSection: .name)
-        snapshot.appendItems([recipe.imageItem, recipe.infoStripItem(appData: appData)], toSection: .imageControlStrip)
+        snapshot.appendItems([recipe.imageItem(appData: appData), recipe.infoStripItem(appData: appData)], toSection: .imageControlStrip)
         snapshot.appendItems([recipe.amountItem()], toSection: .times)
         snapshot.appendItems(recipe.stepItems(appData: appData), toSection: .steps)
         snapshot.appendItems([RoleDetailItem(role: EditRecipeRow.addStep, name: Strings.addStep)],toSection: .steps)
@@ -361,7 +361,7 @@ private extension EditRecipeViewController {
     }
 
     @objc private func shareRecipeFile(sender: UIBarButtonItem) {
-        // after the recipe was deleted self.recipe is the example without an id and nothing is exported
+        // after the recipe was deleted self.recipe is the example, which isn't stored, so no recipe is exported
         guard let url = appData.exportRecipesToFile(recipes: [self.recipe]) else { return }
         let vc = UIActivityViewController(activityItems: [url], applicationActivities: nil)
         vc.popoverPresentationController?.barButtonItem = sender
@@ -391,7 +391,7 @@ private extension EditRecipeViewController {
 extension EditRecipeViewController {
     override func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? {
         guard RecipeDetailSection.allCases[section] == .steps else { return nil }
-        // recipeId, not recipe.id: after the recipe was deleted the getter returns the example without an id
+        // recipeId, not recipe.id: after the recipe was deleted the getter returns the example
         let steps = appData.steps(with: recipeId)
         return customHeader(enabled: !steps.isEmpty, title: Strings.steps, frame: tableView.frame, editButtonIdentifier: AccessibilityID.editStepsButton)
     }
@@ -466,8 +466,13 @@ private extension EditRecipeViewController {
                 let imageData = try image?.fixOrientation().compressedDataToKb(value: 100)
                 DispatchQueue.main.async {
                     guard let self = self else { return }
-                    self.recipe.imageData = imageData
-                    self.updateDataSource(animated: false)
+                    // also deselects the row, whether the image changes or not
+                    defer { self.updateDataSource(animated: false) }
+                    // removing the image of a recipe without one is no input
+                    guard imageData != self.appData.imageData(for: self.recipeId) else { return }
+                    // nothing is saved if the recipe was deleted in the meantime
+                    guard self.appData.setImageData(imageData, for: self.recipeId) else { return }
+                    self.registerUserInput()
                 }
             } catch {
                 print(error.localizedDescription)
@@ -475,7 +480,7 @@ private extension EditRecipeViewController {
         }
     }
 
-    private func showStepDetail(id: Int64?) {
+    private func showStepDetail(id: RecordID?) {
         var step: Step
         if let id {
             // the row can still show a step that was just deleted
@@ -488,15 +493,13 @@ private extension EditRecipeViewController {
             step = Step(recipeId: recipeId, number: 0)
             step.number = (appData.notSubsteps(for: self.recipeId).last?.number ?? -1) + 1
 
-            // insert it
-            appData.insert(&step)
+            // insert it, nothing is saved if e.g. the recipe was deleted in the meantime
+            guard appData.insert(&step) else { return }
 
             registerUserInput()
         }
-        // nothing was saved, e.g. the recipe was deleted in the meantime
-        guard let stepId = step.id else { return }
 
-        let stepDetailVC = StepDetailViewController(stepId: stepId, appData: appData)
+        let stepDetailVC = StepDetailViewController(stepId: step.id, appData: appData)
 
         //navigate to the conroller
         navigationController?.pushViewController(stepDetailVC, animated: true)

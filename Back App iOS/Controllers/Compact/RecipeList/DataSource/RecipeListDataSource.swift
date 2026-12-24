@@ -35,7 +35,7 @@ class RecipeListDataSource: UITableViewDiffableDataSource<HomeSection, BackAppDa
         self.appData = appData
 
         super.init(tableView: tableView) { (_, _, recipeListItem) -> UITableViewCell? in
-            RecipeCell(name: recipeListItem.recipe.formattedName, minuteLabel: Strings.stepsCount(recipeListItem.stepCount), imageData: recipeListItem.recipe.imageData, reuseIdentifier: Strings.recipeCell)
+            RecipeCell(name: recipeListItem.recipe.formattedName, minuteLabel: Strings.stepsCount(recipeListItem.stepCount), imageData: recipeListItem.recipeImage?.imageData, reuseIdentifier: Strings.recipeCell)
         }
         self.setup()
     }
@@ -94,7 +94,7 @@ class RecipeListDataSource: UITableViewDiffableDataSource<HomeSection, BackAppDa
 
     /// index path of the row showing the recipe with `recipeId`, or nil if it is not listed
     /// (e.g. not loaded yet, filtered out by the search or deleted)
-    func indexPath(forRecipeId recipeId: Int64) -> IndexPath? {
+    func indexPath(forRecipeId recipeId: RecordID) -> IndexPath? {
         guard let item = snapshot().itemIdentifiers.first(where: { $0.recipe.id == recipeId }) else {
             return nil
         }

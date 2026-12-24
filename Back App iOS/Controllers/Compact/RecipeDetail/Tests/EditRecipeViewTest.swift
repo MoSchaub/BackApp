@@ -19,7 +19,7 @@ extension Collection {
     
     init() {
         let appData = BackAppData.shared(includeTestingRecipe: true)
-        let recipeId = appData.allRecipes.first(where: { $0.name == Recipe.example.recipe.name})!.id!
+        let recipeId = appData.allRecipes.first(where: { $0.name == Recipe.example.recipe.name})!.id
         sut = EditRecipeViewController(recipeId: recipeId, appData: appData)
         
         self.sut.beginAppearanceTransition(true, animated: false)

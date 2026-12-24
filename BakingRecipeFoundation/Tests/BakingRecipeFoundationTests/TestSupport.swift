@@ -11,12 +11,12 @@ import GRDB
 let mainBundleLanguage = Bundle.main.preferredLocalizations.first
 
 /// An in-memory database with the same schema the app creates in `BackAppData`'s migrations
-/// (`migration`, `v2`, `v3`), so model queries can be tested without the app layer.
+/// (up to `DatabaseSchema.uuidMigration`), so model queries can be tested without the app layer.
 func makeDatabase() throws -> DatabaseQueue {
     let dbQueue = try DatabaseQueue()
     try dbQueue.write { db in
         try db.create(table: "Recipe") { t in
-            t.autoIncrementedPrimaryKey("id")
+            t.primaryKey("id", .text)
             t.column("name", .text).notNull().defaults(to: "")
             t.column("info", .text).notNull().defaults(to: "")
             t.column("isFavorite", .boolean).notNull().defaults(to: false)
@@ -24,28 +24,31 @@ func makeDatabase() throws -> DatabaseQueue {
             t.column("inverted", .boolean).notNull().defaults(to: false)
             t.column("times", .real)
             t.column("date", .datetime).notNull().defaults(to: Date())
-            t.column("imageData", .blob)
             t.column("number", .integer).notNull()
         }
+        try db.create(table: "RecipeImage") { t in
+            t.primaryKey("recipeId", .text).references("Recipe", onDelete: .cascade)
+            t.column("imageData", .blob)
+        }
         try db.create(table: "Step") { t in
-            t.autoIncrementedPrimaryKey("id")
+            t.primaryKey("id", .text)
             t.column("name", .text).notNull().defaults(to: "")
             t.column("duration", .double).notNull().defaults(to: 60)
             t.column("temperature", .double)
             t.column("notes", .text).notNull().defaults(to: "")
-            t.column("recipeId", .integer).references("Recipe", onDelete: .cascade)
-            t.column("superStepId", .integer).references("Step")
+            t.column("recipeId", .text).references("Recipe", onDelete: .cascade)
+            t.column("superStepId", .text)
             t.column("number", .integer).notNull()
             t.column("isKneadingStep", .boolean).notNull().defaults(to: false)
             t.column("endTemp", .double)
         }
         try db.create(table: "Ingredient") { t in
-            t.autoIncrementedPrimaryKey("id")
+            t.primaryKey("id", .text)
             t.column("name", .text).notNull().defaults(to: "")
             t.column("temperature", .double)
             t.column("mass", .double).notNull().defaults(to: 0)
             t.column("c", .double)
-            t.column("stepId", .integer).references("Step", onDelete: .cascade)
+            t.column("stepId", .text).references("Step", onDelete: .cascade)
             t.column("number", .integer).notNull()
         }
     }
@@ -73,7 +76,7 @@ func insertStep(
     number: Int = 0,
     configure: (inout Step) -> Void = { _ in }
 ) throws -> Step {
-    var step = Step(name: name, duration: duration, temperature: temperature, recipeId: recipe.id!, number: number)
+    var step = Step(name: name, duration: duration, temperature: temperature, recipeId: recipe.id, number: number)
     step.superStepId = superStep?.id
     configure(&step)
     try step.insert(db)
@@ -90,7 +93,7 @@ func insertIngredient(
     temperature: Double? = nil,
     number: Int = 0
 ) throws -> Ingredient {
-    var ingredient = Ingredient(stepId: step.id!, name: name, amount: mass, type: type, number: number)
+    var ingredient = Ingredient(stepId: step.id, name: name, amount: mass, type: type, number: number)
     ingredient.temperature = temperature
     try ingredient.insert(db)
     return ingredient
