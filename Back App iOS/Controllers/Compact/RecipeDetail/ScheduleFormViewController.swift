@@ -52,13 +52,14 @@ class ScheduleFormViewController: BackAppVC {
         let dateItem = DateItem(date: self.recipe.date)
         let pickerItem = Item()
         var snapshot = NSDiffableDataSourceSnapshot<ScheduleFormSection, Item>()
-        snapshot.appendSections(ScheduleFormSection.allCases)
+        snapshot.appendSections([.times, .datepicker])
         snapshot.appendItems([timesItem], toSection: .times)
         snapshot.appendItems([dateItem, pickerItem], toSection: .datepicker)
         // the switch is only useful if there are times to avoid
         let avoidedTimeWindows = Standarts.avoidedTimeWindows
         if !avoidedTimeWindows.isEmpty {
             let summary = avoidedTimeWindows.map { $0.formatted() }.joined(separator: ", ")
+            snapshot.appendSections([.avoidTimes])
             snapshot.appendItems([RoleDetailItem(role: ScheduleFormSection.avoidTimes, name: Strings.adjustFlexibleSteps, detailLabel: summary)], toSection: .avoidTimes)
         }
 
