@@ -13,6 +13,12 @@ class ScheduleViewController: UITableViewController {
     let roomTemp: Double
     let times: Decimal?
     let appData: BackAppData
+
+    /// scene that saves this schedule for state restoration while it is shown
+    private weak var restorationScene: UIScene?
+
+    /// the navigation controller this schedule was shown in, still known after going back
+    private weak var shownNavigationController: UINavigationController?
     
     private lazy var dataSource = makeDataSource()
     
@@ -46,6 +52,33 @@ extension ScheduleViewController {
         
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 50
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+
+        // remember this schedule, so iOS reopens it after terminating the app in the background;
+        // its start or end is saved with the recipe
+        guard let recipeId = recipe.id else { return }
+        shownNavigationController = navigationController
+        restorationScene = view.window?.windowScene
+        restorationScene?.userActivity = RecipeStateRestoration.activity(forScheduleOf: recipeId, times: times ?? 1)
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+
+        // only forget the schedule when leaving it; going back to the recipe list at once can remove
+        // the whole navigation controller, since the recipe's screens are wrapped in their own
+        let isLeavingRecipe = shownNavigationController?.isMovingFromParent == true
+            || shownNavigationController?.isBeingDismissed == true
+        guard isMovingFromParent || isLeavingRecipe, let recipeId = recipe.id,
+              RecipeStateRestoration.recipeId(from: restorationScene?.userActivity) == recipeId
+        else { return }
+        // the recipe's screen isn't there when the schedule was started from the recipe list
+        let showsRecipe = !isLeavingRecipe
+            && shownNavigationController?.viewControllers.contains { $0 is RecipeDetailViewController } == true
+        restorationScene?.userActivity = showsRecipe ? RecipeStateRestoration.activity(for: recipeId) : nil
     }
 }
 
@@ -104,7 +137,7 @@ private extension ScheduleViewController {
 private extension ScheduleViewController {
     @objc private func shareText(sender: UIBarButtonItem) {
         
-        let textToShare = appData.text(for: recipe.id!, roomTemp: roomTemp, scaleFactor: factor, kneadingHeating: Standarts.kneadingHeating) //get the text to share
+        let textToShare = appData.text(for: recipe.id!, roomTemp: roomTemp, scaleFactor: factor, kneadingHeating: Standarts.activeKneadingHeating) //get the text to share
         
         let vc = UIActivityViewController(activityItems: [textToShare], applicationActivities: nil) //share the text
         vc.popoverPresentationController?.barButtonItem = sender

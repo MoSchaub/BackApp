@@ -31,20 +31,36 @@ class IngredientDetailViewController: BackAppVC {
     private var saveIngredient: ((Ingredient) -> Void)
     
     
+    /// whether to open the keyboard for the name once the screen appeared
+    private var shouldStartEditingName: Bool
+    
     /// table view dataSource
     private lazy var dataSource = makeDiffableDataSource()
     
     
     // MARK: - Initializers
     
-    init(ingredient: Ingredient, appData: BackAppData, saveIngredient: @escaping (Ingredient) -> ()) {
+    /// - Parameter startsEditingName: whether the keyboard opens for the name right away, for a new ingredient
+    init(ingredient: Ingredient, appData: BackAppData, startsEditingName: Bool = false, saveIngredient: @escaping (Ingredient) -> ()) {
         self.ingredient = ingredient
+        self.shouldStartEditingName = startsEditingName
         self.saveIngredient = saveIngredient
         super.init(appData: appData)
     }
     
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+
+        // only once, not when returning to this screen, e.g. from the background or a sheet
+        guard shouldStartEditingName else { return }
+        shouldStartEditingName = false
+        let nameSection = IngredientDetailSection.allCases.firstIndex(of: .name) ?? 0
+        let nameCell = tableView.cellForRow(at: IndexPath(row: 0, section: nameSection)) as? TextFieldCell
+        nameCell?.textField.becomeFirstResponder()
     }
 
     // MARK: - Cell Registraiton

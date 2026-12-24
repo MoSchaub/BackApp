@@ -640,3 +640,36 @@ struct DuplicationTests {
         #expect(lines.last == Strings.exportEndDate(dateFormatter.string(from: recipe.endDate(reader: dbQueue))))
     }
 }
+
+@Suite("Liquids that aren't water", .bug("https://github.com/MoSchaub/BackApp/issues/11"))
+struct OtherLiquidTests {
+
+    @Test("They count for the mass, but not as water in the dough yield")
+    func massAndDoughYield() throws {
+        try makeDatabase().write { db in
+            let recipe = try insertRecipe(db)
+            let step = try insertStep(db, in: recipe, name: "Dough")
+            try insertIngredient(db, in: step, name: "Flour", mass: 100, type: .flour)
+            try insertIngredient(db, in: step, name: "Water", mass: 60, type: .bulkLiquid)
+            try insertIngredient(db, in: step, name: "Eggs", mass: 50, type: .otherLiquid)
+
+            #expect(try step.waterMass(db: db) == 60)
+            #expect(try step.flourMass(db: db) == 100)
+            #expect(try step.totalMass(db: db) == 210)
+        }
+    }
+
+    @Test("They are at room temperature when the water temperature is calculated")
+    func waterTemperature() throws {
+        try makeDatabase().write { db in
+            let recipe = try insertRecipe(db)
+            let step = try insertStep(db, in: recipe, name: "Dough", temperature: 30)
+            try insertIngredient(db, in: step, name: "Water", mass: 100, type: .bulkLiquid)
+            try insertIngredient(db, in: step, name: "Eggs", mass: 100, type: .otherLiquid)
+
+            // the water has to warm up the same amount of another liquid from 20 to 30 degrees
+            let temperature = try step.bulkLiquidTemperature(roomTemp: 20, kneadingHeating: 0, db: db)
+            #expect(abs(temperature - 40) < 0.01)
+        }
+    }
+}

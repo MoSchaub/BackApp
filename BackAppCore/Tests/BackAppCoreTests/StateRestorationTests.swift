@@ -4,6 +4,7 @@
 
 import Foundation
 import Testing
+import BakingRecipeStrings
 @testable import BackAppCore
 @testable import BakingRecipeFoundation
 
@@ -59,6 +60,35 @@ struct StateRestorationTests {
         activity.addUserInfoEntries(from: userInfo)
 
         #expect(RecipeStateRestoration.recipeId(from: activity) == nil)
+    }
+
+    // MARK: Schedule
+
+    @Test(.bug("https://github.com/MoSchaub/BackApp/issues/62"), arguments: ["1", "2.5", "0.1", "120"])
+    func scheduleSurvivesArchivingOfUserInfo(pieces: String) throws {
+        let times = try #require(Decimal(string: pieces))
+        let userInfo = try #require(RecipeStateRestoration.activity(forScheduleOf: 7, times: times).userInfo)
+        let data = try PropertyListSerialization.data(fromPropertyList: userInfo, format: .binary, options: 0)
+        let restored = NSUserActivity(activityType: RecipeStateRestoration.activityType)
+        restored.addUserInfoEntries(from: try #require(
+            PropertyListSerialization.propertyList(from: data, format: nil) as? [AnyHashable: Any]))
+
+        #expect(RecipeStateRestoration.recipeId(from: restored) == 7)
+        #expect(RecipeStateRestoration.scheduleTimes(from: restored) == times)
+    }
+
+    @Test func shownRecipeHasNoSchedule() {
+        #expect(RecipeStateRestoration.scheduleTimes(from: RecipeStateRestoration.activity(for: 7)) == nil)
+        #expect(RecipeStateRestoration.scheduleTimes(from: nil) == nil)
+    }
+
+    @Test(arguments: ["", "bread", "0", "-2"])
+    func invalidScheduleOnlyRestoresTheRecipe(pieces: String) {
+        let activity = RecipeStateRestoration.activity(for: 7)
+        activity.addUserInfoEntries(from: [Strings.scheduleTimesKey: pieces])
+
+        #expect(RecipeStateRestoration.recipeId(from: activity) == 7)
+        #expect(RecipeStateRestoration.scheduleTimes(from: activity) == nil)
     }
 
     // MARK: Looking up the recipe

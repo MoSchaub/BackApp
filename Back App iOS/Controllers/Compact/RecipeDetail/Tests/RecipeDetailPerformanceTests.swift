@@ -132,7 +132,7 @@ struct RecipeDetailPerformanceTests {
         let rows = try #require(stepItem.rows)
 
         // what the rows showed when they read the database themselves
-        let temperature = try stepItem.step.bulkLiquidTemperature(roomTemp: Standarts.roomTemp, kneadingHeating: Standarts.kneadingHeating,
+        let temperature = try stepItem.step.bulkLiquidTemperature(roomTemp: Standarts.roomTemp, kneadingHeating: Standarts.activeKneadingHeating,
                                                                   databaseReader: appData.databaseReader)
         let temperatureText = Measurement(value: temperature, unit: UnitTemperature.celsius).formatted
         #expect(rows.ingredients.map(\.name) == (0..<6).map { "Ingredient \($0)" })

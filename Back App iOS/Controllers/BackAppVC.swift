@@ -77,7 +77,8 @@ internal class BackAppVC: UITableViewController{
         NotificationCenter.default.publisher(for: .fieldDoneButtonItemShouldBeDisplayed)
             .sink { [weak self] notification in
                 guard let self = self else { return }
-                if let textField = notification.object as? UITextField {
+                // screens below this one in the navigation stack get the notification too
+                if let textField = notification.object as? UITextField, self.contains(textField) {
                     self.editingTextField = textField
                 }
             }.store(in: &tokens)
@@ -91,7 +92,8 @@ internal class BackAppVC: UITableViewController{
         NotificationCenter.default.publisher(for: .viewDoneButtonItemShouldBeDisplayed)
             .sink { [weak self] notification in
                 guard let self = self else { return }
-                if let tuple = notification.object as? (textView: UITextView, undo: UIBarButtonItem, redo: UIBarButtonItem) {
+                if let tuple = notification.object as? (textView: UITextView, undo: UIBarButtonItem, redo: UIBarButtonItem),
+                   self.contains(tuple.textView) {
                     self.editingTextView = tuple.textView
                     self.undoButton = tuple.undo
                     self.redoButton = tuple.redo
@@ -131,6 +133,11 @@ internal extension BackAppVC {
 }
 
 private extension BackAppVC {
+
+    /// whether the view is on this screen
+    func contains(_ view: UIView) -> Bool {
+        viewIfLoaded.map(view.isDescendant(of:)) ?? false
+    }
 
     func doneButtonItem() -> UIBarButtonItem? {
         guard self.editingTextField != nil || self.editingTextView != nil else { return nil }

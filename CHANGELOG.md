@@ -5,9 +5,17 @@
 ### New
 
 - **Settings from the menu bar on iPad.** With a keyboard, Baking Settings… in the app menu or ⌥⌘, opens the app's settings. The system's Baking App Settings… item with ⌘, still opens the app's page in the Settings app. The settings sheet shows a grabber to resize it, and is a smaller sheet on iPad. (#83)
+- **Reopen a schedule.** If iOS closes the app in the background while you look at a baking schedule, the app reopens the schedule instead of only the recipe. (#62)
+- **Other liquids.** Ingredients have a new type "other liquid", for example for eggs or milk. It isn't counted as water in the dough yield, and the app doesn't calculate a temperature for it. Older versions of the app import it as "other". (#11)
+- **Start is easier to find.** The row that starts a recipe now has the app's accent color. (#9)
+- **Type a new ingredient's name right away.** The keyboard opens for the name when you add an ingredient. (#14)
 
 ### Fixes
 
+- **Turning off kneading heating works everywhere.** The water temperature in recipes, schedules and shared schedules still included the kneading heating after it was turned off in the settings. Only the step's own screen left it out. (#89)
+- **Exported recipes keep kneading steps and end temperatures.** Both were missing in exported files, so they were lost after importing them again. Files exported before stay without them. (#89)
+- **No more empty toolbar while editing a step.** Typing a step's name could show the recipe's toolbar on the step's screen. (#8)
+- **Colors are easier to see.** The cursor for the number of pieces and the kneading heating was red on blue and is now the color of the text. The lines between the settings have the same color as in the recipe list. (#23, #50)
 - **No more crashes when a step or recipe disappears while it's open.** A step's or recipe's screen could crash when the step or recipe was deleted while the screen was still visible, for example when an empty new step or recipe was discarded, or a recipe was deleted in the list next to it on iPad. Crash reports from 1.3 showed this on the step screen and the recipe editor. The screens now keep showing the last values until you leave them, and changes to a deleted step or recipe are ignored. Sharing, the favourite button and the schedule no longer crash in that case either. (#74)
 - **Exporting and importing recipes don't crash when something goes wrong.** If the export file can't be written, for example because the device is full, nothing is shared instead of the app crashing. A recipe file that can't be saved completely is imported as far as possible. (#74)
 - **Unusual numbers in a recipe file no longer crash the app.** A file with a quantity or duration far out of range crashed the app, and because the recipe was already saved, possibly again on every launch. Such values are now replaced while importing, and recipes saved that way before open again. A file without a quantity is imported as one piece instead of 0, and making a schedule for a recipe without a quantity no longer crashes.

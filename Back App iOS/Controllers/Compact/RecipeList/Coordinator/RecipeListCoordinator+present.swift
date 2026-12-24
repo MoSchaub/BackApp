@@ -46,12 +46,13 @@ extension RecipeListCoordinator {
 
     /// Shows a recipe again after iOS terminated the app in the background.
     /// A recipe that is still blank opens in its editor like a new recipe, so it is deleted if the user leaves it blank.
-    func restore(_ recipe: Recipe) {
+    /// - Parameter scheduleTimes: the number of pieces if the recipe's schedule was shown, it is opened again then
+    func restore(_ recipe: Recipe, scheduleTimes: Decimal? = nil) {
         guard let recipeId = recipe.id else { return }
         if delegate.appData.isBlankRecipe(id: recipeId) {
             showEditor(ofNewRecipe: recipeId)
         } else {
-            showRecipeDetail(for: recipe, animated: false)
+            showRecipeDetail(for: recipe, animated: false, scheduleTimes: scheduleTimes)
         }
     }
 

@@ -46,6 +46,11 @@ public struct Standarts {
         }
     }
     
+    /// the kneading heating to calculate with: the stored value stays when it is turned off in the settings, but doesn't count
+    public static var activeKneadingHeating: Double {
+        kneadingHeatingEnabled ? kneadingHeating : 0
+    }
+    
     @UserDefaultsWrapper(key: .newUser, defaultValue: true)
     static var newUser: Bool
     

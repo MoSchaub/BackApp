@@ -58,6 +58,12 @@ public class DecimalCell: CustomCell {
         setTextFieldConstraints()
     }
     
+    /// shows the delegate's standard value, e.g. for a value that was entered before
+    func showStandardValue() {
+        guard let standardValue = delegate?.standardValue(in: self) else { return }
+        textField.text = Strings.piecesCount(NSDecimalNumber(decimal: standardValue).doubleValue, formatted: formatter.string(for: standardValue) ?? standardValue.description)
+    }
+    
     private func makeTextField() -> UITextField {
         let textField = UITextField(frame: .zero)
         
@@ -68,7 +74,7 @@ public class DecimalCell: CustomCell {
         textField.keyboardType = .decimalPad //set keyboard type to decimalpad because the user should be only enter decimals
         
         //colors
-        textField.tintColor = .baTintBackgroundColor
+        textField.tintColor = .primaryCellTextColor
         textField.textColor = .primaryCellTextColor
         //set placeholder text and its color. color has to be changed cause it should use light mode colors in dark mode and dark mode colors in light mode. textColor of placeholder text can't be set but by using an attributed String
         textField.attributedPlaceholder = NSAttributedString(string: Strings.amountCellPlaceholder2, attributes: [.foregroundColor : UIColor.secondaryCellTextColor!])

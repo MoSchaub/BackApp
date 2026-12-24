@@ -31,7 +31,14 @@ public extension UITableViewController {
                           openSettings: @escaping () -> Void) {
         // put the buttons in the appropriate bar and show the right bar and hide the other one
         
-        if UITraitCollection.current.horizontalSizeClass == .regular { // ipad and large iphone landscape
+        // the screens of a navigation controller share its toolbar: a covered screen also updates its buttons,
+        // e.g. when a step's name is saved, but it mustn't show its toolbar on the screen above
+        let isTopScreen = self.navigationController?.topViewController === self
+        
+        // the size class of the navigation controller that shows the bars: `UITraitCollection.current` is only
+        // set to it during UIKit's callbacks, and this also runs outside of them
+        let traits = self.navigationController?.traitCollection ?? .current
+        if traits.horizontalSizeClass == .regular { // ipad and large iphone landscape
             
             
             // fill navbar with buttons
@@ -39,7 +46,9 @@ public extension UITableViewController {
             
             
             // disable the toolbar
-            self.navigationController?.setToolbarHidden(true, animated: true)
+            if isTopScreen {
+                self.navigationController?.setToolbarHidden(true, animated: true)
+            }
             
         } else { // normal iphone format and small ipad
             
@@ -59,7 +68,9 @@ public extension UITableViewController {
             }
             
             // enable the toolbar
-            self.navigationController?.setToolbarHidden(false, animated: true)
+            if isTopScreen {
+                self.navigationController?.setToolbarHidden(false, animated: true)
+            }
             
             // fill the toolbar with buttons
             if #available(iOS 26.0, *) {

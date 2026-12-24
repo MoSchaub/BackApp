@@ -1367,6 +1367,28 @@
         }
       }
     },
+    "otherLiquid" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere Flüssigkeit"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "other liquid"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Autre liquide"
+          }
+        }
+      }
+    },
     "piecesCount" : {
       "comment" : "Number of breads or rolls a recipe makes; the second argument is the displayed number",
       "localizations" : {
