@@ -9,6 +9,19 @@ import BackAppCore
 
 class CellTests: XCTestCase {
 
+    /// the rows of the schedule warn about a start in a time to avoid
+    private var settings: StoredScheduleSettings?
+
+    override func setUp() {
+        super.setUp()
+        settings = StoredScheduleSettings()
+    }
+
+    override func tearDown() {
+        settings = nil
+        super.tearDown()
+    }
+
     func test_ingredientRow() throws {
 
         var ingredient = try XCTUnwrap(Recipe.example.stepIngredients.first?.ingredients.first)
