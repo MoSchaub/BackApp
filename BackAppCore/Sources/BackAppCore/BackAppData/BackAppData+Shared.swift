@@ -57,7 +57,7 @@ extension BackAppData {
         var configuration = Configuration()
         configuration.busyMode = .timeout(5)
         let dbPool = try DatabasePool(path: dbURL.path, configuration: configuration)
-        BackAppData.backUpBeforeUUIDMigration(dbPool, in: folderURL)
+        try BackAppData.migrate(dbPool, backingUpIn: folderURL)
         return dbPool
     }
 

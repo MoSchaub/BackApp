@@ -145,20 +145,43 @@ struct UUIDMigrationTests {
         // left over from an interrupted attempt
         try Data([1]).write(to: folder.appendingPathComponent(DatabaseSchema.unfinishedBackupFileName))
 
-        BackAppData.backUpBeforeUUIDMigration(pool, in: folder)
+        let images = "hex(imageData) AS image"
+        let before = try pool.read { try content($0, images: images) }
+
+        try BackAppData.migrate(pool, backingUpIn: folder)
 
         let backup = try DatabaseQueue(path: backupURL.path)
-        let images = "hex(imageData) AS image"
-        #expect(try backup.read { try content($0, images: images) } == pool.read { try content($0, images: images) })
+        #expect(try backup.read { try content($0, images: images) } == before)
         #expect(try backup.read(BackAppData.migrator.appliedIdentifiers) == ["migration", "v2", "v3"])
+        #expect(try pool.read(BackAppData.migrator.appliedIdentifiers).contains(DatabaseSchema.uuidMigration))
         #expect(!FileManager.default.fileExists(atPath: folder.appendingPathComponent(DatabaseSchema.unfinishedBackupFileName).path))
 
-        // neither a second call nor the migrated database replaces it
+        // the migrated database doesn't replace it on the next launch
         let modified = try FileManager.default.attributesOfItem(atPath: backupURL.path)[.modificationDate] as? Date
-        BackAppData.backUpBeforeUUIDMigration(pool, in: folder)
-        _ = try BackAppData(pool)
-        BackAppData.backUpBeforeUUIDMigration(pool, in: folder)
+        try BackAppData.migrate(pool, backingUpIn: folder)
         #expect(try FileManager.default.attributesOfItem(atPath: backupURL.path)[.modificationDate] as? Date == modified)
+    }
+
+    @Test("The migration runs even if the database can't be copied")
+    func failingBackup() throws {
+        let (pool, _) = try makeV3Database()
+        let missingFolder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try BackAppData.migrate(pool, backingUpIn: missingFolder)
+        #expect(try pool.read(BackAppData.migrator.appliedIdentifiers).contains(DatabaseSchema.uuidMigration))
+    }
+
+    @Test("If the migration fails, the database stays as it was and no copy takes up space")
+    func failingMigration() throws {
+        let (pool, folder) = try makeV3Database()
+        let images = "hex(imageData) AS image"
+        let before = try pool.read { try content($0, images: images) }
+        // the migration can't create this table
+        try pool.write { try $0.execute(sql: "CREATE TABLE new_Step (id)") }
+
+        #expect(throws: DatabaseError.self) { try BackAppData.migrate(pool, backingUpIn: folder) }
+
+        #expect(try pool.read { try content($0, images: images) } == before)
+        #expect(!FileManager.default.fileExists(atPath: folder.appendingPathComponent(DatabaseSchema.backupFileName).path))
     }
 
     @Test("A new database isn't copied")
@@ -166,9 +189,8 @@ struct UUIDMigrationTests {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let pool = try DatabasePool(path: folder.appendingPathComponent("db.sqlite").path)
-        BackAppData.backUpBeforeUUIDMigration(pool, in: folder)
-        _ = try BackAppData(pool)
-        BackAppData.backUpBeforeUUIDMigration(pool, in: folder)
+        try BackAppData.migrate(pool, backingUpIn: folder)
+        try BackAppData.migrate(pool, backingUpIn: folder)
         #expect(!FileManager.default.fileExists(atPath: folder.appendingPathComponent(DatabaseSchema.backupFileName).path))
     }
 

@@ -466,12 +466,13 @@ private extension EditRecipeViewController {
                 let imageData = try image?.fixOrientation().compressedDataToKb(value: 100)
                 DispatchQueue.main.async {
                     guard let self = self else { return }
+                    // also deselects the row, whether the image changes or not
+                    defer { self.updateDataSource(animated: false) }
                     // removing the image of a recipe without one is no input
                     guard imageData != self.appData.imageData(for: self.recipeId) else { return }
                     // nothing is saved if the recipe was deleted in the meantime
                     guard self.appData.setImageData(imageData, for: self.recipeId) else { return }
                     self.registerUserInput()
-                    self.updateDataSource(animated: false)
                 }
             } catch {
                 print(error.localizedDescription)

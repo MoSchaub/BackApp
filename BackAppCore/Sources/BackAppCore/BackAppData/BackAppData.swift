@@ -118,27 +118,43 @@ public struct BackAppData: Sendable {
         try db.execute(sql: SQL.rebuildTables)
     }
 
-    /// Copies a database with integer keys next to it before the migration to UUIDs, which can't be undone.
-    ///
-    /// The migration runs even if the copy fails, e.g. because the device is full: it is a single transaction,
-    /// so a failure doesn't lose anything, and the app can't start without it.
-    static func backUpBeforeUUIDMigration(_ dbWriter: DatabaseWriter, in folderURL: URL) {
+    /// Migrates the database of the app. One with integer keys is copied to `folderURL` first, since the
+    /// migration to UUIDs can't be undone.
+    static func migrate(_ dbWriter: DatabaseWriter, backingUpIn folderURL: URL) throws {
+        if let backupURL = backUpBeforeUUIDMigration(dbWriter, in: folderURL) {
+            do {
+                return try migrator.migrate(dbWriter)
+            } catch {
+                // The device may be full, so try again without the copy: the app can't start without the migration.
+                // The copy isn't needed, a failed migration leaves the database as it was.
+                print(error.localizedDescription)
+                try? FileManager().removeItem(at: backupURL)
+            }
+        }
+        try migrator.migrate(dbWriter)
+    }
+
+    /// - Returns: the copy if this call made one
+    private static func backUpBeforeUUIDMigration(_ dbWriter: DatabaseWriter, in folderURL: URL) -> URL? {
+        let fileManager = FileManager()
+        let backupURL = folderURL.appendingPathComponent(DatabaseSchema.backupFileName)
+        let unfinishedURL = folderURL.appendingPathComponent(DatabaseSchema.unfinishedBackupFileName)
+        // left over if the app was terminated or the device was full while copying
+        try? fileManager.removeItem(at: unfinishedURL)
         do {
             let applied = try dbWriter.read(migrator.appliedIdentifiers)
-            guard applied.contains(DatabaseSchema.firstMigration), !applied.contains(DatabaseSchema.uuidMigration) else { return }
+            guard applied.contains(DatabaseSchema.firstMigration), !applied.contains(DatabaseSchema.uuidMigration),
+                  !fileManager.fileExists(atPath: backupURL.path) else { return nil }
 
-            let fileManager = FileManager()
-            let backupURL = folderURL.appendingPathComponent(DatabaseSchema.backupFileName)
-            guard !fileManager.fileExists(atPath: backupURL.path) else { return }
-
-            let unfinishedURL = folderURL.appendingPathComponent(DatabaseSchema.unfinishedBackupFileName)
-            try? fileManager.removeItem(at: unfinishedURL)
             try dbWriter.writeWithoutTransaction { db in
                 try db.execute(sql: DatabaseSchema.writeBackup, arguments: [unfinishedURL.path])
             }
             try fileManager.moveItem(at: unfinishedURL, to: backupURL)
+            return backupURL
         } catch {
             print(error.localizedDescription)
+            try? fileManager.removeItem(at: unfinishedURL)
+            return nil
         }
     }
 }
