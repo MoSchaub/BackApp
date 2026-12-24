@@ -5,8 +5,10 @@
 import Foundation
 import BakingRecipeStrings
 import GRDB
+import SQLiteData
 
 ///Ingredient in the Recipe
+@Table("Ingredient")
 public struct Ingredient: BakingRecipeRecord {
     
     /// diffrent styles of ingredients
@@ -256,7 +258,7 @@ extension DerivableRequest where RowDecoder == Ingredient {
     ///     }
     public func orderedByNumber(with stepId: Int64) -> Self {
         filter(by: stepId)/// filter stepid
-            .order(Ingredient.Columns.number) // sort by number in ascending order (asc is the default)
+            .order(Ingredient.Columns.number, Ingredient.Columns.id) // the id keeps the order stable when numbers are equal
     }
     
     private func filter(by stepId: Int64) -> Self {

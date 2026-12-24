@@ -48,7 +48,7 @@ You need a Mac with a recent version of Xcode. The app runs on iOS and iPadOS 17
 
 1. Clone the repository and open `BackApp.xcodeproj`.
 2. Select the **Back App Debug** scheme and an iPhone or iPad simulator.
-3. Build and run. Xcode fetches the Swift packages on the first build.
+3. Build and run. Xcode fetches the Swift packages on the first build. When it asks whether to trust the packages' macros, choose **Trust & Enable**.
 
 Tests run from the same scheme with **Product › Test**.
 

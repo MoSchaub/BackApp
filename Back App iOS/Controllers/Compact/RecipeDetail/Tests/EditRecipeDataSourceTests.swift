@@ -58,7 +58,7 @@ struct EditRecipeDataSourceTests {
     }
 
     /// ids of all rows that are not steps, including the add step row
-    private var otherRowIds: [Int] {
+    private var otherRowIds: [String] {
         let snapshot = sut.dataSource.snapshot()
         return snapshot.sectionIdentifiers.flatMap { snapshot.itemIdentifiers(inSection: $0) }
             .filter { !($0 is StepItem) }

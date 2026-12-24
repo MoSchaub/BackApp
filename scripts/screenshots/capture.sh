@@ -63,6 +63,7 @@ xcodebuild build-for-testing \
     -scheme "$SCHEME" \
     -destination "generic/platform=iOS Simulator" \
     -derivedDataPath "$DERIVED_DATA" \
+    -skipMacroValidation \
     -quiet
 
 # Foldable simulators (iPhone Duo) are handled with duoctl (https://github.com/skarol/duoctl,

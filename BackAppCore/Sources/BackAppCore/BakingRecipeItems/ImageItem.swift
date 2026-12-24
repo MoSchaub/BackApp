@@ -7,7 +7,7 @@ import Foundation
 public class ImageItem: Item {
     public var imageData: Data?
     
-    public init(id: Int? = nil, imageData: Data?) {
+    public init(id: String? = nil, imageData: Data?) {
         self.imageData = imageData
         super.init(id: id)
     }

@@ -17,9 +17,12 @@
 - **Typing, reordering and importing are more reliable.** Text you typed is now saved on the main thread, so a quick change elsewhere, such as marking a recipe as a favourite, is no longer overwritten. Reordering steps or recipes and importing recipes are each saved in one go, so a second quick drag uses the right order and a failed import leaves no half recipe behind. Screens you closed are released again instead of staying in memory and reacting to every change, and recipe photos in the list are decoded in the background. (#84)
 - **A new recipe with only a quantity is kept.** If you changed only the quantity of a new recipe and then picked another recipe in the sidebar, the new recipe could be removed as if it were empty. (#87)
 - **No import messages on first launch.** The example recipes are now added before the recipe list appears, without a message about an import you didn't start. (#87)
+- **Substeps no longer go missing in a step.** When a substep and an ingredient of the same step had the same internal number, the step's screen showed only one of them.
+- **Substeps without a duration come before their step.** A substep that takes 0 minutes, for example from an imported recipe without durations, was listed after the step that needs it.
 
 ### Under the hood
 
+- Preparation for iCloud sync, without a visible change: the packages use Swift tools 6.0 and SQLiteData, the models are also `@Table`s, table rows have text ids, and records with the same number keep a stable order. The first build in Xcode asks to trust the packages' macros. On GitHub and Xcode Cloud, where nobody can do that, the check is skipped.
 - Concurrency cleanup from a swift-lead review: no global mutable import state, notifications posted on main after writes, read-only work in read transactions, `ThemeManager` on the main actor and `static let` constants in preparation for Swift 6. (#84)
 - The App Store screenshot workflow uploads the iPhone Duo screenshots: the 6 most important screens of both displays in its single App Store Connect display type. It can also list the screenshot sets App Store Connect already has. (#76)
 
