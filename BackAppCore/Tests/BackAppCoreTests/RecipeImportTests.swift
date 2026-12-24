@@ -169,6 +169,31 @@ struct RecipeImportTests {
         #expect(imported.allIngredients.map(\.type) == [type])
     }
 
+    @Test("The example recipes are stored when the import returns, without alerts")
+    func importingExampleRecipes() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("examples-\(UUID().uuidString).bundle", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        for number in 1...2 {
+            try Data(#"{"recipes": [{"name": "Example \#(number)", "number": \#(number)}]}"#.utf8)
+                .write(to: directory.appendingPathComponent("\(number)en.bakingAppRecipe"))
+        }
+        let bundle = try #require(Bundle(url: directory))
+        let alerts = AlertCounter(directoryName: directory.lastPathComponent)
+
+        #expect(BackAppData.importBundledExampleRecipes(into: appData, bundle: bundle) == 2)
+
+        // no waiting: launch arguments like -screenshotMode delete the recipes right after this
+        #expect(appData.allRecipes.map(\.name).sorted() == ["Example 1", "Example 2"])
+
+        // `open(_:)` would post its alerts from the import queue on the main queue
+        await withCheckedContinuation { continuation in
+            BackAppData.importQueue.async { DispatchQueue.main.async { continuation.resume() } }
+        }
+        #expect(alerts.count == 0)
+    }
+
     // MARK: Helpers
 
     private func writeTemporaryFile(contents: String) throws -> URL {
@@ -193,6 +218,32 @@ struct RecipeImportTests {
             }
             appData.open(url)
         }
+    }
+}
+
+/// Counts the import alerts for files in one directory, other suites may import concurrently.
+private final class AlertCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var alerts = 0
+    private var token: NSObjectProtocol?
+
+    init(directoryName: String) {
+        token = NotificationCenter.default.addObserver(forName: .alertShouldBePresented, object: nil, queue: nil) { [weak self] notification in
+            guard let self, let url = notification.object as? URL, url.pathComponents.contains(directoryName) else { return }
+            self.lock.lock()
+            defer { self.lock.unlock() }
+            self.alerts += 1
+        }
+    }
+
+    deinit {
+        if let token { NotificationCenter.default.removeObserver(token) }
+    }
+
+    var count: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return alerts
     }
 }
 

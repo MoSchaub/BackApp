@@ -161,6 +161,32 @@ extension HostSceneTests {
             #expect(appData.record(with: recipeId, of: Recipe.self)?.name == "Rye")
         }
 
+        /// the quantity is saved one main queue pass later than the name, the recipe was deleted as blank before that
+        @Test func quantitySavedAfterLeavingKeepsTheRecipe() async throws {
+            try await splitView.show(horizontalSizeClass: .regular)
+            let (recipeId, editor) = try await addRecipe()
+            try await waitUntil { quantityField(in: editor) != nil }
+            let field = try #require(quantityField(in: editor))
+            field.becomeFirstResponder()
+            field.text = "5"
+
+            // the save and the check for a blank recipe are both on the main queue before either of them runs
+            TextFieldCell.updateQueue.suspend()
+            coordinator.showRecipeDetail(for: existingRecipe)
+            TextFieldCell.updateQueue.resume()
+            TextFieldCell.updateQueue.sync {}
+            await waitForPendingUpdates()
+
+            #expect(recipeIds.contains(recipeId))
+            #expect(appData.record(with: recipeId, of: Recipe.self)?.times == 5)
+        }
+
+        private func quantityField(in editor: EditRecipeViewController) -> UITextField? {
+            editor.tableView.visibleCells
+                .compactMap { ($0 as? TextFieldCell)?.textField }
+                .first { $0.accessibilityIdentifier == AccessibilityID.recipeQuantityField }
+        }
+
         private func nameField(in editor: EditRecipeViewController) -> UITextField? {
             editor.tableView.visibleCells
                 .compactMap { ($0 as? TextFieldCell)?.textField }
