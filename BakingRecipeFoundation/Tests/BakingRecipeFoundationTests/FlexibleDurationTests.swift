@@ -212,7 +212,7 @@ struct FlexibleDurationTests {
         #expect(step.duration == 120 * 60)
         editor.set(150 * 60, .longest, of: &step)
         #expect(step.duration == 135 * 60)
-        #expect(step.durationRange == 135 * 60...150 * 60)
+        #expect(step.durationRange == 8100...9000)
     }
 
     @Test("Passing 0 minutes doesn't leave a duration of 0")
