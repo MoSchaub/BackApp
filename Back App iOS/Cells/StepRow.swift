@@ -29,6 +29,12 @@ extension Step {
         let secondaryText = (showDate ? scheduledDurationText(scheduleEntry) + ", " : "") + tempText
         secondaryLabel.attributedText = NSAttributedString(string: secondaryText, attributes: [.font: UIFont.preferredFont(forTextStyle: .subheadline)])
         secondaryLabel.textColor = .secondaryCellTextColor //"gray" color
+        // the duration and temperature wrap instead of being cut off next to the date
+        secondaryLabel.numberOfLines = 0
+        if showDate {
+            // VoiceOver reads the units in full
+            secondaryLabel.accessibilityLabel = scheduledDurationText(scheduleEntry, short: false) + ", " + tempText
+        }
 
         // add primary and secondary Label together in a vertical stack
         let nameTempVStack = UIStackView(arrangedSubviews: [primparyLabel, secondaryLabel])
@@ -65,14 +71,23 @@ extension Step {
         hstack.axis = .horizontal
         hstack.alignment = .center
         hstack.spacing = 8
+        if UITraitCollection.current.preferredContentSizeCategory.isAccessibilityCategory {
+            // with very large text there is no space for both next to each other
+            hstack.axis = .vertical
+            hstack.alignment = .leading
+            cornerLabel.numberOfLines = 0
+            cornerLabel.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
+        }
 
         return hstack
     }
 
     /// the duration the step takes in the schedule, marked if it differs from its normal duration
-    private func scheduledDurationText(_ entry: Schedule.Entry?) -> String {
+    /// - Parameter short: whether an adjusted duration has short units, since the mark needs space too
+    private func scheduledDurationText(_ entry: Schedule.Entry?, short: Bool = true) -> String {
         guard let entry, entry.isAdjusted else { return formattedDuration }
-        return Strings.adjustedDuration(entry.duration.wholeMinutes.formattedDuration)
+        let minutes = entry.duration.wholeMinutes
+        return Strings.adjustedDuration(short ? minutes.shortFormattedDuration : minutes.formattedDuration)
     }
 
     /// vertical stack view for the step in recipe detail

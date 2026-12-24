@@ -31,7 +31,7 @@ class ScheduleFormViewController: BackAppVC {
     override func registerCells() {
         tableView.register(DecimalCell.self, forCellReuseIdentifier: "times")
         tableView.register(DatePickerCell.self, forCellReuseIdentifier: "datePicker")
-        tableView.register(SwitchCell.self, forCellReuseIdentifier: Strings.adjustFlexibleStepsCell)
+        tableView.register(SubtitleSwitchCell.self, forCellReuseIdentifier: Strings.adjustFlexibleStepsCell)
     }
 
     override func setupToolbar() {
@@ -79,7 +79,8 @@ class ScheduleFormViewController: BackAppVC {
     private func appendAvoidTimesSection(to snapshot: inout NSDiffableDataSourceSnapshot<ScheduleFormSection, Item>) {
         let avoidedTimeWindows = Standarts.avoidedTimeWindows
         if !avoidedTimeWindows.isEmpty {
-            let summary = avoidedTimeWindows.map { $0.formatted() }.joined(separator: ", ")
+            // one time per line, below the title
+            let summary = avoidedTimeWindows.map { $0.formatted() }.joined(separator: "\n")
             snapshot.appendSections([.avoidTimes])
             snapshot.appendItems([RoleDetailItem(role: ScheduleFormSection.avoidTimes, name: Strings.adjustFlexibleSteps, detailLabel: summary)], toSection: .avoidTimes)
         }
@@ -135,7 +136,7 @@ internal extension ScheduleFormViewController {
                     self.recipe.date = newDate
                 }), reuseIdentifier: "datePicker")
             } else if let item = item as? RoleDetailItem<ScheduleFormSection>, item.role == .avoidTimes,
-                      let cell = tableView.dequeueReusableCell(withIdentifier: Strings.adjustFlexibleStepsCell, for: indexPath) as? SwitchCell {
+                      let cell = tableView.dequeueReusableCell(withIdentifier: Strings.adjustFlexibleStepsCell, for: indexPath) as? SubtitleSwitchCell {
                 // adjust flexible steps to avoid the times to avoid
                 cell.textLabel?.text = item.text
                 cell.detailTextLabel?.text = item.detailLabel
