@@ -108,9 +108,14 @@ extension TextFieldCell: UITextFieldDelegate {
 
     /// Runs `work` on the main queue once the text of every field that already ended editing is saved,
     /// including changes the fields pass on to the main queue.
+    ///
+    /// `updateText` saves on the main queue, and a field can queue its save there once more (e.g. `AmountCell`),
+    /// so `work` is queued a second time from the main queue to run after both.
     static func afterPendingUpdates(_ work: @escaping () -> Void) {
         updateQueue.async {
-            DispatchQueue.main.async(execute: work)
+            DispatchQueue.main.async {
+                DispatchQueue.main.async(execute: work)
+            }
         }
     }
 

@@ -45,7 +45,7 @@ public extension BackAppData {
 }
 
 extension BackAppData {
-    /// Runs the imports of `open(_:)` one after another, e.g. the example recipes on first launch,
+    /// Runs the imports of `open(_:)` one after another, e.g. when several files are opened at once,
     /// so their outcomes and notifications can't interleave.
     static let importQueue = DispatchQueue(label: "BackAppData.import", qos: .utility)
 
@@ -70,8 +70,7 @@ public extension BackAppData {
     /// Always posts `.alertShouldBePresented` on the main queue (with `url` as the object and the alert's
     /// title and message in `userInfo`, see `AlertUserInfoKey`) so the user learns whether the import worked,
     /// including when the file could not be read.
-    /// - Parameter completion: called on the main queue after the notifications were posted
-    func open(_ url: URL, completion: (() -> Void)? = nil) {
+    func open(_ url: URL) {
         BackAppData.importQueue.async {
             let title: String
             let message: String
@@ -98,7 +97,6 @@ public extension BackAppData {
                     AlertUserInfoKey.title: title,
                     AlertUserInfoKey.message: message
                 ])
-                completion?()
             }
         }
     }
