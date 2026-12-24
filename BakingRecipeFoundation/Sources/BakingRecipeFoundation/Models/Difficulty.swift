@@ -5,8 +5,9 @@
 
 import Foundation
 import GRDB
+import SQLiteData
 
-public enum Difficulty: Int, CaseIterable, Codable, Sendable {
+public enum Difficulty: Int, CaseIterable, Codable, Sendable, QueryBindable {
     case easy = 0
     case medium = 1
     case hard = 2

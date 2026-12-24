@@ -5,7 +5,7 @@
 import Foundation
 
 public class TextFieldItem: TextItem {
-    public override init(id: Int? = nil, text: String) {
+    public override init(id: String? = nil, text: String) {
         super.init(id: id, text: text)
     }
 }

@@ -7,7 +7,7 @@ import Foundation
 public class TextItem: Item {
     public var text: String
     
-    public init(id: Int? = nil, text: String) {
+    public init(id: String? = nil, text: String) {
         self.text = text
         super.init(id: id)
     }

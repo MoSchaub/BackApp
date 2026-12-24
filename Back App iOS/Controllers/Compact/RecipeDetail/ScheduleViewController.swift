@@ -76,7 +76,7 @@ private extension ScheduleViewController {
     // - MARK: - Data Source
     private func makeDataSource() -> UITableViewDiffableDataSource<Int, StepItem> {
         UITableViewDiffableDataSource<Int, StepItem>(tableView: tableView) { (tableView, indexPath, item) -> UITableViewCell? in
-            if let step = self.appData.record(with: Int64(item.id), of: Step.self) {
+            if let stepId = item.step.id, let step = self.appData.record(with: stepId, of: Step.self) {
                 return StepCell(vstack: step.vstack(scaleFactor: self.factor), reuseIdentifier: Strings.scheduleCell, editMode: false)
             }
             return UITableViewCell()

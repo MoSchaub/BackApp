@@ -173,12 +173,6 @@ class RecipeDetailViewController: UITableViewController {
         self.tableView.dataSource = dataSource
     }
 
-    /// fixed ids of the rows that aren't steps, so an update can tell whether their content changed;
-    /// negative, so they can't match a step's id
-    private enum RowID {
-        static let image = -1, startRecipe = -2, infoStrip = -3, times = -4, info = -5
-    }
-
     private func updateDataSource() {
         guard let recipeDetailItem = recipeDetailItem else {
             return

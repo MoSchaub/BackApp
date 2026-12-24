@@ -178,6 +178,11 @@ public struct Strings {
         String.localizedStringWithFormat(NSLocalizedString("exportEndDate", bundle: .module, comment: "Last line of an exported recipe: when the recipe is finished"), date)
     }
 
+    /// Detail text of a substep's row, e.g. "500 g 24 °C"
+    public static func substepDetail(mass: String, temperature: String) -> String {
+        "\(mass) \(temperature)"
+    }
+
     public static let info = "info"
     public static let websiteURL = URL(string: "https://heimbaecker.de/backapp")!
     public static let privacyPolicyURL = URL(string: "https://heimbaecker.de/backapp-datenschutzerklaerung")!

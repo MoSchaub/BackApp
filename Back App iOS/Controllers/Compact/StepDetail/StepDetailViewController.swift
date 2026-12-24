@@ -168,10 +168,10 @@ extension StepDetailViewController {
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         guard let item = dataSource.itemIdentifier(for: indexPath) as? DetailItem else { return }
         
-        if item is IngredientItem {
+        if let ingredientItem = item as? IngredientItem {
             
             // navigate to existing ingredient
-            navigateToIngredientDetail(id: Int64(item.id))
+            navigateToIngredientDetail(id: ingredientItem.ingredientId)
         } else if StepDetailSection.allCases[indexPath.section] == .ingredients, !(item is SubstepItem) { //add ingredient pressed
             
             //add ingredient or substep
@@ -198,9 +198,9 @@ extension StepDetailViewController {
             default:
                 break
             }
-        } else if item is SubstepItem {
+        } else if let substepItem = item as? SubstepItem {
             
-            let stepDetailVC = StepDetailViewController(stepId: Int64(item.id), appData: appData)
+            let stepDetailVC = StepDetailViewController(stepId: substepItem.stepId, appData: appData)
             
             //navigate to the controller
             navigationController?.pushViewController(stepDetailVC, animated: true)
@@ -536,8 +536,8 @@ private extension StepDetailViewController {
         // notesTextFieldItem
         let notesItem = TextFieldItem(text: step.notes)
         
-        let ingredientItems = appData.ingredients(with: step.id!).map{ IngredientItem(id: Int($0.id!), name: $0.formattedName, detailLabel: $0.detailLabel(for: step, appData: appData)) }
-        let substepItems = appData.sortedSubsteps(for: step.id!).map { SubstepItem(id: Int($0.id!), name: $0.formattedName, detailLabel: appData.totalFormattedMass(for: $0.id!) + " " + $0.formattedTemp(roomTemp: Standarts.roomTemp) )}
+        let ingredientItems = appData.ingredients(with: step.id!).map{ IngredientItem(ingredientId: $0.id!, name: $0.formattedName, detailLabel: $0.detailLabel(for: step, appData: appData)) }
+        let substepItems = appData.sortedSubsteps(for: step.id!).map { SubstepItem(stepId: $0.id!, name: $0.formattedName, detailLabel: Strings.substepDetail(mass: appData.totalFormattedMass(for: $0.id!), temperature: $0.formattedTemp(roomTemp: Standarts.roomTemp)))}
         let addIngredientItem = DetailItem(name: Strings.addIngredient)
         
         // create the snapshot
@@ -646,25 +646,25 @@ fileprivate class StepDetailDataSource: UITableViewDiffableDataSource<StepDetail
     override func tableView(_ tableView: UITableView, commit editingStyle: UITableViewCell.EditingStyle, forRowAt indexPath: IndexPath) {
         guard editingStyle == .delete else { return }
         guard let item = itemIdentifier(for: indexPath) else { return }
-        if item is IngredientItem {
+        if let ingredientItem = item as? IngredientItem {
             
             //delete ingredient
             var snapshot = self.snapshot()
             snapshot.deleteItems([item])
             
             apply(snapshot, animatingDifferences: true) {
-                if let ingredient = self.appData.record(with: Int64(item.id), of: Ingredient.self) {
+                if let ingredient = self.appData.record(with: ingredientItem.ingredientId, of: Ingredient.self) {
                     self.appData.delete(ingredient)
                 }
             }
-        } else if item is SubstepItem {
+        } else if let substepItem = item as? SubstepItem {
             
             //delete substep
             var snapshot = self.snapshot()
             snapshot.deleteItems([item])
             
             apply(snapshot, animatingDifferences: true) {
-                if var substep = self.appData.record(with: Int64(item.id), of: Step.self) {
+                if var substep = self.appData.record(with: substepItem.stepId, of: Step.self) {
                     substep.superStepId = nil
                     self.appData.update(substep)
                 }

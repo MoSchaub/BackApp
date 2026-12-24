@@ -4,6 +4,7 @@
 
 import Foundation
 import BakingRecipeFoundation
+import BakingRecipeStrings
 import GRDB
 
 public class StepItem: Item, Decodable {
@@ -15,13 +16,13 @@ public class StepItem: Item, Decodable {
 
     public init(step: Step) {
         self.step = step
-        super.init(id: Int(step.id!))
+        super.init(id: RowID.record(step.id!, of: Step.self))
     }
 
     init(step: Step, db: Database) {
         self.step = step
         self.rows = StepRows(step: step, db: db)
-        super.init(id: Int(step.id!))
+        super.init(id: RowID.record(step.id!, of: Step.self))
     }
 
     private enum CodingKeys: CodingKey {
