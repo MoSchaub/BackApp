@@ -21,12 +21,12 @@
 - **Substeps without a duration come before their step.** A substep that takes 0 minutes, for example from an imported recipe without durations, was listed after the step that needs it.
 - **Steps stay in place after reordering.** On large iPhones the edit screen could shift a little when a step was dropped.
 - **Done stays visible while editing notes on iPhone Duo.** On the folded Duo, the button to finish editing notes was hidden in the More menu.
-- **Deleting a step keeps its substeps.** A step that has substeps couldn't be deleted: it disappeared from the edit screen, but came back when the recipe was opened again. It is now deleted, and its substeps stay in the recipe as steps of their own.
+- **Deleting a step keeps its substeps.** A step that has substeps couldn't be deleted: it disappeared from the edit screen, but came back when the recipe was opened again. It is now deleted, and its substeps stay in the recipe as steps of their own. (#90)
 
 ### Under the hood
 
 - Preparation for iCloud sync, without a visible change: the packages use Swift tools 6.0 and SQLiteData, the models are also `@Table`s, table rows have text ids, and records with the same number keep a stable order. The first build in Xcode asks to trust the packages' macros. On GitHub and Xcode Cloud, where nobody can do that, the check is skipped.
-- More preparation for iCloud sync: recipes, steps and ingredients have UUIDs instead of numbers as ids, and recipe photos have a table of their own. Existing recipes are converted on the first launch. Before that the app copies the database to `db-backup-v3.sqlite`, because an older version of the app can't use the converted one. The bundled examples have the same ids on every device.
+- More preparation for iCloud sync: recipes, steps and ingredients have UUIDs instead of numbers as ids, and recipe photos have a table of their own. Existing recipes are converted on the first launch. Before that the app copies the database to `db-backup-v3.sqlite`, because an older version of the app can't use the converted one. The bundled examples have the same ids on every device. (#90)
 - Concurrency cleanup from a swift-lead review: no global mutable import state, notifications posted on main after writes, read-only work in read transactions, `ThemeManager` on the main actor and `static let` constants in preparation for Swift 6. (#84)
 - The App Store screenshot workflow uploads the iPhone Duo screenshots: the 6 most important screens of both displays in its single App Store Connect display type. It can also list the screenshot sets App Store Connect already has. (#76)
 
