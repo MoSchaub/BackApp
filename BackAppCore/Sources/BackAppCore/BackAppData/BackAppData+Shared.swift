@@ -66,8 +66,12 @@ extension BackAppData {
             // Create the AppDatabase (re-running the migrator on an already migrated pool is a no-op)
             let appData = try BackAppData(dbPool)
             
-            // adds the bundled example recipes for new users in their language (falls back to english)
-            if Standarts.newUser, appData.allRecipes.isEmpty {
+            // Support for tests: start with an empty database
+            let startsEmpty = CommandLine.arguments.contains("-reset")
+
+            // adds the bundled example recipes for new users in their language (falls back to english),
+            // but not for the UI tests: on a new simulator the alerts about the import interrupted their input
+            if Standarts.newUser, !startsEmpty, appData.allRecipes.isEmpty {
                 // only mark the user as known once the examples are stored, so an interrupted
                 // first launch imports them again
                 importBundledExampleRecipes(into: appData) {
@@ -76,7 +80,7 @@ extension BackAppData {
             }
 
             // Support for tests: delete the database if requested
-            if CommandLine.arguments.contains("-reset") || includeTestingRecipe || resetDatabase {
+            if startsEmpty || includeTestingRecipe || resetDatabase {
                 try? appData.deleteAll(of: Recipe.self)
             }
             

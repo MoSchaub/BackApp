@@ -137,6 +137,11 @@ private extension BackAppVC {
 
         let item = UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(doneButtonItemPressed))
         item.accessibilityIdentifier = AccessibilityID.doneButton
+        // the side bar of the folded iPhone Duo only fits two items above the keyboard: undo and redo move
+        // into its More menu, not Done
+        if #available(iOS 27.0, *) {
+            item.visibilityPriority = .high
+        }
         return item
     }
 

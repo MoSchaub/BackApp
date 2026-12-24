@@ -119,15 +119,33 @@ class EditRecipeViewController: BackAppVC {
         } else {
             snapshot.appendItems(stepItems, toSection: .steps)
         }
-        // reloading re-estimates the self-sizing rows, keep the scroll position so the table doesn't jump
-        let contentOffset = tableView.contentOffset
-        dataSource.applySnapshotUsingReloadData(snapshot)
-        tableView.layoutIfNeeded()
-        tableView.setContentOffset(contentOffset, animated: false)
+        keepingStepsHeaderInPlace {
+            dataSource.applySnapshotUsingReloadData(snapshot)
+        }
 
         // stay in edit mode after the update
         if isEditing, !tableView.isEditing {
             tableView.setEditing(true, animated: false)
+        }
+    }
+
+    /// Reloads the table without moving the steps section on the screen.
+    ///
+    /// Reloading re-estimates the heights of the self-sizing rows, also of those scrolled off above the steps
+    /// (e.g. on an iPhone Pro Max), so the same content offset can show another part of the table afterwards.
+    private func keepingStepsHeaderInPlace(_ reload: () -> Void) {
+        guard let section = dataSource.snapshot().indexOfSection(.steps) else { return reload() }
+        let contentOffset = tableView.contentOffset
+        let headerPosition = tableView.rectForHeader(inSection: section).minY - contentOffset.y
+
+        reload()
+        tableView.layoutIfNeeded()
+
+        // scrolling there can lay out and measure further rows above the steps, which moves the header once more
+        for _ in 0..<2 {
+            let offset = tableView.rectForHeader(inSection: section).minY - headerPosition
+            tableView.setContentOffset(CGPoint(x: contentOffset.x, y: offset), animated: false)
+            tableView.layoutIfNeeded()
         }
     }
 
