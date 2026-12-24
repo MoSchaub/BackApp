@@ -339,21 +339,35 @@ extension AvoidedTimesScreenTests {
         func rows() async throws {
             Standarts.avoidedTimeWindows = [.night]
             let sut = SettingsViewController(appData: try BackAppData(DatabaseQueue()))
-            let window = show(sut)
+            // so low that only about one row is visible, below the status bar
+            let window = UIWindow(frame: CGRect(x: 0, y: 300, width: 390, height: 60))
+            window.rootViewController = sut
+            window.makeKeyAndVisible()
             defer { window.isHidden = true }
             try await waitUntil { sut.tableView.numberOfSections == SettingsSection.allCases.count }
             try #require(sut.tableView.numberOfSections == SettingsSection.allCases.count)
-            let dataSource = try #require(sut.tableView.dataSource)
 
-            // reloading reuses the cells, also for the other row with the same kind of cell
-            for _ in 0..<5 {
-                sut.tableView.reloadData()
+            func scrollToCell(in section: SettingsSection) throws -> UITableViewCell {
+                let indexPath = IndexPath(row: 0, section: section.rawValue)
+                sut.tableView.scrollToRow(at: indexPath, at: .middle, animated: false)
                 sut.tableView.layoutIfNeeded()
-                let about = dataSource.tableView(sut.tableView, cellForRowAt: IndexPath(row: 0, section: SettingsSection.about.rawValue))
-                let avoidedTimes = dataSource.tableView(sut.tableView, cellForRowAt: IndexPath(row: 0, section: SettingsSection.avoidedTimes.rawValue))
-                #expect((about.detailTextLabel?.text ?? "").isEmpty)
-                #expect(avoidedTimes.detailTextLabel?.text == TimeWindow.night.formatted())
+                return try #require(sut.tableView.cellForRow(at: indexPath))
             }
+
+            var isReused = false
+            for _ in 0..<5 {
+                let avoidedTimes = try scrollToCell(in: .avoidedTimes)
+                #expect(avoidedTimes.detailTextLabel?.text == TimeWindow.night.formatted())
+                // the language row has another kind of cell, and puts the cell of the times to avoid back for reuse
+                _ = try scrollToCell(in: .language)
+                let about = try scrollToCell(in: .about)
+                // not in one line: `#expect((a ?? b).isEmpty)` passes even if the text isn't empty (Xcode 27.3)
+                let aboutDetail = about.detailTextLabel?.text ?? ""
+                #expect(aboutDetail.isEmpty)
+                isReused = isReused || about === avoidedTimes
+                _ = try scrollToCell(in: .language)
+            }
+            #expect(isReused, "Without a reused cell, this test checks nothing")
         }
     }
 }
