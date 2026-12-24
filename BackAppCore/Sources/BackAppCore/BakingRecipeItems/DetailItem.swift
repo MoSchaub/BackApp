@@ -2,17 +2,37 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import BakingRecipeFoundation
+import BakingRecipeStrings
+
 public class DetailItem: TextItem {
     public var detailLabel: String
     
-    public init(id: Int? = nil, name: String, detailLabel: String? = nil ) {
+    public init(id: String? = nil, name: String, detailLabel: String? = nil ) {
         self.detailLabel = detailLabel ?? ""
         super.init(id: id, text: name)
     }
 }
 
-public class IngredientItem: DetailItem { }
-public class SubstepItem: DetailItem { }
+/// the row of an ingredient
+public class IngredientItem: DetailItem {
+    public let ingredientId: Int64
+
+    public init(ingredientId: Int64, name: String, detailLabel: String? = nil) {
+        self.ingredientId = ingredientId
+        super.init(id: RowID.record(ingredientId, of: Ingredient.self), name: name, detailLabel: detailLabel)
+    }
+}
+
+/// the row of a substep
+public class SubstepItem: DetailItem {
+    public let stepId: Int64
+
+    public init(stepId: Int64, name: String, detailLabel: String? = nil) {
+        self.stepId = stepId
+        super.init(id: RowID.record(stepId, of: Step.self), name: name, detailLabel: detailLabel)
+    }
+}
 
 /// A detail item for a fixed row, e. g. "add step" or "temperature".
 /// Code should check `role` to tell the rows apart, since `text` is localized.

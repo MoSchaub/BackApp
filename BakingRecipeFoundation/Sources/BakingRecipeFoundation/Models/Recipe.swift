@@ -3,9 +3,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import GRDB
+import SQLiteData
 import Foundation
 import BakingRecipeStrings
 
+@Table("Recipe")
 public struct Recipe: BakingRecipeRecord {
     //MARK: Properties
     
@@ -30,6 +32,7 @@ public struct Recipe: BakingRecipeRecord {
     public var inverted: Bool = false
     
     ///for how many items eg breads, rolls, etc the the ingredients are set
+    @Column(as: Decimal.DoubleRepresentation?.self)
     public var times: Decimal? = Decimal(integerLiteral: 1)
     
     ///date thats either the start or the end point of the recipe
@@ -280,7 +283,7 @@ extension DerivableRequest where RowDecoder == Recipe {
     ///         try Recipe.all().orderedByNumber.fetchAll(db)
     ///     }
     public var orderedByNumber: Self {
-        order(Recipe.Columns.number.asc)
+        order(Recipe.Columns.number, Recipe.Columns.id) // the id keeps the order stable when numbers are equal
     }
     
     /// A request of recipes filtered with `isFavorite == true`

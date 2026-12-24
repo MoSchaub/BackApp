@@ -4,6 +4,7 @@
 
 import Foundation
 import GRDB
+import SQLiteData
 import Testing
 @testable import BakingRecipeFoundation
 import BakingRecipeStrings
@@ -39,6 +40,66 @@ struct PersistenceTests {
         }
     }
 
+    @Test("GRDB and StructuredQueries store and read a recipe alike")
+    func structuredQueriesRoundTrip() throws {
+        let dbQueue = try makeDatabase()
+        try dbQueue.write { db throws in
+            let recipe = try insertRecipe(db, name: "Brot", number: 4) {
+                $0.difficulty = .hard
+                $0.isFavorite = true
+                $0.times = Decimal(string: "2.5")
+                $0.date = Date(timeIntervalSince1970: 1_700_000_000.123)
+                $0.imageData = Data([0xCA, 0xFE])
+            }
+            var copy = recipe
+            copy.id = try #require(recipe.id) + 1
+            try Recipe.insert { copy }.execute(db)
+
+            // the same values and types in every column but the id
+            let columns = """
+                name, info, isFavorite, difficulty, times, typeof(times), date, typeof(date), \
+                inverted, imageData, typeof(imageData), number
+                """
+            let rows = try Row.fetchAll(db, sql: "SELECT \(columns) FROM Recipe ORDER BY id")
+            try #require(rows.count == 2)
+            #expect(rows[0] == rows[1])
+
+            // each library reads what the other one wrote
+            #expect(try Recipe.fetchOne(db, key: copy.id)?.times == Decimal(string: "2.5"))
+            #expect(try Recipe.where { $0.number.eq(4) }.order(by: \.id).fetchAll(db).first == Recipe.fetchOne(db, key: recipe.id))
+        }
+    }
+
+    @Test("GRDB and StructuredQueries store and read steps and ingredients alike")
+    func structuredQueriesStepRoundTrip() throws {
+        let dbQueue = try makeDatabase()
+        try dbQueue.write { db throws in
+            let recipe = try insertRecipe(db)
+            let superStep = try insertStep(db, in: recipe, name: "Hauptteig")
+            let step = try insertStep(db, in: recipe, name: "Sauerteig", duration: 3600, temperature: 28, superStep: superStep, number: 1) {
+                $0.notes = "notes"
+                $0.isKneadingStep = true
+                $0.endTemp = 24
+            }
+            let ingredient = try insertIngredient(db, in: step, name: "Wasser", mass: 350, type: .bulkLiquid, temperature: 30, number: 2)
+
+            // written by GRDB, read by StructuredQueries; the superstep has no optional values
+            #expect(try Step.where { $0.id.eq(superStep.id) }.fetchAll(db) == [superStep])
+            #expect(try Step.where { $0.id.eq(step.id) }.fetchAll(db) == [step])
+            #expect(try Ingredient.where { $0.id.eq(ingredient.id) }.fetchAll(db) == [ingredient])
+
+            // written by StructuredQueries, read by GRDB
+            var stepCopy = step
+            stepCopy.id = 100
+            var ingredientCopy = ingredient
+            ingredientCopy.id = 100
+            try Step.insert { stepCopy }.execute(db)
+            try Ingredient.insert { ingredientCopy }.execute(db)
+            #expect(try Step.fetchOne(db, key: 100) == stepCopy)
+            #expect(try Ingredient.fetchOne(db, key: 100) == ingredientCopy)
+        }
+    }
+
     @Test("Inserting assigns ids")
     func insertAssignsIds() throws {
         let dbQueue = try makeDatabase()
@@ -62,6 +123,67 @@ struct PersistenceTests {
 
             #expect(try Recipe.all().orderedByNumber.fetchAll(db).map(\.name) == ["a", "b", "c"])
             #expect(try Recipe.all().filterFavorites.fetchAll(db).map(\.name) == ["a"])
+        }
+    }
+
+    @Test("Records with the same number are ordered by their id")
+    func equalNumbers() throws {
+        let dbQueue = try makeDatabase()
+        try dbQueue.write { db throws in
+            // inserted with descending ids, so the order doesn't just follow the insertion
+            for id in [Int64(3), 2, 1] {
+                try insertRecipe(db, name: "recipe\(id)", number: 1) { $0.id = id }
+            }
+            let recipe = try #require(try Recipe.fetchOne(db, key: 1))
+            for id in [Int64(3), 2, 1] {
+                try insertStep(db, in: recipe, name: "step\(id)", number: 1) { $0.id = id }
+            }
+            let step = try #require(try Step.fetchOne(db, key: 1))
+            for id in [Int64(3), 2, 1] {
+                var ingredient = Ingredient(stepId: 1, name: "ingredient\(id)", amount: 1, type: .other, number: 1)
+                ingredient.id = id
+                try ingredient.insert(db)
+            }
+
+            #expect(try Recipe.all().orderedByNumber.fetchAll(db).map(\.id) == [1, 2, 3])
+            #expect(try Step.all().orderedByNumber(with: 1).fetchAll(db).map(\.id) == [1, 2, 3])
+            #expect(try recipe.reoderedSteps(db: db).map(\.id) == [1, 2, 3])
+            #expect(try step.ingredients(db: db).map(\.id) == [1, 2, 3])
+        }
+    }
+
+    @Test("Steps with the same planned duration are ordered by depth, deepest first, then id")
+    func equalDurations() throws {
+        let dbQueue = try makeDatabase()
+        try dbQueue.write { db throws in
+            let recipe = try insertRecipe(db)
+            // the superstep has the highest id
+            let superStep = try insertStep(db, in: recipe, name: "super", duration: 60) { $0.id = 10 }
+            for id in [Int64(3), 2] {
+                try insertStep(db, in: recipe, name: "sub\(id)", duration: 600, superStep: superStep) { $0.id = id }
+            }
+            // takes no time, so it is planned at the same time as its superstep, but is needed for it
+            try insertStep(db, in: recipe, name: "sub1", duration: 0, superStep: superStep) { $0.id = 1 }
+
+            #expect(superStep.sortedSubsteps(db: db).map(\.id) == [2, 3, 1])
+            #expect(try recipe.reoderedSteps(db: db).map(\.id) == [2, 3, 1, 10])
+        }
+    }
+
+    @Test("Substeps without a duration are before their superstep on every level")
+    func substepsWithoutDuration() throws {
+        let dbQueue = try makeDatabase()
+        try dbQueue.write { db throws in
+            let recipe = try insertRecipe(db)
+            // the ids and numbers alone would give the opposite order
+            let superStep = try insertStep(db, in: recipe, name: "super", duration: 60, number: 0) { $0.id = 1 }
+            let substep = try insertStep(db, in: recipe, name: "sub", duration: 0, superStep: superStep, number: 1) { $0.id = 2 }
+            try insertStep(db, in: recipe, name: "subsub", duration: 0, superStep: substep, number: 2) { $0.id = 3 }
+            try insertStep(db, in: recipe, name: "next", duration: 0, number: 3) { $0.id = 4 }
+
+            let steps = try recipe.reoderedSteps(db: db)
+            #expect(steps.map(\.id) == [3, 2, 1, 4])
+            #expect(steps.map(\.number) == [1, 2, 3, 4])
         }
     }
 
@@ -476,7 +598,7 @@ struct DuplicationTests {
         original.duplicate(writer: dbQueue)
 
         try dbQueue.read { db throws in
-            let recipes = try Recipe.fetchAll(db)
+            let recipes = try Recipe.all().fetchAll(db)
             try #require(recipes.count == 2)
             let copy = try #require(recipes.first { $0.id != original.id })
             #expect(copy.name == original.name)

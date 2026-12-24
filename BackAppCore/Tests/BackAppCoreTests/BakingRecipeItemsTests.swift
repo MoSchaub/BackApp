@@ -12,13 +12,14 @@ import Foundation
 import Testing
 @testable import BackAppCore
 import BakingRecipeFoundation
+import BakingRecipeStrings
 
 @Suite("Baking recipe items")
 struct BakingRecipeItemsTests {
 
     @Test("DetailItem keeps its id and text and defaults the detail label to empty")
     func detailItem() {
-        let id = UUID().hashValue
+        let id = UUID().uuidString
         let item = DetailItem(id: id, name: "name", detailLabel: nil)
         #expect(item.id == id)
         #expect(item.text == "name")
@@ -29,9 +30,9 @@ struct BakingRecipeItemsTests {
 
     @Test("Items are equal and hash alike exactly when their ids match")
     func identity() {
-        let a = TextItem(id: 1, text: "a")
-        let sameId = DetailItem(id: 1, name: "different text")
-        let otherId = TextItem(id: 2, text: "a")
+        let a = TextItem(id: "1", text: "a")
+        let sameId = DetailItem(id: "1", name: "different text")
+        let otherId = TextItem(id: "2", text: "a")
 
         #expect(a == sameId)
         #expect(a != otherId)
@@ -47,10 +48,10 @@ struct BakingRecipeItemsTests {
     @Test("Text based items keep their text")
     func textItems() {
         #expect(AmountItem(text: "2 pieces").text == "2 pieces")
-        #expect(TextFieldItem(id: 3, text: "Brot").id == 3)
+        #expect(TextFieldItem(id: "name", text: "Brot").id == "name")
         #expect(InfoItem(text: "info").text == "info")
-        #expect(IngredientItem(name: "Mehl", detailLabel: "500 g").detailLabel == "500 g")
-        #expect(SubstepItem(name: "Sauerteig").text == "Sauerteig")
+        #expect(IngredientItem(ingredientId: 1, name: "Mehl", detailLabel: "500 g").detailLabel == "500 g")
+        #expect(SubstepItem(stepId: 1, name: "Sauerteig").text == "Sauerteig")
     }
 
     @Test("StepItem takes the step's id")
@@ -58,9 +59,23 @@ struct BakingRecipeItemsTests {
         var step = Step(name: "Kneten", recipeId: 1, number: 0)
         step.id = 42
         let item = StepItem(step: step)
-        #expect(item.id == 42)
+        #expect(item.id == RowID.record(42, of: Step.self))
         #expect(item.step == step)
-        #expect(ScheduleItem(step: step).id == 42)
+        #expect(ScheduleItem(step: step).id == item.id)
+    }
+
+    @Test("An ingredient and a substep with the same record id are different rows")
+    func recordItemsOfDifferentTypes() {
+        let ingredient = IngredientItem(ingredientId: 5, name: "Mehl")
+        let substep = SubstepItem(stepId: 5, name: "Sauerteig")
+
+        #expect(ingredient.ingredientId == 5)
+        #expect(substep.stepId == 5)
+        #expect(ingredient != substep)
+        #expect(Set<Item>([ingredient, substep]).count == 2)
+
+        // the row keeps its identity when its content changes
+        #expect(ingredient == IngredientItem(ingredientId: 5, name: "Roggenmehl", detailLabel: "500 g"))
     }
 
     @Test("Value items store their payload")

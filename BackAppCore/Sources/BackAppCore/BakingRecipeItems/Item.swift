@@ -6,14 +6,12 @@ import Foundation
 
 public class Item: Hashable {
     
-    public var id: Int
+    /// identifies the row in its table. Rows of records derive it from the record (see `RowID`),
+    /// other rows use a fixed or a random id.
+    public var id: String
     
-    public init(id: Int? = nil) {
-        if let id = id {
-            self.id = id
-        } else {
-            self.id = Int.random(in: Int.min...Int.max)
-        }
+    public init(id: String? = nil) {
+        self.id = id ?? UUID().uuidString
     }
     
     static public func == (lhs: Item, rhs: Item) -> Bool {
