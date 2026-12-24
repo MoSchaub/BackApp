@@ -19,6 +19,8 @@
 - **No import messages on first launch.** The example recipes are now added before the recipe list appears, without a message about an import you didn't start. (#87)
 - **Substeps no longer go missing in a step.** When a substep and an ingredient of the same step had the same internal number, the step's screen showed only one of them.
 - **Substeps without a duration come before their step.** A substep that takes 0 minutes, for example from an imported recipe without durations, was listed after the step that needs it.
+- **Steps stay in place after reordering.** On large iPhones the edit screen could shift a little when a step was dropped.
+- **Done stays visible while editing notes on iPhone Duo.** On the folded Duo, the button to finish editing notes was hidden in the More menu.
 
 ### Under the hood
 

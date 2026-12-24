@@ -66,8 +66,12 @@ extension BackAppData {
             // Create the AppDatabase (re-running the migrator on an already migrated pool is a no-op)
             let appData = try BackAppData(dbPool)
             
-            // adds the bundled example recipes for new users in their language (falls back to english)
-            if Standarts.newUser, appData.allRecipes.isEmpty {
+            // Support for tests: start with an empty database
+            let startsEmpty = CommandLine.arguments.contains("-reset")
+
+            // adds the bundled example recipes for new users in their language (falls back to english),
+            // but not for the UI tests, which would delete them again right away
+            if Standarts.newUser, !startsEmpty, appData.allRecipes.isEmpty {
                 // only mark the user as known once examples are stored, so the next launch
                 // tries again if nothing could be saved, e.g. because the device is full
                 if importBundledExampleRecipes(into: appData) > 0 {
@@ -76,7 +80,7 @@ extension BackAppData {
             }
 
             // Support for tests: delete the database if requested
-            if CommandLine.arguments.contains("-reset") || includeTestingRecipe || resetDatabase {
+            if startsEmpty || includeTestingRecipe || resetDatabase {
                 try? appData.deleteAll(of: Recipe.self)
             }
             
@@ -139,7 +143,7 @@ extension BackAppData {
     /// Imports the bundled example recipes in the preferred language of the app,
     /// or in english if there are no examples for that language.
     ///
-    /// Synchronous, so the examples are stored before setup continues (e.g. before `-reset` deletes all recipes),
+    /// Synchronous, so the examples are stored before setup continues (e.g. before `-screenshotMode` deletes all recipes),
     /// and without the alert `open(_:)` shows, because the user didn't ask for this import.
     /// - Returns: the number of imported recipes, 0 if none could be read or saved
     @discardableResult

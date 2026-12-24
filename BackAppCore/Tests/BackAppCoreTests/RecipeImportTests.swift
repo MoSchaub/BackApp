@@ -145,7 +145,7 @@ struct RecipeImportTests {
 
         #expect(BackAppData.importBundledExampleRecipes(into: appData, bundle: bundle) == 2)
 
-        // no waiting: launch arguments like -reset delete the recipes right after this
+        // no waiting: launch arguments like -screenshotMode delete the recipes right after this
         #expect(appData.allRecipes.map(\.name).sorted() == ["Example 1", "Example 2"])
 
         // `open(_:)` would post its alerts from the import queue on the main queue

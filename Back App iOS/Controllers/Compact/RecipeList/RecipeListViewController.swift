@@ -96,12 +96,13 @@ class RecipeListViewController: UITableViewController {
             self.delegate.presentImportAlert(title: title, message: message, from: self)
         }.store(in: &tokens)
 
-        NotificationCenter.default.publisher(for: .homeShouldPopSplitVC).sink { [weak self] notification in
+        NotificationCenter.default.publisher(for: .homeShouldPopSplitVC, object: appData.database).sink { [weak self] notification in
             guard let self = self else { return }
             DispatchQueue.main.async {
                 // a deleted recipe is only closed if it is the shown one, e.g. a blank new recipe
                 // is deleted after another recipe was shown
-                if let deletedRecipeId = notification.object as? Int64, deletedRecipeId != self.shownRecipeId {
+                if let deletedRecipeId = notification.userInfo?[BackAppData.DeletedRecipeUserInfoKey.id] as? Int64,
+                   deletedRecipeId != self.shownRecipeId {
                     return
                 }
                 // the recipe is gone, so show the placeholder in the detail column again
