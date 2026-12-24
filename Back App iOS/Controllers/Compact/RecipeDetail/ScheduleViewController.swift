@@ -121,7 +121,8 @@ private extension ScheduleViewController {
         label.text = Strings.avoidedTimeConflictsCount(conflicts)
         label.font = .preferredFont(forTextStyle: .footnote)
         label.adjustsFontForContentSizeCategory = true
-        label.textColor = .secondaryCellTextColor
+        // on the table's background, not on a cell
+        label.textColor = .label
         label.textAlignment = .center
         label.numberOfLines = 0
         tableView.tableFooterView = label
