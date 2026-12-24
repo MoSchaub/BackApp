@@ -183,10 +183,9 @@ struct FlexibleDurationTests {
 
         original.duplicate(writer: dbQueue)
 
-        try dbQueue.read { db in
-            let ranges = try Step.fetchAll(db).map(\.durationRange)
-            #expect(ranges == [1800...7200, 1800...7200])
-        }
+        let steps = try dbQueue.read { db in try Step.all().fetchAll(db) }
+        let expected: [ClosedRange<TimeInterval>?] = [1800...7200, 1800...7200]
+        #expect(steps.map(\.durationRange) == expected)
     }
 
     @Test("Extreme durations saved by older versions don't crash formatting or scheduling")
