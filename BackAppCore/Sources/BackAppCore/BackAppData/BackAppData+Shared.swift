@@ -70,9 +70,8 @@ extension BackAppData {
             if Standarts.newUser, appData.allRecipes.isEmpty {
                 // only mark the user as known once the examples are stored, so an interrupted
                 // first launch imports them again
-                importBundledExampleRecipes(into: appData) {
-                    Standarts.newUser = false
-                }
+                importBundledExampleRecipes(into: appData)
+                Standarts.newUser = false
             }
 
             // Support for tests: delete the database if requested
@@ -138,20 +137,19 @@ extension BackAppData {
 
     /// Imports the bundled example recipes in the preferred language of the app,
     /// or in english if there are no examples for that language.
-    /// - Parameter completion: called on the main queue once all imports finished
-    static func importBundledExampleRecipes(into appData: BackAppData, bundle: Bundle = .main, completion: (() -> Void)? = nil) {
+    ///
+    /// Synchronous, so the examples are stored before setup continues (e.g. before `-reset` deletes all recipes),
+    /// and without the alert `open(_:)` shows, because the user didn't ask for this import.
+    static func importBundledExampleRecipes(into appData: BackAppData, bundle: Bundle = .main) {
         let preferred = bundle.preferredLocalizations.first ?? "en"
         var urls = bundledExampleRecipeURLs(for: preferred, in: bundle)
         if urls.isEmpty {
             urls = bundledExampleRecipeURLs(for: "en", in: bundle)
         }
-        let group = DispatchGroup()
         for url in urls {
-            group.enter()
-            // `open` imports one file after another on a serial queue
-            appData.open(url) { group.leave() }
+            guard let data = try? Data(contentsOf: url) else { continue }
+            appData.importData(data)
         }
-        group.notify(queue: .main) { completion?() }
     }
 
     /// Creates an empty database for SwiftUI previews and other testing purposes
