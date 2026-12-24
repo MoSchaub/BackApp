@@ -12,8 +12,8 @@
 
 ### Fixes
 
-- **Turning off kneading heating works everywhere.** The water temperature in recipes, schedules and shared schedules still included the kneading heating after it was turned off in the settings. Only the step's own screen left it out.
-- **Exported recipes keep kneading steps and end temperatures.** Both were missing in exported files, so they were lost after importing them again. Files exported before stay without them.
+- **Turning off kneading heating works everywhere.** The water temperature in recipes, schedules and shared schedules still included the kneading heating after it was turned off in the settings. Only the step's own screen left it out. (#89)
+- **Exported recipes keep kneading steps and end temperatures.** Both were missing in exported files, so they were lost after importing them again. Files exported before stay without them. (#89)
 - **No more empty toolbar while editing a step.** Typing a step's name could show the recipe's toolbar on the step's screen. (#8)
 - **Colors are easier to see.** The cursor for the number of pieces and the kneading heating was red on blue and is now the color of the text. The lines between the settings have the same color as in the recipe list. (#23, #50)
 - **No more crashes when a step or recipe disappears while it's open.** A step's or recipe's screen could crash when the step or recipe was deleted while the screen was still visible, for example when an empty new step or recipe was discarded, or a recipe was deleted in the list next to it on iPad. Crash reports from 1.3 showed this on the step screen and the recipe editor. The screens now keep showing the last values until you leave them, and changes to a deleted step or recipe are ignored. Sharing, the favourite button and the schedule no longer crash in that case either. (#74)
