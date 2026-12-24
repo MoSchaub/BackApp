@@ -19,7 +19,7 @@ extension NSNotification.Name {
 
 class EditRecipeDataSource: UITableViewDiffableDataSource<RecipeDetailSection, Item> {
 
-    public var recipeId: Int64!
+    public var recipeId: RecordID!
 
     /// database the steps are read from and written to
     public var appData: BackAppData = .shared
@@ -38,7 +38,7 @@ class EditRecipeDataSource: UITableViewDiffableDataSource<RecipeDetailSection, I
     }
     
     override func tableView(_ tableView: UITableView, canMoveRowAt indexPath: IndexPath) -> Bool {
-        if let item = itemIdentifier(for: indexPath) as? StepItem, let stepId = item.step.id, let step = appData.record(with: stepId, of: Step.self), step.superStepId == nil {
+        if let item = itemIdentifier(for: indexPath) as? StepItem, let step = appData.record(with: item.step.id, of: Step.self), !appData.isSubstep(step) {
             return true
         } else {
             return false
@@ -46,13 +46,15 @@ class EditRecipeDataSource: UITableViewDiffableDataSource<RecipeDetailSection, I
     }
     
     override func tableView(_ tableView: UITableView, commit editingStyle: UITableViewCell.EditingStyle, forRowAt indexPath: IndexPath) {
-        if editingStyle == .delete, let item = itemIdentifier(for: indexPath) as? StepItem, let stepId = item.step.id {
+        if editingStyle == .delete, let item = itemIdentifier(for: indexPath) as? StepItem {
             var snapshot = self.snapshot()
             snapshot.deleteItems([item])
             apply(snapshot, animatingDifferences: true) {
                 try? self.appData.dbWriter.write { db in
-                    _ = try Step.deleteOne(db, id: stepId)
+                    _ = try Step.deleteOne(db, id: item.step.id)
                 }
+                // its substeps are steps of their own now, which can change their place
+                NotificationCenter.default.post(name: .editRecipeShouldUpdate, object: self)
             }
         }
     }

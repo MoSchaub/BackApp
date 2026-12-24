@@ -30,13 +30,13 @@ extension HostSceneTests {
 
         private var appData: BackAppData { splitView.appData }
         private var coordinator: RecipeListCoordinator { splitView.coordinator }
-        private var recipeIds: [Int64] { splitView.recipeIds }
+        private var recipeIds: [RecordID] { splitView.recipeIds }
         private var detailViewControllers: [UIViewController] { splitView.detailViewControllers }
 
         /// taps the add button and returns the new recipe's id and editor
         ///
         /// The id comes from the list's shown recipe: SQLite may give the new recipe the id of a deleted blank one.
-        private func addRecipe() async throws -> (recipeId: Int64, editor: EditRecipeViewController) {
+        private func addRecipe() async throws -> (recipeId: RecordID, editor: EditRecipeViewController) {
             let editorBefore = detailViewControllers.last
             try coordinator.showNewRecipe(from: splitView.recipeList)
 
@@ -49,7 +49,7 @@ extension HostSceneTests {
         }
 
         /// saves a name for the recipe, like any of its editors does
-        private func enterName(_ name: String, for recipeId: Int64) throws {
+        private func enterName(_ name: String, for recipeId: RecordID) throws {
             var recipe = try #require(appData.record(with: recipeId, of: Recipe.self))
             recipe.name = name
             appData.update(recipe)
@@ -88,7 +88,7 @@ extension HostSceneTests {
 
             try await waitUntil { !recipeIds.contains(recipeId) }
             #expect(!recipeIds.contains(recipeId))
-            #expect(recipeIds.contains(try #require(existingRecipe.id)))
+            #expect(recipeIds.contains(existingRecipe.id))
         }
 
         @Test func blankRecipeIsDeletedWhenAddingAnotherOne() async throws {
@@ -97,10 +97,10 @@ extension HostSceneTests {
 
             let (secondRecipeId, _) = try await addRecipe()
 
-            // the first recipe is gone, its id may have been reused for the second one
-            let expectedRecipeIds = [try #require(existingRecipe.id), secondRecipeId].sorted()
-            try await waitUntil { recipeIds.sorted() == expectedRecipeIds }
-            #expect(recipeIds.sorted() == expectedRecipeIds)
+            // the first recipe is gone
+            let expectedRecipeIds: Set = [existingRecipe.id, secondRecipeId]
+            try await waitUntil { Set(recipeIds) == expectedRecipeIds }
+            #expect(Set(recipeIds) == expectedRecipeIds)
         }
 
         @Test func blankRecipeIsDeletedAfterGoingBackToTheList() async throws {
@@ -182,7 +182,7 @@ extension HostSceneTests {
         }
 
         @Test func firstInputIsReportedOnce() throws {
-            let editor = EditRecipeViewController(recipeId: try #require(existingRecipe.id), appData: appData)
+            let editor = EditRecipeViewController(recipeId: existingRecipe.id, appData: appData)
             var reports = 0
             editor.didReceiveFirstInput = { reports += 1 }
             #expect(!editor.hasUserInput)

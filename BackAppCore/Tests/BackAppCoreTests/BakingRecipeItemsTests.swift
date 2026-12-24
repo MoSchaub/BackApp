@@ -59,7 +59,7 @@ struct BakingRecipeItemsTests {
         var step = Step(name: "Kneten", recipeId: 1, number: 0)
         step.id = 42
         let item = StepItem(step: step)
-        #expect(item.id == RowID.record(42, of: Step.self))
+        #expect(item.id == RowID.record(step.id, of: Step.self))
         #expect(item.step == step)
         #expect(ScheduleItem(step: step).id == item.id)
     }
@@ -117,12 +117,10 @@ struct BakingRecipeItemsTests {
     func recipeItems() {
         var recipe = Recipe(name: "Brot", number: 0)
         recipe.info = "Ein Brot"
-        recipe.imageData = Data([0xFF])
         recipe.times = 3
 
         #expect(recipe.nameItem().text == "Brot")
         #expect(recipe.infoItem.text == "Ein Brot")
-        #expect(recipe.imageItem.imageData == Data([0xFF]))
         #expect(recipe.amountItem().text == recipe.timesText)
     }
 }

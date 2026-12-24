@@ -18,19 +18,19 @@ public enum RecipeStateRestoration {
     static let recipeIdKey = "recipeId"
 
     /// activity describing that the recipe with `recipeId` is shown
-    public static func activity(for recipeId: Int64) -> NSUserActivity {
+    public static func activity(for recipeId: RecordID) -> NSUserActivity {
         let activity = NSUserActivity(activityType: activityType)
-        activity.addUserInfoEntries(from: [recipeIdKey: recipeId])
+        activity.addUserInfoEntries(from: [recipeIdKey: recipeId.uuidString])
         return activity
     }
 
     /// id of the recipe stored in `activity`, or nil if it does not describe a shown recipe
-    public static func recipeId(from activity: NSUserActivity?) -> Int64? {
+    public static func recipeId(from activity: NSUserActivity?) -> RecordID? {
         guard let activity, activity.activityType == activityType else {
             return nil
         }
-        // NSNumber bridging also accepts the value after a round-trip through the system
-        return (activity.userInfo?[recipeIdKey] as? NSNumber)?.int64Value
+        // versions up to 1.4 stored a number, which no longer identifies a recipe
+        return (activity.userInfo?[recipeIdKey] as? String).flatMap(RecordID.init(uuidString:))
     }
 }
 

@@ -13,7 +13,7 @@ extension RecipeListCoordinator {
         DispatchQueue.main.async {
             do {
                 let recipe = try self.delegate.appData.addBlankRecipe()
-                self.showEditor(ofNewRecipe: recipe.id!)
+                self.showEditor(ofNewRecipe: recipe.id)
             } catch {
                 print(error)
             }
@@ -22,7 +22,7 @@ extension RecipeListCoordinator {
 
     /// Shows the editor of a recipe created with the add button in the detail column.
     /// The recipe is deleted if it is still blank once it is no longer shown.
-    func showEditor(ofNewRecipe recipeId: Int64) {
+    func showEditor(ofNewRecipe recipeId: RecordID) {
         let editor = editRecipeViewController(for: recipeId)
 
         // while the recipe is blank, Back from the editor goes to the list and the recipe is deleted,
@@ -47,16 +47,15 @@ extension RecipeListCoordinator {
     /// Shows a recipe again after iOS terminated the app in the background.
     /// A recipe that is still blank opens in its editor like a new recipe, so it is deleted if the user leaves it blank.
     func restore(_ recipe: Recipe) {
-        guard let recipeId = recipe.id else { return }
-        if delegate.appData.isBlankRecipe(id: recipeId) {
-            showEditor(ofNewRecipe: recipeId)
+        if delegate.appData.isBlankRecipe(id: recipe.id) {
+            showEditor(ofNewRecipe: recipe.id)
         } else {
             showRecipeDetail(for: recipe, animated: false)
         }
     }
 
     /// puts the detail screen of the recipe below its editor, so Back from the editor shows the recipe
-    private func insertRecipeDetail(below editor: EditRecipeViewController, for recipeId: Int64) {
+    private func insertRecipeDetail(below editor: EditRecipeViewController, for recipeId: RecordID) {
         guard let navigationController = editor.navigationController,
               let editorIndex = navigationController.viewControllers.firstIndex(of: editor),
               let recipe = delegate.appData.record(with: recipeId, of: Recipe.self)

@@ -16,9 +16,9 @@ public class DetailItem: TextItem {
 
 /// the row of an ingredient
 public class IngredientItem: DetailItem {
-    public let ingredientId: Int64
+    public let ingredientId: RecordID
 
-    public init(ingredientId: Int64, name: String, detailLabel: String? = nil) {
+    public init(ingredientId: RecordID, name: String, detailLabel: String? = nil) {
         self.ingredientId = ingredientId
         super.init(id: RowID.record(ingredientId, of: Ingredient.self), name: name, detailLabel: detailLabel)
     }
@@ -26,9 +26,9 @@ public class IngredientItem: DetailItem {
 
 /// the row of a substep
 public class SubstepItem: DetailItem {
-    public let stepId: Int64
+    public let stepId: RecordID
 
-    public init(stepId: Int64, name: String, detailLabel: String? = nil) {
+    public init(stepId: RecordID, name: String, detailLabel: String? = nil) {
         self.stepId = stepId
         super.init(id: RowID.record(stepId, of: Step.self), name: name, detailLabel: detailLabel)
     }

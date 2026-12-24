@@ -56,8 +56,13 @@ struct BackAppCoreTests {
     func recipeDatabaseSchema() throws {
         try assertTableSchema(
             existsName: "Recipe",
-            expectedColumns: ["id", "name", "info", "isFavorite", "difficulty", "inverted", "times", "date", "imageData", "number"]
+            expectedColumns: ["id", "name", "info", "isFavorite", "difficulty", "inverted", "times", "date", "number"]
         )
+    }
+
+    @Test
+    func recipeImageDatabaseSchema() throws {
+        try assertTableSchema(existsName: "RecipeImage", expectedColumns: ["recipeId", "imageData"])
     }
 
     @Test
@@ -95,11 +100,11 @@ struct BackAppCoreTests {
             try Recipe.filter(Recipe.Columns.name == "multilayer").fetchOne(db)
         }
         let recipe = try #require(fetchedRecipe)
-        let recipeId = try #require(recipe.id)
+        let recipeId = recipe.id
 
         //verify that the substeps are correct
         let step = try #require(appData.steps(with: recipeId).first)
-        let stepId = try #require(step.id)
+        let stepId = step.id
         #expect(appData.sortedSubsteps(for: stepId).count == 2)
     }
 
@@ -111,18 +116,12 @@ struct BackAppCoreTests {
         #expect(try appData.databaseReader.read(recipe.exists), sourceLocation: sourceLocation)
         let recipeId = try #require(recipe.id, sourceLocation: sourceLocation)
 
-        var previousStepId: Int64?
+        var previousStepId: RecordID?
 
         for stepIngredients in recipeTransfer.stepIngredients {
             var step = stepIngredients.step
             step.recipeId = recipeId
 
-            //check if there is any superstep id that is not nil. any superstep id is used as a notation to say that the step is suposed to be substep of the previously inserted step. This means the superstepid is not set if it was nil before.
-            if !complex, step.superStepId != nil, let previousStepId = previousStepId {
-                step.superStepId = previousStepId
-            } else if complex, let superStepId = step.superStepId, let superStep = appData.steps(with: step.recipeId).first(where: { $0.number == superStepId }), let newId = superStep.id  { // check only steps of the recipe to improve efficiency and don't missmatch the superstep.
-                step.superStepId = newId
-            }
             appData.insert(&step)
 
             #expect(try appData.databaseReader.read(step.exists), sourceLocation: sourceLocation)
@@ -153,7 +152,7 @@ struct BackAppCoreTests {
         return try #require(recipe, sourceLocation: sourceLocation)
     }
 
-    func insertExampleRecipeAndGetId(sourceLocation: SourceLocation = #_sourceLocation) throws -> Int64 {
+    func insertExampleRecipeAndGetId(sourceLocation: SourceLocation = #_sourceLocation) throws -> RecordID {
         let recipe = try insertExampleRecipe(sourceLocation: sourceLocation)
         return try #require(recipe.id, sourceLocation: sourceLocation)
     }
@@ -165,12 +164,12 @@ struct BackAppCoreTests {
         return try #require(recipe, sourceLocation: sourceLocation)
     }
 
-    func insertComplexRecipeAndGetId(sourceLocation: SourceLocation = #_sourceLocation) throws -> Int64 {
+    func insertComplexRecipeAndGetId(sourceLocation: SourceLocation = #_sourceLocation) throws -> RecordID {
         let recipe = try insertComplexRecipe(sourceLocation: sourceLocation)
         return try #require(recipe.id, sourceLocation: sourceLocation)
     }
 
-    func insertMultilayerRecipeAndGetId(sourceLocation: SourceLocation = #_sourceLocation) throws -> Int64 {
+    func insertMultilayerRecipeAndGetId(sourceLocation: SourceLocation = #_sourceLocation) throws -> RecordID {
         let transfer = Recipe.multilayerSubstepExample(number: 0)
         try insert(recipeTransfer: transfer, complex: true, sourceLocation: sourceLocation)
         let recipe = try #require(try fetchRecipe(named: transfer.recipe.name), sourceLocation: sourceLocation)
@@ -191,7 +190,7 @@ struct BackAppCoreTests {
 
         appData.update(recipe)
 
-        let recipeId = try #require(recipe.id)
+        let recipeId = recipe.id
         let updatedRecipe = try #require(appData.record(with: recipeId, of: Recipe.self))
         #expect(updatedRecipe.difficulty == .medium)
 
@@ -214,7 +213,7 @@ struct BackAppCoreTests {
 
         appData.update(recipe)
 
-        let recipeId = try #require(recipe.id)
+        let recipeId = recipe.id
         let updatedRecipe = try #require(appData.record(with: recipeId, of: Recipe.self))
         #expect(updatedRecipe.difficulty == .medium)
 
@@ -224,7 +223,7 @@ struct BackAppCoreTests {
     }
 
 
-    func update(stepIngredients: (step: Step, ingredients: [Ingredient]), recipeId: Int64, sourceLocation: SourceLocation = #_sourceLocation) throws {
+    func update(stepIngredients: (step: Step, ingredients: [Ingredient]), recipeId: RecordID, sourceLocation: SourceLocation = #_sourceLocation) throws {
 
         let appData = BackAppData.shared
 
@@ -247,7 +246,7 @@ struct BackAppCoreTests {
         }
     }
 
-    func update(ingredient: Ingredient, with stepId: Int64, sourceLocation: SourceLocation = #_sourceLocation) throws {
+    func update(ingredient: Ingredient, with stepId: RecordID, sourceLocation: SourceLocation = #_sourceLocation) throws {
 
         let appData = BackAppData.shared
 
@@ -321,7 +320,7 @@ struct BackAppCoreTests {
             try Recipe.filter(Recipe.Columns.name == recipeExample.recipe.name).fetchOne(db)
         }
         let recipe = try #require(fetchedRecipe)
-        let recipeId = try #require(recipe.id)
+        let recipeId = recipe.id
 
         let stepIds = try appData.databaseReader.read { db in
             try Step.all().orderedByNumber(with: recipeId).fetchAll(db).compactMap { $0.id }
@@ -400,7 +399,7 @@ struct BackAppCoreTests {
         let reader = appData.databaseReader
 
         let recipeExample = try insertExampleRecipe()
-        let recipeId = try #require(recipeExample.id)
+        let recipeId = recipeExample.id
         // Locale.current cannot be changed at runtime, so use the production override hook
         // to make temperature formatting deterministic (en_US -> °F, 20°C -> 68°F).
         // Set only for this test and restored afterwards: the override is global, and this suite is
@@ -423,7 +422,7 @@ struct BackAppCoreTests {
         #expect(appData.reorderedSteps(for: recipeId).first?.formattedName == "Backen")
 
         let step = try #require(appData.reorderedSteps(for: recipeId).first(where: { $0.formattedName == "Mischen" }))
-        let stepId = try #require(step.id)
+        let stepId = step.id
         appData.moveIngredient(with: stepId, from: 1, to: 2)
         await poll { appData.ingredients(with: stepId)[safe: 1]?.formattedName == "Olivenöl" }
         #expect(appData.ingredients(with: stepId)[safe: 1]?.formattedName == "Olivenöl")
@@ -439,7 +438,7 @@ struct BackAppCoreTests {
         let writer = appData.dbWriter
 
         let recipeExample = try insertExampleRecipe()
-        let recipeId = try #require(recipeExample.id)
+        let recipeId = recipeExample.id
 
         #expect(appData.allRecipes.count == 1)
         #expect(appData.allSteps.count == 2)
@@ -456,7 +455,7 @@ struct BackAppCoreTests {
         let writer = appData.dbWriter
 
         let recipeExample = try insertComplexRecipe()
-        let recipeId = try #require(recipeExample.id)
+        let recipeId = recipeExample.id
 
         #expect(appData.allRecipes.count == 1)
         #expect(appData.allSteps.count == 2)
@@ -506,7 +505,7 @@ struct BackAppCoreTests {
         let appData = BackAppData.shared
         let recipeId = try insertMultilayerRecipeAndGetId()
         let step = try #require(appData.steps(with: recipeId).first)
-        let stepId = try #require(step.id)
+        let stepId = step.id
         let possibleSubsteps = appData.stepsWithIngredientsOrSupersteps(in: recipeId, without: stepId)
         #expect(possibleSubsteps.count == 1)
 

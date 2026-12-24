@@ -21,7 +21,7 @@ extension RecipeListCoordinator {
     /// - Parameter animated: false when restoring state on launch; the recipe's row is then
     ///   also scrolled into view, since the user did not just tap it
     func showRecipeDetail(for recipe: Recipe, sender: Any? = nil, animated: Bool = true) {
-        let recipeId = recipe.id!
+        let recipeId = recipe.id
         let recipeViewController = makeRecipeDetail(for: recipe, editor: editRecipeViewController(for: recipeId))
 
         //show the viewController wrapped in a navigationController
@@ -40,6 +40,6 @@ extension RecipeListCoordinator {
 
     /// detail screen of `recipe` that opens `editor` with its edit button
     func makeRecipeDetail(for recipe: Recipe, editor: EditRecipeViewController) -> RecipeDetailViewController {
-        RecipeDetailViewController(recipeId: recipe.id!, editVC: editor, recipeName: recipe.formattedName)
+        RecipeDetailViewController(recipeId: recipe.id, editVC: editor, recipeName: recipe.formattedName)
     }
 }

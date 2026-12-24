@@ -11,6 +11,7 @@
 import GRDB
 import Foundation
 import BakingRecipeFoundation
+import BakingRecipeStrings
 import SwiftUI
 
 public extension Database.ColumnType {
@@ -27,7 +28,7 @@ public struct BackAppData: Sendable {
     /// Creates an `BackAppData`, and make sure the database schema is ready.
     init(_ dbWriter: DatabaseWriter) throws {
         self.dbWriter = dbWriter
-        try migrator.migrate(dbWriter)
+        try Self.migrator.migrate(dbWriter)
     }
     
     /// Provides access to the database.
@@ -41,11 +42,11 @@ public struct BackAppData: Sendable {
     /// The DatabaseMigrator that defines the database schema.
     ///
     /// See https://github.com/groue/GRDB.swift/blob/master/Documentation/Migrations.md
-    private var migrator: DatabaseMigrator {
+    static var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
         
         ///define the schema
-        migrator.registerMigration("migration") { db in
+        migrator.registerMigration(DatabaseSchema.firstMigration) { db in
             try db.create(table: "Recipe") { t in
                 t.autoIncrementedPrimaryKey(Recipe.Columns.id.name)
                 t.column(Recipe.Columns.name.name, .text).notNull().defaults(to: "")
@@ -55,7 +56,7 @@ public struct BackAppData: Sendable {
                 t.column(Recipe.Columns.inverted.name, .boolean).notNull().defaults(to: false)
                 t.column(Recipe.Columns.times.name, .real)
                 t.column(Recipe.Columns.date.name, .datetime).notNull().defaults(to: Date())
-                t.column(Recipe.Columns.imageData.name, .blob)
+                t.column(DatabaseSchema.legacyImageColumn, .blob)
                 t.column(Recipe.Columns.number.name, .integer).notNull()
             }
             
@@ -95,8 +96,50 @@ public struct BackAppData: Sendable {
             })
         }
 
+        // UUIDs as keys, so that devices can create records independently, and a table for the images
+        migrator.registerMigration(DatabaseSchema.uuidMigration) { db in
+            try Self.migrateToUUIDs(db)
+        }
 
         return migrator
+    }
+
+    /// see `DatabaseSchema.UUIDMigration`; the migrator checks the foreign keys afterwards
+    private static func migrateToUUIDs(_ db: Database) throws {
+        typealias SQL = DatabaseSchema.UUIDMigration
+
+        try db.execute(sql: SQL.createKeyMap)
+        let insertKey = try db.makeStatement(sql: SQL.insertKey)
+        for query in SQL.rowsToKeep {
+            for row in try Row.fetchAll(db, sql: query) {
+                try insertKey.execute(arguments: [row[0] as String, row[1] as Int64, RecordID()])
+            }
+        }
+        try db.execute(sql: SQL.rebuildTables)
+    }
+
+    /// Copies a database with integer keys next to it before the migration to UUIDs, which can't be undone.
+    ///
+    /// The migration runs even if the copy fails, e.g. because the device is full: it is a single transaction,
+    /// so a failure doesn't lose anything, and the app can't start without it.
+    static func backUpBeforeUUIDMigration(_ dbWriter: DatabaseWriter, in folderURL: URL) {
+        do {
+            let applied = try dbWriter.read(migrator.appliedIdentifiers)
+            guard applied.contains(DatabaseSchema.firstMigration), !applied.contains(DatabaseSchema.uuidMigration) else { return }
+
+            let fileManager = FileManager()
+            let backupURL = folderURL.appendingPathComponent(DatabaseSchema.backupFileName)
+            guard !fileManager.fileExists(atPath: backupURL.path) else { return }
+
+            let unfinishedURL = folderURL.appendingPathComponent(DatabaseSchema.unfinishedBackupFileName)
+            try? fileManager.removeItem(at: unfinishedURL)
+            try dbWriter.writeWithoutTransaction { db in
+                try db.execute(sql: DatabaseSchema.writeBackup, arguments: [unfinishedURL.path])
+            }
+            try fileManager.moveItem(at: unfinishedURL, to: backupURL)
+        } catch {
+            print(error.localizedDescription)
+        }
     }
 }
 
@@ -105,11 +148,12 @@ public struct BackAppData: Sendable {
 // MARK: - Database Access: Writes
 public extension BackAppData {
 
-    /// Saves (inserts or updates) a record. When the method returns, the
-    /// record is present in the database, and its id is not nil.
+    /// Saves (inserts or updates) a record.
     /// - Parameter completion: called synchronously on the caller's thread before the method returns
+    /// - Returns: whether the record is in the database now; false e.g. for a step of a deleted recipe
     /// - Note: saving a recipe posts `.recipesChanged` on the main queue (synchronously when called on main)
-    func insert<T:BakingRecipeRecord>(_ record: inout T, completion: ((Error?) -> Void)? = nil) {
+    @discardableResult
+    func insert<T:BakingRecipeRecord>(_ record: inout T, completion: ((Error?) -> Void)? = nil) -> Bool {
         do {
             try dbWriter.write { db in
                 try record.save(db)
@@ -122,12 +166,13 @@ public extension BackAppData {
             if let completion = completion {
                 completion(error)
             }
-            return
+            return false
         }
         
         if record is Recipe {
             BackAppData.postOnMain(.recipesChanged)
         }
+        return true
     }
     
     /// updates a record
@@ -162,10 +207,9 @@ public extension BackAppData {
         }
 
         if let recipe = record as? Recipe {
-            // dismiss splitVC if it shows the deleted recipe of this database:
-            // a recipe of another one can have the same id
+            // dismiss splitVC if it shows the deleted recipe of this database
             BackAppData.postOnMain(.homeShouldPopSplitVC, object: database,
-                                   userInfo: recipe.id.map { [DeletedRecipeUserInfoKey.id: $0] })
+                                   userInfo: [DeletedRecipeUserInfoKey.id: recipe.id])
         }
     }
 
@@ -206,7 +250,6 @@ public extension BackAppData {
             try dbWriter.write { db in
                 var number = 0
                 for id in recordIds {
-                    guard let id else { continue }
                     // a record that was deleted in the meantime updates no row and gets no number
                     let changedRows = try T.filter(key: id).updateAll(db, Column("number").set(to: number))
                     if changedRows > 0 {
@@ -224,7 +267,7 @@ public extension BackAppData {
         // the record as last read, still returned after it was deleted while a screen shows it
         var lastKnown = record
         return Binding {
-            if let id = record.id, let current = self.record(with: id, of: T.self) {
+            if let current = self.record(with: record.id, of: T.self) {
                 lastKnown = current
             }
             return lastKnown
@@ -245,7 +288,7 @@ public extension BackAppData {
     }
     
     /// fetch a record from a database
-    func record<T:BakingRecipeRecord>(with id: Int64, of type: T.Type = T.self) -> T? {
+    func record<T:BakingRecipeRecord>(with id: RecordID, of type: T.Type = T.self) -> T? {
         return try? databaseReader.read { db in
             return try? T.all().filter(key: ["id":id]).fetchOne(db)
         }

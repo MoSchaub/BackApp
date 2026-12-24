@@ -45,7 +45,7 @@ class RecipeDetailViewController: UITableViewController {
     private var recipeObservation: AnyCancellable?
 
     /// id of the recipe used to get the recipeDetailItem or a recipe binding
-    let recipeId: Int64
+    let recipeId: RecordID
 
     /// edit recipe vc provided by the init used for pushing to the detail screen
     private let editVC: EditRecipeViewController
@@ -55,7 +55,7 @@ class RecipeDetailViewController: UITableViewController {
 
     //MARK: - Init
 
-    init(recipeId: Int64, editVC: EditRecipeViewController, recipeName: String) {
+    init(recipeId: RecordID, editVC: EditRecipeViewController, recipeName: String) {
 
         //properties
         self.recipeId = recipeId
@@ -184,7 +184,7 @@ class RecipeDetailViewController: UITableViewController {
         snapshot.appendSections([.imageControlStrip, .steps, .info])
 
         //image control strip
-        let imageItem = ImageItem(id: RowID.image, imageData: recipeDetailItem.recipe.imageData)
+        let imageItem = ImageItem(id: RowID.image, imageData: recipeDetailItem.imageData)
         let startRecipeItem = DetailItem(id: RowID.startRecipe, name: Strings.startRecipe)
         let strip = recipeDetailItem.infoStripItem
         let infoStripItem = InfoStripItem(id: RowID.infoStrip, weighIn: strip.weighIn,

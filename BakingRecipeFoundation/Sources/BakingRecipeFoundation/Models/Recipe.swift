@@ -11,9 +11,8 @@ import BakingRecipeStrings
 public struct Recipe: BakingRecipeRecord {
     //MARK: Properties
     
-    /// unique id of the recipe
-    /// optional so that you can instantiate a record before it gets inserted and gains an id (by `didInsert(with:for:)`)
-    public var id: Int64?
+    /// unique id of the recipe, which a new recipe has before it is inserted
+    public var id: RecordID = RecordID()
     
     ///name of the recipe
     /// - Note: Should only be used to set not to get. Use formatted name instead
@@ -38,14 +37,10 @@ public struct Recipe: BakingRecipeRecord {
     ///date thats either the start or the end point of the recipe
     public var date: Date = Date()
     
-    ///data of the image for the recipe
-    public var imageData: Data?
-    
     /// number used for sorting
     public var number: Int
     
     public init(name: String = "", number: Int) {
-        self.id = nil
         self.name = name
         self.info = ""
         self.isFavorite = false
@@ -53,7 +48,6 @@ public struct Recipe: BakingRecipeRecord {
         self.inverted = false
         self.times = Decimal(integerLiteral: 1)
         self.date = Date()
-        self.imageData = nil
         self.number = number
     }
     
@@ -140,55 +134,55 @@ public extension Recipe {
     }
     
     static var example: RecipeTransferType {
-        let vollkornMehl = Ingredient(stepId: 1, name: "Vollkornmehl", amount: 50, type: .flour, number: 0)
-        let anstellgut = Ingredient(stepId: 1, name: "Anstellgut TA 200", amount: 120, type: .ta200, number: 1)
-        let olivenöl = Ingredient(stepId: 1, name: "Olivenöl", amount: 40, type: .bulkLiquid, number: 2)
-        let saaten = Ingredient(stepId: 1, name: "Saaten", amount: 30, type: .other, number: 3)
-        let salz = Ingredient(stepId: 1, name: "Salz", amount: 5, type: .other, number: 4)
-        
-        let schritt1 = Step(name: "Mischen", duration: 2*60, temperature: 20, recipeId: 1, number: 0)
-        
-        let backen = Step(name: "Backen", duration: 18*60, notes: "170˚ C", recipeId: 1, number: 1)
-        
-        return (Recipe(name: "Sauerteigcracker", number: 0), [(schritt1, [vollkornMehl, anstellgut, olivenöl, saaten, salz]), (backen, [])])
+        let recipe = Recipe(name: "Sauerteigcracker", number: 0)
+        let schritt1 = Step(name: "Mischen", duration: 2*60, temperature: 20, recipeId: recipe.id, number: 0)
+        let backen = Step(name: "Backen", duration: 18*60, notes: "170˚ C", recipeId: recipe.id, number: 1)
+
+        let vollkornMehl = Ingredient(stepId: schritt1.id, name: "Vollkornmehl", amount: 50, type: .flour, number: 0)
+        let anstellgut = Ingredient(stepId: schritt1.id, name: "Anstellgut TA 200", amount: 120, type: .ta200, number: 1)
+        let olivenöl = Ingredient(stepId: schritt1.id, name: "Olivenöl", amount: 40, type: .bulkLiquid, number: 2)
+        let saaten = Ingredient(stepId: schritt1.id, name: "Saaten", amount: 30, type: .other, number: 3)
+        let salz = Ingredient(stepId: schritt1.id, name: "Salz", amount: 5, type: .other, number: 4)
+
+        return (recipe, [(schritt1, [vollkornMehl, anstellgut, olivenöl, saaten, salz]), (backen, [])])
     }
-    
+
     static func complexExample(number: Int) -> RecipeTransferType {
         let recipe = Recipe(name: "Komplexes Rezept", number: number)
-        var sub = Step(name: "Sauerteig", temperature: 30, recipeId: Int64(number), number: 1)
-        sub.superStepId = 1
-        let mehl = Ingredient(stepId: 1, name: "Mehl", amount: 200, type: .flour, number: 0)
-        let wasser = Ingredient(stepId: 1, name: "Wasser", amount: 100, type: .bulkLiquid, number: 1)
-        let step = Step(name: "Hauptteig", duration: 1800, temperature: 26, recipeId: Int64(number), number: 0)
-        let mehl2 = Ingredient(stepId: 0, name: "Mehl", amount: 200, type: .flour, number: 0)
-        let wasser2 = Ingredient(stepId: 0, name: "Wasser", amount: 100, type: .bulkLiquid, number: 1)
-        
+        let step = Step(name: "Hauptteig", duration: 1800, temperature: 26, recipeId: recipe.id, number: 0)
+        var sub = Step(name: "Sauerteig", temperature: 30, recipeId: recipe.id, number: 1)
+        sub.superStepId = step.id
+        let mehl = Ingredient(stepId: sub.id, name: "Mehl", amount: 200, type: .flour, number: 0)
+        let wasser = Ingredient(stepId: sub.id, name: "Wasser", amount: 100, type: .bulkLiquid, number: 1)
+        let mehl2 = Ingredient(stepId: step.id, name: "Mehl", amount: 200, type: .flour, number: 0)
+        let wasser2 = Ingredient(stepId: step.id, name: "Wasser", amount: 100, type: .bulkLiquid, number: 1)
+
         return (recipe, [(step, [mehl2, wasser2]), (sub, [mehl, wasser])])
     }
 
     static func multilayerSubstepExample(number: Int) -> RecipeTransferType {
         let recipe = Recipe(name: "multilayer", number: number)
-        let schritt1 = Step(name: "Schritt", duration: 60, recipeId: Int64(number), number: 1)
+        let schritt1 = Step(name: "Schritt", duration: 60, recipeId: recipe.id, number: 1)
 
-        var s1sub1 = Step(name: "s1sub1", duration: 900, recipeId: Int64(number), number: 2)
-        s1sub1.superStepId = 1
+        var s1sub1 = Step(name: "s1sub1", duration: 900, recipeId: recipe.id, number: 2)
+        s1sub1.superStepId = schritt1.id
 
-        var s1sub1sub = Step(name: "s1sub1sub", duration: 1200, recipeId: Int64(number), number: 3)
-        s1sub1sub.superStepId = 2
+        var s1sub1sub = Step(name: "s1sub1sub", duration: 1200, recipeId: recipe.id, number: 3)
+        s1sub1sub.superStepId = s1sub1.id
 
-        var s1sub2 = Step(name: "s1sub2", duration: 600, recipeId: Int64(number), number: 4)
-        s1sub2.superStepId = 1
+        var s1sub2 = Step(name: "s1sub2", duration: 600, recipeId: recipe.id, number: 4)
+        s1sub2.superStepId = schritt1.id
 
-        var s1sub2sub = Step(name: "s1sub2sub", duration: 1800, recipeId: Int64(number), number: 5)
-        s1sub2sub.superStepId = 4
+        var s1sub2sub = Step(name: "s1sub2sub", duration: 1800, recipeId: recipe.id, number: 5)
+        s1sub2sub.superStepId = s1sub2.id
 
-        var s1sub2subsub = Step(name: "s1sub2subsub", duration: 400, recipeId: Int64(number), number: 6)
-        s1sub2subsub.superStepId = 5
+        var s1sub2subsub = Step(name: "s1sub2subsub", duration: 400, recipeId: recipe.id, number: 6)
+        s1sub2subsub.superStepId = s1sub2sub.id
 
-        let schritt2 = Step(name: "s2", duration: 390, recipeId: Int64(number), number: 7)
+        let schritt2 = Step(name: "s2", duration: 390, recipeId: recipe.id, number: 7)
         return (recipe, [(schritt1, []), (s1sub1, []), (s1sub1sub, []), (s1sub2, []), (s1sub2sub, []), (s1sub2subsub, []), (schritt2, []) ])
     }
-    
+
     ///recipe prepared for exporting
     func neutralizedForExport() -> Recipe {
         var neutralized = self
@@ -214,7 +208,6 @@ public extension Recipe {
         public static let inverted = Column(CodingKeys.inverted)
         public static let times = Column(CodingKeys.times)
         public static let date = Column(CodingKeys.date)
-        public static let imageData = Column(CodingKeys.imageData)
         public static let number = Column(CodingKeys.number)
     }
     
@@ -235,7 +228,6 @@ public extension Recipe {
             Columns.inverted,
             Columns.times,
             Columns.date,
-            Columns.imageData,
             Columns.number
         ]
     }
@@ -258,16 +250,7 @@ public extension Recipe {
         // out of range quantity stored "NaN" up to version 1.4
         times = Decimal.fromDatabaseValue(row[6] as DatabaseValue).flatMap { $0.isNaN ? nil : $0 }
         date = row[7]
-        imageData = row[8]
-        number = row[9]
-    }
-}
-
-//MARK: SQL Persistence methods
-public extension Recipe {
-    /// Update auto-increment id upon succesfull insertion
-    mutating func didInsert(_ inserted: InsertionSuccess) {
-        id = inserted.rowID
+        number = row[8]
     }
 }
 
@@ -283,7 +266,7 @@ extension DerivableRequest where RowDecoder == Recipe {
     ///         try Recipe.all().orderedByNumber.fetchAll(db)
     ///     }
     public var orderedByNumber: Self {
-        order(Recipe.Columns.number, Recipe.Columns.id) // the id keeps the order stable when numbers are equal
+        order(Recipe.Columns.number, Column.rowID) // of equal numbers the recipe added first comes first
     }
     
     /// A request of recipes filtered with `isFavorite == true`
@@ -303,6 +286,8 @@ extension DerivableRequest where RowDecoder == Recipe {
 //MARK: - Association methods
 public extension Recipe {
     static let steps = hasMany(Step.self)
+
+    static let recipeImage = hasOne(RecipeImage.self)
     
     static let ingredients = hasMany(Ingredient.self, through: steps, using: Step.ingredients)
 }
@@ -311,7 +296,7 @@ public extension Recipe {
 public extension Recipe {
 
     var steps: QueryInterfaceRequest<Step> {
-        Step.all().orderedByNumber(with: self.id!)
+        Step.all().orderedByNumber(with: self.id)
     }
     /// steps of the recipe
     private func steps(reader: DatabaseReader) -> [Step] {
@@ -351,7 +336,7 @@ public extension Recipe {
         var summ: Double = 0
         // iterate through all non substeps cause totalMass also uses the substeps
         _ = try self.notSubsteps(db: db).map { summ += try $0.totalMass(db: db)}
-        //_ = self.notSubsteps(for: recipeId).map { summ += self.totalMass(for: $0.id!)}
+        //_ = self.notSubsteps(for: recipeId).map { summ += self.totalMass(for: $0.id)}
         return summ
     }
 
@@ -451,7 +436,7 @@ public extension Recipe {
     }
 
     func notSubsteps(db: Database) throws -> [Step] {
-        try Step.all().filterNotSubsteps(with: self.id!).fetchAll(db)
+        try Step.all().filterNotSubsteps(with: self.id).fetchAll(db)
     }
     
     //reorderSteps to make sense
@@ -497,43 +482,47 @@ extension Recipe {
         try? writer.write { db in
             var recipe = self
             let steps = (try? recipe.notSubsteps(db: db)) ?? []
+            let image = try RecipeImage.fetchOne(db, key: recipe.id)
 
-            recipe.id = nil
+            recipe.id = RecordID()
             // `try` instead of `try!`: a failure rolls back the whole duplicate instead of crashing
             try recipe.insert(db)
+            if let imageData = image?.imageData {
+                try RecipeImage(recipeId: recipe.id, imageData: imageData).insert(db)
+            }
 
             for step in steps {
-                try step.duplicate(db: db, with: recipe.id!, superStepId: nil)
+                try step.duplicate(db: db, with: recipe.id, superStepId: nil)
             }
         }
     }
 }
 
 extension Step {
-    func duplicate(db: Database, with recipeId: Int64, superStepId: Int64?) throws {
+    func duplicate(db: Database, with recipeId: RecordID, superStepId: RecordID?) throws {
         var step = self
         let ingredients = (try? step.ingredients(db: db)) ?? []
         let substeps = step.sortedSubsteps(db: db)
 
-        step.id = nil
+        step.id = RecordID()
         step.recipeId = recipeId
         step.superStepId = superStepId
         try step.insert(db)
 
         for ingredient in ingredients {
-            try ingredient.duplicate(db: db, with: step.id!)
+            try ingredient.duplicate(db: db, with: step.id)
         }
         for substep in substeps {
-            try substep.duplicate(db: db, with: recipeId, superStepId: step.id!)
+            try substep.duplicate(db: db, with: recipeId, superStepId: step.id)
         }
     }
 }
 
 extension Ingredient {
-    func duplicate(db: Database, with stepId: Int64) throws {
+    func duplicate(db: Database, with stepId: RecordID) throws {
         var ingredient = self
 
-        ingredient.id = nil
+        ingredient.id = RecordID()
         ingredient.stepId = stepId
         try ingredient.insert(db)
     }

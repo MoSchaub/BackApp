@@ -19,7 +19,7 @@ public enum RowID {
 
     /// The id of a record's row. It contains the record's type, because records of different types
     /// can have the same id and be shown in one table, e.g. a step's ingredients and substeps.
-    public static func record<Record>(_ recordId: Int64, of type: Record.Type) -> String {
+    public static func record<Record>(_ recordId: some CustomStringConvertible, of type: Record.Type) -> String {
         "\(type)-\(recordId)"
     }
 }

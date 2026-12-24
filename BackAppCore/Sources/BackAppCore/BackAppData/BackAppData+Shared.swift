@@ -56,7 +56,9 @@ extension BackAppData {
         // (e.g. the app and a UI test runner) access the same file.
         var configuration = Configuration()
         configuration.busyMode = .timeout(5)
-        return try DatabasePool(path: dbURL.path, configuration: configuration)
+        let dbPool = try DatabasePool(path: dbURL.path, configuration: configuration)
+        BackAppData.backUpBeforeUUIDMigration(dbPool, in: folderURL)
+        return dbPool
     }
 
     private static func makeShared(includeTestingRecipe: Bool = false, resetDatabase: Bool = false) -> BackAppData {
@@ -91,7 +93,7 @@ extension BackAppData {
                 
                 appData.insert(&recipe)
                 
-                let id = recipe.id!
+                let id = recipe.id
                 
                 let stepIngredients = recipeExample.stepIngredients
                 
@@ -100,7 +102,7 @@ extension BackAppData {
                     step.recipeId = id
                     appData.insert(&step)
                     
-                    let stepId = step.id!
+                    let stepId = step.id
                     
                     for ingredient in $0.ingredients {
                         var ingredient = ingredient
@@ -153,7 +155,7 @@ extension BackAppData {
         for url in urls {
             group.enter()
             // `open` imports one file after another on a serial queue
-            appData.open(url) { group.leave() }
+            appData.open(url, ids: .fixed(for: url)) { group.leave() }
         }
         group.notify(queue: .main) { completion?() }
     }
@@ -182,11 +184,11 @@ extension BackAppData {
         
         for url in exampleURLs {
             guard let data = try? Data(contentsOf: url) else { continue }
-            let existingIds = Set(allRecipes.compactMap(\.id))
+            let existingIds = Set(allRecipes.map(\.id))
             _ = importData(data)
             
             if url.lastPathComponent.hasPrefix(favouriteFilePrefix) {
-                for var recipe in allRecipes where !existingIds.contains(recipe.id ?? -1) {
+                for var recipe in allRecipes where !existingIds.contains(recipe.id) {
                     toggleFavorite(for: &recipe)
                 }
             }

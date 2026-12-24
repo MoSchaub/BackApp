@@ -3,16 +3,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import Foundation
+import GRDB
 import Testing
 @testable import Back_App
-@preconcurrency import BackAppCore
+@preconcurrency @testable import BackAppCore
 import BakingRecipeFoundation
 import BakingRecipeUIFoundation
 
-/// UIKit, so on the main actor; serialized because every test resets the shared database
-/// with `BackAppData.shared(includeTestingRecipe:)` while the screen of another test reads it
-@MainActor
-@Suite(.serialized)
+@MainActor // UIKit
 struct RecipeDetailViewTest {
     
     var sut: RecipeDetailViewController!
@@ -25,9 +23,15 @@ struct RecipeDetailViewTest {
     }
     
     func setUpSut() throws -> RecipeDetailViewController? {
-        let appData = BackAppData.shared(includeTestingRecipe: true)
-        let recipe = try #require(appData.allRecipes.first(where: { $0.name == Recipe.example.recipe.name }))
-        let recipeId = try #require(recipe.id)
+        // its own database: other tests reset the shared one while this screen reads the recipe
+        let appData = try BackAppData(DatabaseQueue())
+        var (recipe, stepIngredients) = Recipe.example
+        appData.insert(&recipe)
+        for var (step, ingredients) in stepIngredients {
+            appData.insert(&step)
+            for var ingredient in ingredients { appData.insert(&ingredient) }
+        }
+        let recipeId = recipe.id
         let editVC = EditRecipeViewController(recipeId: recipeId, appData: appData)
         return RecipeDetailViewController(recipeId: recipeId, editVC: editVC, recipeName: recipe.name)
     }
@@ -46,8 +50,7 @@ struct RecipeDetailViewTest {
     
     @Test func testInfoStrip() throws {
         let indexPath = IndexPath(row: 2, section: 0)
-        // asking the data source for a row it doesn't have throws an exception that ends the whole test run,
-        // e.g. when another test resets the shared database while this screen reads it in the background
+        // asking the data source for a row it doesn't have throws an exception that ends the whole test run
         try #require(sut.dataSource.itemIdentifier(for: indexPath) is InfoStripItem)
         let cell = try #require(sut.dataSource.tableView(sut.tableView, cellForRowAt: indexPath) as? InfoStripCell)
         

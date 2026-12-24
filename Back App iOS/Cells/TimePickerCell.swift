@@ -58,14 +58,14 @@ public class TimePickerCell: CustomCell {
     }
     
     ///the id of the step whose duration is modified
-    private var stepId: Int64
+    private var stepId: RecordID
     
     private var appData: BackAppData
     
     /// the datePicker displayed in the cell
     internal lazy var datePicker = UIPickerView(backgroundColor: UIColor.cellBackgroundColor!)
     
-    public init(stepId: Int64, appData: BackAppData, reuseIdentifier: String?) {
+    public init(stepId: RecordID, appData: BackAppData, reuseIdentifier: String?) {
         self.stepId = stepId
         self.appData = appData
         super.init(style: .default, reuseIdentifier: reuseIdentifier)

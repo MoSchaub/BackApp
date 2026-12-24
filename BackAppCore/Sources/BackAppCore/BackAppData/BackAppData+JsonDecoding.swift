@@ -31,7 +31,7 @@ public extension BackAppData {
 
     /// key of the `userInfo` of `.homeShouldPopSplitVC`
     enum DeletedRecipeUserInfoKey {
-        /// the id of the deleted recipe, an `Int64`
+        /// the id of the deleted recipe, a `RecordID`
         case id
     }
 
@@ -72,11 +72,15 @@ public extension BackAppData {
     /// including when the file could not be read.
     /// - Parameter completion: called on the main queue after the notifications were posted
     func open(_ url: URL, completion: (() -> Void)? = nil) {
+        open(url, ids: .random, completion: completion)
+    }
+
+    internal func open(_ url: URL, ids: ImportedRecordIDs, completion: (() -> Void)? = nil) {
         BackAppData.importQueue.async {
             let title: String
             let message: String
             if let loadedData = url.loadData().data { //gets the data from the file at url
-                if let importedCount = self.importData(loadedData) { //import the data into the internal database
+                if let importedCount = self.importData(loadedData, ids: ids) { //import the data into the internal database
                     // 0 if the recipes couldn't be saved, e.g. because the device is full
                     title = importedCount > 0 ? Strings.success : Strings.Alert_Error
                     message = Strings.recipesImported(importedCount)
@@ -111,14 +115,21 @@ public extension BackAppData {
     /// - Returns: the number of imported recipes (0 if writing failed), or nil if the data is not a recipe file
     @discardableResult
     func importData(_ data: Data) -> Int? {
+        importData(data, ids: .random)
+    }
+
+    /// - Parameter ids: the ids the imported records get. Recipes whose id already exists are not imported again.
+    internal func importData(_ data: Data, ids: ImportedRecordIDs) -> Int? {
         //make json from data and ensure it contains the coding keys
         guard let json = try? JSON(data: data), let recipesJson = json[CodingKeys.recipes.rawValue].array else {
             return nil
         }
         do {
             try dbWriter.write { db in
-                for recipeJson in recipesJson {
-                    try self.decodeAndImportRecipe(from: recipeJson, db: db) //decode and import
+                for (index, recipeJson) in recipesJson.enumerated() {
+                    let recipeIDs = ids.child(in: .recipes, at: index)
+                    guard try !Recipe.exists(db, id: recipeIDs.id) else { continue }
+                    try self.decodeAndImportRecipe(from: recipeJson, ids: recipeIDs, db: db) //decode and import
                 }
             }
         } catch {
@@ -129,9 +140,10 @@ public extension BackAppData {
         return recipesJson.count
     }
     
-    private func decodeAndImportRecipe(from json: JSON, db: Database) throws {
+    private func decodeAndImportRecipe(from json: JSON, ids: ImportedRecordIDs, db: Database) throws {
         
         var recipe = Recipe(number: 0)
+        recipe.id = ids.id
         
         recipe.name = json[CodingKeys.name.rawValue].stringValue
         
@@ -147,27 +159,29 @@ public extension BackAppData {
             recipe.times = Decimal(times)
         }
         
-        let imageString = json[CodingKeys.imageData.rawValue].stringValue
-        if imageString != "" {
-            recipe.imageData = Data(base64Encoded: imageString)
-        }
-        
         recipe.number = json[CodingKeys.number.rawValue].intValue
         
         //add the recipe
         try recipe.insert(db)
-        let recipeId = recipe.id!
+        let recipeId = recipe.id
+
+        if let imageString = json[CodingKeys.imageData.rawValue].string, !imageString.isEmpty,
+           let imageData = Data(base64Encoded: imageString) {
+            try RecipeImage(recipeId: recipeId, imageData: imageData).insert(db)
+        }
+
         if let stepsJson = json[CodingKeys.steps.rawValue].array {
             //decode and import the steps
-            for stepJson in stepsJson {
-                try self.decodeAndImportStep(from: stepJson, with: recipeId, and: nil, db: db)
+            for (index, stepJson) in stepsJson.enumerated() {
+                try self.decodeAndImportStep(from: stepJson, ids: ids.child(in: .steps, at: index), with: recipeId, and: nil, db: db)
             }
         }
     }
     
-    private func decodeAndImportStep(from json: JSON, with recipeId: Int64, and superstepId: Int64?, db: Database) throws {
+    private func decodeAndImportStep(from json: JSON, ids: ImportedRecordIDs, with recipeId: RecordID, and superstepId: RecordID?, db: Database) throws {
 
         var step = Step(recipeId: recipeId, number: 0)
+        step.id = ids.id
 
         step.superStepId = superstepId
 
@@ -187,28 +201,29 @@ public extension BackAppData {
         
         //insert into the database
         try step.insert(db)
-        let stepId = step.id!
+        let stepId = step.id
 
         //substeps
         if let substepsJson = json[CodingKeys.substeps.rawValue].array {
 
             //do the same thing to the substeps
-            for substepJson in substepsJson {
-                try decodeAndImportStep(from: substepJson, with: recipeId, and: stepId, db: db)
+            for (index, substepJson) in substepsJson.enumerated() {
+                try decodeAndImportStep(from: substepJson, ids: ids.child(in: .substeps, at: index), with: recipeId, and: stepId, db: db)
             }
         }
         //ingredients
         if let ingredientsJson = json[CodingKeys.ingredients.rawValue].array {
 
             //import the ingredients used in this step
-            for ingredientJson in ingredientsJson {
+            for (index, ingredientJson) in ingredientsJson.enumerated() {
                 var ingredient = decodeAndImportIngredient(from: ingredientJson, with: stepId)
+                ingredient.id = ids.child(in: .ingredients, at: index).id
                 try ingredient.insert(db)
             }
         }
     }
     
-    private func decodeAndImportIngredient(from json: JSON, with stepId: Int64) -> Ingredient {
+    private func decodeAndImportIngredient(from json: JSON, with stepId: RecordID) -> Ingredient {
         
         var ingredient = Ingredient(stepId: stepId, number: 0)
         
@@ -228,6 +243,33 @@ public extension BackAppData {
         return ingredient
     }
     
+}
+
+/// Gives the records of a recipe file their ids.
+struct ImportedRecordIDs {
+
+    /// where the record is in the file, or nil if it gets a random id
+    private let path: String?
+
+    /// new ids, so importing a file twice adds its recipes twice
+    static let random = ImportedRecordIDs(path: nil)
+
+    /// Always the same ids for the records of a bundled example file. Every device imports the examples itself,
+    /// and iCloud sync would show them once per device otherwise.
+    static func fixed(for url: URL) -> ImportedRecordIDs {
+        // the name has the example's number and language, e.g. "1en"
+        ImportedRecordIDs(path: url.deletingPathExtension().lastPathComponent)
+    }
+
+    /// the ids for the record at `index` in a list of this record
+    func child(in list: BackAppData.CodingKeys, at index: Int) -> ImportedRecordIDs {
+        ImportedRecordIDs(path: path.map { RecordPath.child(of: $0, in: list.rawValue, at: index) })
+    }
+
+    /// the id of this record; a new one every time if the ids are random
+    var id: RecordID {
+        path.map(RecordID.init(name:)) ?? RecordID()
+    }
 }
 
 private extension JSON {

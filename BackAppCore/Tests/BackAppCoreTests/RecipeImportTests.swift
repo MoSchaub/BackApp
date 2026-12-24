@@ -92,7 +92,7 @@ struct RecipeImportTests {
             #expect(step.temperature == nil)
         }
         // what the recipe's screen shows
-        let recipeId = try #require(recipe.id)
+        let recipeId = recipe.id
         _ = try #require(try appData.dbWriter.read { try appData.recipeInfo(recipeId: recipeId, db: $0) })
     }
 
@@ -126,7 +126,7 @@ struct RecipeImportTests {
         let recipe = try #require(appData.allRecipes.first)
         #expect(recipe.times == nil)
         #expect(recipe.timesForScaling == 1)
-        let recipeId = try #require(recipe.id)
+        let recipeId = recipe.id
         _ = try #require(try appData.dbWriter.read { try appData.recipeInfo(recipeId: recipeId, db: $0) })
     }
 

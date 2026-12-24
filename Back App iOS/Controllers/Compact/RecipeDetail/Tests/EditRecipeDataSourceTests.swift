@@ -19,7 +19,7 @@ import BakingRecipeStrings
 struct EditRecipeDataSourceTests {
 
     let appData: BackAppData
-    let recipeId: Int64
+    let recipeId: RecordID
     let sut: EditRecipeViewController
 
     /// recipe with the steps "Vorteig", "Hauptteig" and "Sauerteig" (substep of "Hauptteig"),
@@ -29,7 +29,7 @@ struct EditRecipeDataSourceTests {
 
         var recipe = Recipe(name: "Reorder", number: 0)
         appData.insert(&recipe)
-        recipeId = try #require(recipe.id)
+        recipeId = recipe.id
 
         var vorteig = Step(name: "Vorteig", recipeId: recipeId, number: 0)
         appData.insert(&vorteig)

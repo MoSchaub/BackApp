@@ -31,7 +31,7 @@ extension HostSceneTests {
         }
 
         /// id of the recipe iOS would reopen after terminating the app in the background
-        private var savedRecipeId: Int64? {
+        private var savedRecipeId: RecordID? {
             RecipeStateRestoration.recipeId(from: splitView.windowScene.userActivity)
         }
 
@@ -61,7 +61,7 @@ extension HostSceneTests {
         }
 
         /// shows the editor of a new recipe like the add button, returns its id
-        private func addRecipe() async throws -> Int64 {
+        private func addRecipe() async throws -> RecordID {
             try splitView.coordinator.showNewRecipe(from: splitView.recipeList)
             try await waitUntil { splitView.detailViewControllers.last is EditRecipeViewController }
             return try #require(try splitView.recipeList.shownRecipeId)
@@ -93,7 +93,7 @@ extension HostSceneTests {
         @Test func restoringABlankRecipeOpensItsEditorAgain() async throws {
             try await splitView.show(horizontalSizeClass: .regular)
             let blankRecipe = try splitView.appData.addBlankRecipe()
-            let blankRecipeId = try #require(blankRecipe.id)
+            let blankRecipeId = blankRecipe.id
 
             splitView.coordinator.restore(blankRecipe)
 

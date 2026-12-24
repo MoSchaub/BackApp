@@ -22,7 +22,7 @@ import BakingRecipeFoundation
 struct RecipeListSelectionTests {
 
     let appData: BackAppData
-    let recipeId: Int64
+    let recipeId: RecordID
     let sut: RecipeListViewController
     let splitViewController: BASplitViewController
     let window: UIWindow
@@ -32,7 +32,7 @@ struct RecipeListSelectionTests {
 
         var recipe = Recipe(name: "Selected", number: 0)
         appData.insert(&recipe)
-        recipeId = try #require(recipe.id)
+        recipeId = recipe.id
         var otherRecipe = Recipe(name: "Other", number: 1)
         appData.insert(&otherRecipe)
 
@@ -124,7 +124,7 @@ struct RecipeListSelectionTests {
     @Test func shownRecipeStaysSelectedAfterAnotherRecipeWasDeleted() async throws {
         var newRecipe = Recipe(name: "New", number: 2)
         appData.insert(&newRecipe)
-        let newRecipeId = try #require(newRecipe.id)
+        let newRecipeId = newRecipe.id
 
         try await show(horizontalSizeClass: .regular)
         try await waitUntil { recipeIndexPath != nil && sut.dataSource.indexPath(forRecipeId: newRecipeId) != nil }
@@ -141,12 +141,12 @@ struct RecipeListSelectionTests {
         #expect(selectedIndexPath == recipeIndexPath)
     }
 
-    /// the ids are only unique in one database, e.g. every test's database has a recipe with this id
+    /// different databases can have the same recipe, e.g. the bundled examples have fixed ids
     @Test func shownRecipeStaysSelectedAfterARecipeOfAnotherDatabaseWasDeleted() async throws {
         let otherAppData = try BackAppData(DatabaseQueue())
         var recipeWithSameId = Recipe(name: "Other database", number: 0)
+        recipeWithSameId.id = recipeId
         otherAppData.insert(&recipeWithSameId)
-        #expect(recipeWithSameId.id == recipeId)
 
         try await show(horizontalSizeClass: .regular)
         try await waitUntil { recipeIndexPath != nil }

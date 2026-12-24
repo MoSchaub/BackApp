@@ -13,7 +13,7 @@ class StepDetailViewController: BackAppVC {
     
     // MARK: - Properties
     
-    private let stepId: Int64
+    private let stepId: RecordID
     
     /// the step as last read from the database, still shown after the step was deleted
     /// while this screen is visible, e.g. when a discarded new step is removed
@@ -57,9 +57,9 @@ class StepDetailViewController: BackAppVC {
     
     // MARK: - Initalizers
     
-    init(stepId: Int64, appData: BackAppData) {
+    init(stepId: RecordID, appData: BackAppData) {
         self.stepId = stepId
-        var step = appData.record(with: stepId, of: Step.self) ?? Step(recipeId: 0, number: 0)
+        var step = appData.record(with: stepId, of: Step.self) ?? Step(recipeId: RecordID(), number: 0)
         step.id = stepId
         self.lastKnownStep = step
         super.init(appData: appData)
@@ -141,7 +141,7 @@ extension StepDetailViewController {
     }
     
     private func editButtonEnabled() -> Bool {
-        !appData.ingredients(with: step.id!).isEmpty || !appData.sortedSubsteps(for: step.id!).isEmpty
+        !appData.ingredients(with: step.id).isEmpty || !appData.sortedSubsteps(for: step.id).isEmpty
     }
     
 }
@@ -268,7 +268,7 @@ private extension StepDetailViewController {
     
     /// navigate to an ingredient with a given id
     /// - Note: if id is nil it creates a new one
-    private func navigateToIngredientDetail(id: Int64?) {
+    private func navigateToIngredientDetail(id: RecordID?) {
         
         let newNumber = (appData.ingredients(with: self.stepId).last?.number ?? -1) + 1
         
@@ -282,9 +282,8 @@ private extension StepDetailViewController {
             ingredient = existing
         } else {
             ingredient = Ingredient(stepId: self.stepId, name: "", amount: 0, type: .other, number: newNumber)
-            appData.insert(&ingredient)
-            // nothing was saved, e.g. the step was deleted in the meantime
-            guard ingredient.id != nil else { return }
+            // nothing is saved if e.g. the step was deleted in the meantime
+            guard appData.insert(&ingredient) else { return }
         }
         let vc = IngredientDetailViewController(ingredient: ingredient, appData: appData) { newValue in
             self.appData.update(newValue)
@@ -573,8 +572,8 @@ private extension StepDetailViewController {
         // notesTextFieldItem
         let notesItem = TextFieldItem(text: step.notes)
         
-        let ingredientItems = appData.ingredients(with: step.id!).map{ IngredientItem(ingredientId: $0.id!, name: $0.formattedName, detailLabel: $0.detailLabel(for: step, appData: appData)) }
-        let substepItems = appData.sortedSubsteps(for: step.id!).map { SubstepItem(stepId: $0.id!, name: $0.formattedName, detailLabel: Strings.substepDetail(mass: appData.totalFormattedMass(for: $0.id!), temperature: $0.formattedTemp(roomTemp: Standarts.roomTemp)))}
+        let ingredientItems = appData.ingredients(with: step.id).map{ IngredientItem(ingredientId: $0.id, name: $0.formattedName, detailLabel: $0.detailLabel(for: step, appData: appData)) }
+        let substepItems = appData.sortedSubsteps(for: step.id).map { SubstepItem(stepId: $0.id, name: $0.formattedName, detailLabel: Strings.substepDetail(mass: appData.totalFormattedMass(for: $0.id), temperature: $0.formattedTemp(roomTemp: Standarts.roomTemp)))}
         let addIngredientItem = DetailItem(name: Strings.addIngredient)
         
         // create the snapshot
@@ -723,14 +722,14 @@ fileprivate class StepDetailDataSource: UITableViewDiffableDataSource<StepDetail
     override func tableView(_ tableView: UITableView, moveRowAt sourceIndexPath: IndexPath, to destinationIndexPath: IndexPath) {
         guard (itemIdentifier(for: sourceIndexPath) as? IngredientItem) != nil else { updateList(); return }
         guard StepDetailSection.allCases[destinationIndexPath.section] == .ingredients else { updateList(); return }
-        let ingredients = appData.ingredients(with: step.id!)
-        let subCount = appData.sortedSubsteps(for: step.id!).count
+        let ingredients = appData.ingredients(with: step.id)
+        let subCount = appData.sortedSubsteps(for: step.id).count
         let destination = destinationIndexPath.row - subCount
         let source = sourceIndexPath.row - subCount
         guard destination < ingredients.count else { updateList(); return }
         guard ingredients.count > source else { updateList(); return }
         
-        appData.moveIngredient(with: step.id!, from: source, to: destination)
+        appData.moveIngredient(with: step.id, from: source, to: destination)
     }
     
     private func updateList() {

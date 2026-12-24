@@ -18,7 +18,7 @@ import GRDB
 ///   verifies this for free.
 @available(iOS 13, *)
 public protocol BakingRecipeRecord: Identifiable, Hashable, Codable, Sendable, MutablePersistableRecord, FetchableRecord {
-    var id: Int64? { get set }
+    var id: RecordID { get set }
     var name: String { get set }
     var number: Int {get set}
 }
