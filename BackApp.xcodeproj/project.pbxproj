@@ -21,6 +21,8 @@
 		8E5F3F1C2CB54A8200C74344 /* RecipeDetailViewTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E5F3F1B2CB54A8200C74344 /* RecipeDetailViewTest.swift */; };
 		8EB1DE1230BCB62B00062C39 /* RecipeStateRestorationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EB1DE1130BCB62B00062C39 /* RecipeStateRestorationTests.swift */; };
 		8EDE1E7130C1A00100A1B2C3 /* DeletedRecordTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EDE1E7030C1A00100A1B2C3 /* DeletedRecordTests.swift */; };
+		8EDE1EA130C1A00100A1B2C3 /* FlexibleDurationScreensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EDE1EA030C1A00100A1B2C3 /* FlexibleDurationScreensTests.swift */; };
+		8EDE1EA330C1A00100A1B2C3 /* AvoidedTimesViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EDE1EA230C1A00100A1B2C3 /* AvoidedTimesViewModelTests.swift */; };
 		8EDE1E9130C1A00100A1B2C3 /* StepDetailRowsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EDE1E9030C1A00100A1B2C3 /* StepDetailRowsTests.swift */; };
 		8EDE1E7330C1A00100A1B2C3 /* RecipeDetailPerformanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EDE1E7230C1A00100A1B2C3 /* RecipeDetailPerformanceTests.swift */; };
 		8E755EEB30B9DA45008B7340 /* EditRecipeDataSourceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E755EEA30B9DA45008B7340 /* EditRecipeDataSourceTests.swift */; };
@@ -162,6 +164,8 @@
 		8E5F3F1B2CB54A8200C74344 /* RecipeDetailViewTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeDetailViewTest.swift; sourceTree = "<group>"; };
 		8EB1DE1130BCB62B00062C39 /* RecipeStateRestorationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeStateRestorationTests.swift; sourceTree = "<group>"; };
 		8EDE1E7030C1A00100A1B2C3 /* DeletedRecordTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeletedRecordTests.swift; sourceTree = "<group>"; };
+		8EDE1EA030C1A00100A1B2C3 /* FlexibleDurationScreensTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlexibleDurationScreensTests.swift; sourceTree = "<group>"; };
+		8EDE1EA230C1A00100A1B2C3 /* AvoidedTimesViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvoidedTimesViewModelTests.swift; sourceTree = "<group>"; };
 		8EDE1E9030C1A00100A1B2C3 /* StepDetailRowsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepDetailRowsTests.swift; sourceTree = "<group>"; };
 		8EDE1E7230C1A00100A1B2C3 /* RecipeDetailPerformanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeDetailPerformanceTests.swift; sourceTree = "<group>"; };
 		8E755EEA30B9DA45008B7340 /* EditRecipeDataSourceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditRecipeDataSourceTests.swift; sourceTree = "<group>"; };
@@ -323,6 +327,7 @@
 				8E5F3F1B2CB54A8200C74344 /* RecipeDetailViewTest.swift */,
 				8EB1DE1130BCB62B00062C39 /* RecipeStateRestorationTests.swift */,
 				8EDE1E7030C1A00100A1B2C3 /* DeletedRecordTests.swift */,
+				8EDE1EA030C1A00100A1B2C3 /* FlexibleDurationScreensTests.swift */,
 				8EDE1E9030C1A00100A1B2C3 /* StepDetailRowsTests.swift */,
 				8EDE1E7230C1A00100A1B2C3 /* RecipeDetailPerformanceTests.swift */,
 				8E755EEA30B9DA45008B7340 /* EditRecipeDataSourceTests.swift */,
@@ -577,6 +582,7 @@
 			isa = PBXGroup;
 			children = (
 				B146080569EA85B8D5AEA681 /* AvoidedTimesView.swift */,
+				8EDE1EA230C1A00100A1B2C3 /* AvoidedTimesViewModelTests.swift */,
 				4CC990DD629565E8599FAB20 /* AvoidedTimesViewModel.swift */,
 			);
 			path = AvoidedTimes;
@@ -814,6 +820,8 @@
 				8E5F3F1C2CB54A8200C74344 /* RecipeDetailViewTest.swift in Sources */,
 				8EB1DE1230BCB62B00062C39 /* RecipeStateRestorationTests.swift in Sources */,
 				8EDE1E7130C1A00100A1B2C3 /* DeletedRecordTests.swift in Sources */,
+				8EDE1EA130C1A00100A1B2C3 /* FlexibleDurationScreensTests.swift in Sources */,
+				8EDE1EA330C1A00100A1B2C3 /* AvoidedTimesViewModelTests.swift in Sources */,
 				8EDE1E9130C1A00100A1B2C3 /* StepDetailRowsTests.swift in Sources */,
 				8EDE1E7330C1A00100A1B2C3 /* RecipeDetailPerformanceTests.swift in Sources */,
 				8E5F3F1A2CB4334A00C74344 /* EditRecipeViewTest.swift in Sources */,

@@ -124,4 +124,66 @@ struct AvoidedTimeWindowsTests {
             #expect(after.entries[stepId]?.duration == TimeInterval(4 * 3600))
         }
     }
+
+    @Test("The cached schedule is recalculated when the times to avoid change")
+    func cacheFollowsTimes() throws {
+        try withStoredData {
+            let appData = BackAppData.empty()
+            let (recipeId, flexible) = try insertFlexibleRecipe(into: appData)
+            let stepId = try #require(flexible.id)
+            Standarts.adjustsFlexibleSteps = true
+
+            Standarts.avoidedTimeWindows = []
+            #expect(appData.schedule(for: recipeId)?.entries[stepId]?.isAdjusted == false)
+            Standarts.avoidedTimeWindows = [.night]
+            #expect(appData.schedule(for: recipeId)?.entries[stepId]?.isAdjusted == true)
+        }
+    }
+
+    @Test("A recipe that doesn't exist has no schedule")
+    func missingRecipe() {
+        let appData = BackAppData.empty()
+        #expect(appData.schedule(for: 1) == nil)
+        #expect(appData.scheduledSteps(for: 1).isEmpty)
+    }
+
+    @Test("Steps and the shared text follow the order in which the adjusted steps start")
+    func orderOfAdjustedSteps() throws {
+        try withStoredData {
+            let appData = BackAppData.empty()
+            var recipe = Recipe(name: "Brot", number: 0)
+            recipe.date = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 29, hour: 12)))
+            recipe.inverted = true
+            appData.insert(&recipe)
+            let recipeId = try #require(recipe.id)
+            var dough = Step(name: "Hauptteig", duration: 3600, recipeId: recipeId, number: 0)
+            appData.insert(&dough)
+            var fixed = Step(name: "Poolish", duration: 2 * 3600, recipeId: recipeId, number: 1)
+            fixed.superStepId = dough.id
+            appData.insert(&fixed)
+            var flexible = Step(name: "Sauerteig", duration: 3 * 3600, recipeId: recipeId, number: 2)
+            flexible.superStepId = dough.id
+            flexible.setDuration(3600, .shortest)
+            appData.insert(&flexible)
+
+            /// the names of the steps in the order the shared text describes them, each with its start
+            func namesInText() -> [String] {
+                let lines = appData.text(for: recipeId, roomTemp: 20, scaleFactor: 1, kneadingHeating: 0).components(separatedBy: "\n")
+                return lines.dropFirst().compactMap { line in
+                    ["Hauptteig", "Poolish", "Sauerteig"].first { line.hasPrefix($0) }
+                }
+            }
+
+            // the sourdough starts at 8:00, the poolish at 9:00
+            Standarts.adjustsFlexibleSteps = true
+            Standarts.avoidedTimeWindows = []
+            #expect(appData.scheduledSteps(for: recipeId).map(\.name) == ["Sauerteig", "Poolish", "Hauptteig"])
+            #expect(namesInText() == ["Sauerteig", "Poolish", "Hauptteig"])
+
+            // to avoid 7:30 to 9:30, the sourdough starts at 9:30, after the poolish
+            Standarts.avoidedTimeWindows = [TimeWindow(startMinute: 7 * 60 + 30, endMinute: 9 * 60 + 30)]
+            #expect(appData.scheduledSteps(for: recipeId).map(\.name) == ["Poolish", "Sauerteig", "Hauptteig"])
+            #expect(namesInText() == ["Poolish", "Sauerteig", "Hauptteig"])
+        }
+    }
 }
