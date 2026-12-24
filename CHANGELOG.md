@@ -19,7 +19,7 @@
 
 ### Under the hood
 
-- Preparation for iCloud sync, without a visible change: the packages use Swift tools 6.0 and SQLiteData, the models are also `@Table`s, table rows have text ids, and records with the same number keep a stable order. The first build in Xcode asks to trust the packages' macros.
+- Preparation for iCloud sync, without a visible change: the packages use Swift tools 6.0 and SQLiteData, the models are also `@Table`s, table rows have text ids, and records with the same number keep a stable order. The first build in Xcode asks to trust the packages' macros. On GitHub and Xcode Cloud, where nobody can do that, the check is skipped.
 - Concurrency cleanup from a swift-lead review: no global mutable import state, notifications posted on main after writes, read-only work in read transactions, `ThemeManager` on the main actor and `static let` constants in preparation for Swift 6. (#84)
 - The App Store screenshot workflow uploads the iPhone Duo screenshots: the 6 most important screens of both displays in its single App Store Connect display type. It can also list the screenshot sets App Store Connect already has. (#76)
 
