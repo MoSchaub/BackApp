@@ -143,7 +143,7 @@ struct RecipeImportTests {
         let bundle = try #require(Bundle(url: directory))
         let alerts = AlertCounter(directoryName: directory.lastPathComponent)
 
-        BackAppData.importBundledExampleRecipes(into: appData, bundle: bundle)
+        #expect(BackAppData.importBundledExampleRecipes(into: appData, bundle: bundle) == 2)
 
         // no waiting: launch arguments like -reset delete the recipes right after this
         #expect(appData.allRecipes.map(\.name).sorted() == ["Example 1", "Example 2"])

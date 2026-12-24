@@ -68,10 +68,11 @@ extension BackAppData {
             
             // adds the bundled example recipes for new users in their language (falls back to english)
             if Standarts.newUser, appData.allRecipes.isEmpty {
-                // only mark the user as known once the examples are stored, so an interrupted
-                // first launch imports them again
-                importBundledExampleRecipes(into: appData)
-                Standarts.newUser = false
+                // only mark the user as known once examples are stored, so the next launch
+                // tries again if nothing could be saved, e.g. because the device is full
+                if importBundledExampleRecipes(into: appData) > 0 {
+                    Standarts.newUser = false
+                }
             }
 
             // Support for tests: delete the database if requested
@@ -140,16 +141,20 @@ extension BackAppData {
     ///
     /// Synchronous, so the examples are stored before setup continues (e.g. before `-reset` deletes all recipes),
     /// and without the alert `open(_:)` shows, because the user didn't ask for this import.
-    static func importBundledExampleRecipes(into appData: BackAppData, bundle: Bundle = .main) {
+    /// - Returns: the number of imported recipes, 0 if none could be read or saved
+    @discardableResult
+    static func importBundledExampleRecipes(into appData: BackAppData, bundle: Bundle = .main) -> Int {
         let preferred = bundle.preferredLocalizations.first ?? "en"
         var urls = bundledExampleRecipeURLs(for: preferred, in: bundle)
         if urls.isEmpty {
             urls = bundledExampleRecipeURLs(for: "en", in: bundle)
         }
+        var importedCount = 0
         for url in urls {
             guard let data = try? Data(contentsOf: url) else { continue }
-            appData.importData(data)
+            importedCount += appData.importData(data) ?? 0
         }
+        return importedCount
     }
 
     /// Creates an empty database for SwiftUI previews and other testing purposes
