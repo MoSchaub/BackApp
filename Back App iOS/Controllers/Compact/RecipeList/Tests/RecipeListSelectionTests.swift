@@ -16,8 +16,7 @@ import BakingRecipeFoundation
 /// Uses its own in-memory database: the other app tests reset the shared database
 /// with `BackAppData.shared(includeTestingRecipe:)` while these tests wait for the list.
 ///
-/// Serialized: deleting a recipe posts `homeShouldPopSplitVC` with its id to every list,
-/// and the recipes of all tests have the same ids in their own databases.
+/// Serialized: every test shows its split view in a window on the same screen.
 @MainActor
 @Suite(.serialized)
 struct RecipeListSelectionTests {
@@ -138,6 +137,25 @@ struct RecipeListSelectionTests {
         // the notification about the deletion is handled asynchronously on the main queue
         await HostSceneTests.drainMainQueue()
         #expect(!showsNewRecipe())
+        #expect(sut.shownRecipeId == recipeId)
+        #expect(selectedIndexPath == recipeIndexPath)
+    }
+
+    /// the ids are only unique in one database, e.g. every test's database has a recipe with this id
+    @Test func shownRecipeStaysSelectedAfterARecipeOfAnotherDatabaseWasDeleted() async throws {
+        let otherAppData = try BackAppData(DatabaseQueue())
+        var recipeWithSameId = Recipe(name: "Other database", number: 0)
+        otherAppData.insert(&recipeWithSameId)
+        #expect(recipeWithSameId.id == recipeId)
+
+        try await show(horizontalSizeClass: .regular)
+        try await waitUntil { recipeIndexPath != nil }
+        sut.setShownRecipe(id: recipeId)
+
+        otherAppData.delete(recipeWithSameId)
+
+        // the notification about the deletion is handled asynchronously on the main queue
+        await HostSceneTests.drainMainQueue()
         #expect(sut.shownRecipeId == recipeId)
         #expect(selectedIndexPath == recipeIndexPath)
     }

@@ -55,7 +55,7 @@ extension RecipeListCoordinator: RecipeListViewDelegate {
                 }
             } else {
                 // otherwise we need to pop the detail viewController
-                NotificationCenter.default.post(name: .homeShouldPopSplitVC, object: nil)
+                NotificationCenter.default.post(name: .homeShouldPopSplitVC, object: self.delegate.appData.database)
             }
         }
     }
