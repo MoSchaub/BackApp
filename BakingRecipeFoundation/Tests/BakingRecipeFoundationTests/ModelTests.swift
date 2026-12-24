@@ -278,6 +278,20 @@ struct IngredientModelTests {
         #expect(ingredient.type == expected)
     }
 
+    @Test("Renaming keeps the type \"other liquid\" for names of liquids", arguments: ["Milk", "Milch", "Lait"])
+    func renamingKeepsOtherLiquid(name: String) {
+        var ingredient = Ingredient(stepId: 0, type: .otherLiquid, number: 0)
+        ingredient.name = name
+        #expect(ingredient.type == .otherLiquid)
+    }
+
+    @Test("Setting the same name again keeps the picked type", arguments: ["Flour", "Mehl", "Farine"])
+    func sameNameKeepsType(name: String) {
+        var ingredient = Ingredient(stepId: 0, name: name, type: .other, number: 0)
+        ingredient.name = name
+        #expect(ingredient.type == .other)
+    }
+
     @Test(
         "Renaming detects flour and liquids from German names",
         .enabled(if: mainBundleLanguage == "de", "Detection uses the main bundle's language"),

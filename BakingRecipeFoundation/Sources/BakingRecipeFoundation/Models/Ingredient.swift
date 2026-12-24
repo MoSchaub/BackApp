@@ -66,6 +66,8 @@ public struct Ingredient: BakingRecipeRecord {
     ///- NOTE: Should only be used when the name is modified. Use formattedNameInstead
     public var name: String {
         didSet {
+            // the text field also reports the unchanged name when editing ends, that mustn't replace a type the user picked
+            guard name != oldValue else { return }
             autoDetectIngredientType()
         }
     }
@@ -115,7 +117,10 @@ private extension Ingredient {
             
             for bulkLiquidString in bulkLiquidStrings {
                 if self.name.contains(bulkLiquidString) {
-                    self.type = .bulkLiquid
+                    // "other liquid" is only ever picked by the user, for just these names, e.g. milk
+                    if self.type != .otherLiquid {
+                        self.type = .bulkLiquid
+                    }
                     return
                 }
             }

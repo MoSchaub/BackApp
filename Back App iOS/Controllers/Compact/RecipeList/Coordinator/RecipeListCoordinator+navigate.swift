@@ -47,7 +47,7 @@ extension RecipeListCoordinator {
     private func makeSchedule(for recipe: Recipe, times: Decimal) -> [UIViewController] {
         guard let recipeBinding = try? delegate.appData.recordBinding(for: recipe) else { return [] }
         return [
-            ScheduleFormViewController(recipe: recipeBinding, appData: delegate.appData, keepsDate: true),
+            ScheduleFormViewController(recipe: recipeBinding, appData: delegate.appData, restoredTimes: times),
             ScheduleViewController(recipe: recipe, roomTemp: Standarts.roomTemp, times: times, appData: delegate.appData)
         ]
     }

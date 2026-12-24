@@ -17,8 +17,8 @@ class ScheduleViewController: UITableViewController {
     /// scene that saves this schedule for state restoration while it is shown
     private weak var restorationScene: UIScene?
 
-    /// whether the recipe's screen is below this one, it isn't when the schedule was started from the recipe list
-    private var isAboveRecipeScreen = false
+    /// the navigation controller this schedule was shown in, still known after going back
+    private weak var shownNavigationController: UINavigationController?
     
     private lazy var dataSource = makeDataSource()
     
@@ -60,7 +60,7 @@ extension ScheduleViewController {
         // remember this schedule, so iOS reopens it after terminating the app in the background;
         // its start or end is saved with the recipe
         guard let recipeId = recipe.id else { return }
-        isAboveRecipeScreen = navigationController?.viewControllers.contains { $0 is RecipeDetailViewController } ?? false
+        shownNavigationController = navigationController
         restorationScene = view.window?.windowScene
         restorationScene?.userActivity = RecipeStateRestoration.activity(forScheduleOf: recipeId, times: times ?? 1)
     }
@@ -68,11 +68,17 @@ extension ScheduleViewController {
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
 
-        // only forget the schedule when going back
-        guard isMovingFromParent, let recipeId = recipe.id,
+        // only forget the schedule when leaving it; going back to the recipe list at once can remove
+        // the whole navigation controller, since the recipe's screens are wrapped in their own
+        let isLeavingRecipe = shownNavigationController?.isMovingFromParent == true
+            || shownNavigationController?.isBeingDismissed == true
+        guard isMovingFromParent || isLeavingRecipe, let recipeId = recipe.id,
               RecipeStateRestoration.recipeId(from: restorationScene?.userActivity) == recipeId
         else { return }
-        restorationScene?.userActivity = isAboveRecipeScreen ? RecipeStateRestoration.activity(for: recipeId) : nil
+        // the recipe's screen isn't there when the schedule was started from the recipe list
+        let showsRecipe = !isLeavingRecipe
+            && shownNavigationController?.viewControllers.contains { $0 is RecipeDetailViewController } == true
+        restorationScene?.userActivity = showsRecipe ? RecipeStateRestoration.activity(for: recipeId) : nil
     }
 }
 

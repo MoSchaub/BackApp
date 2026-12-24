@@ -15,15 +15,19 @@ class ScheduleFormViewController: BackAppVC {
 
     private(set) lazy var dataSource = makeDataSource()
 
-    /// - Parameter keepsDate: whether to keep the recipe's date for a schedule that is opened again, instead of starting now
-    init(recipe: Binding<Recipe>, appData: BackAppData, keepsDate: Bool = false) {
+    /// - Parameter restoredTimes: the number of pieces entered before, if a schedule made with this form is opened again;
+    ///   the form then also keeps the recipe's date instead of starting now
+    init(recipe: Binding<Recipe>, appData: BackAppData, restoredTimes: Decimal? = nil) {
         self._recipe = recipe
-        self.times = recipe.wrappedValue.times
+        self.times = restoredTimes ?? recipe.wrappedValue.times
         super.init(appData: appData)
 
-        //set date to now
-        if !keepsDate {
+        if restoredTimes == nil {
+            //set date to now
             self.recipe.date = Date()
+        } else {
+            // the user only sees this form when returning from the schedule
+            self.hasDisappeared = true
         }
     }
 
@@ -102,6 +106,10 @@ internal extension ScheduleFormViewController {
         ) { (tableView, indexPath, item) -> UITableViewCell? in
             if item is TimesItem, let cell = tableView.dequeueReusableCell(withIdentifier: "times", for: indexPath) as? DecimalCell {
                 cell.delegate = self
+                if self.hasDisappeared {
+                    // show what the schedule was made with
+                    cell.showStandardValue()
+                }
                 return cell
             } else if let item = item as? DateItem {
                 return DatePickerCell(date: Binding(get: {
@@ -161,7 +169,11 @@ extension ScheduleFormViewController: DecimalCellDelegate {
     }
     
     func standardValue(in cell: DecimalCell) -> Decimal {
-        self.recipe.timesForScaling
+        // the entered value if there is one: leaving the field empty doesn't change it
+        if let times, times > 0 {
+            return times
+        }
+        return self.recipe.timesForScaling
     }
     
 }

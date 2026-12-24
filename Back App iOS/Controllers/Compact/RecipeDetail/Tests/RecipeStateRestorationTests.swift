@@ -151,6 +151,21 @@ extension HostSceneTests {
             try await waitUntil { savedScheduleTimes == nil }
             #expect(savedScheduleTimes == nil)
             #expect(savedRecipeId == recipe.id)
+            // the form still has the pieces of the schedule
+            let form = try #require(splitView.detailViewControllers.last as? ScheduleFormViewController)
+            #expect(form.times == 2)
+        }
+
+        /// like choosing the list in the menu of the back button
+        @Test func leavingTheScheduleForTheListForgetsTheRecipe() async throws {
+            try await splitView.show(horizontalSizeClass: .compact)
+            splitView.coordinator.restore(recipe, scheduleTimes: 2)
+            try await waitUntil { savedScheduleTimes != nil }
+
+            splitView.navigationController.popToRootViewController(animated: true)
+
+            try await waitUntil { savedRecipeId == nil }
+            #expect(savedRecipeId == nil)
         }
     }
 }
