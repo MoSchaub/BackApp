@@ -11,4 +11,9 @@ public enum RecordPath {
     public static func child(of parent: String, in list: String, at index: Int) -> String {
         "\(parent)/\(list)/\(index)"
     }
+
+    /// describes a text that should be the id of a record but isn't
+    public static func invalidID(_ string: String) -> String {
+        "Invalid UUID string: \(string)"
+    }
 }

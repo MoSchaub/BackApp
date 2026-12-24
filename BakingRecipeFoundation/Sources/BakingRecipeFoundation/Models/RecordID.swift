@@ -4,6 +4,7 @@
 
 import CryptoKit
 import Foundation
+import BakingRecipeStrings
 import GRDB
 import SQLiteData
 
@@ -59,7 +60,7 @@ extension RecordID: Codable {
         let container = try decoder.singleValueContainer()
         let string = try container.decode(String.self)
         guard let id = RecordID(uuidString: string) else {
-            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Invalid UUID string: \(string)")
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: RecordPath.invalidID(string))
         }
         self = id
     }
