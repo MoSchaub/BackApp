@@ -49,11 +49,30 @@ private func waitUntil(timeout: TimeInterval = 5, _ condition: () -> Bool) async
 
 @MainActor
 private func show(_ viewController: UIViewController) -> UIWindow {
-    let window = UIWindow(frame: UIScreen.main.bounds)
+    // high enough for all rows, whatever the device and text size are
+    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 2000))
     window.rootViewController = UINavigationController(rootViewController: viewController)
     window.makeKeyAndVisible()
     window.layoutIfNeeded()
     return window
+}
+
+/// Shows a new screen, hides it again and waits until it is released.
+/// - Returns: whether nothing holds the screen anymore
+@MainActor
+private func isReleasedAfterShowing<Screen: UITableViewController>(rows: Int, _ make: () throws -> Screen) async throws -> Bool {
+    weak var screen: Screen?
+    try autoreleasepool {
+        let sut = try make()
+        screen = sut
+        let window = show(sut)
+        // all kinds of rows must be built, since each of them could hold the screen
+        #expect(sut.tableView.visibleCells.count == rows)
+        window.isHidden = true
+        window.rootViewController = nil
+    }
+    try await waitUntil { screen == nil }
+    return screen == nil
 }
 
 @MainActor
@@ -260,6 +279,14 @@ extension AvoidedTimesScreenTests {
             #expect(stepNames == ["Sourdough", "Poolish", "Dough"])
             #expect(footerText == nil)
         }
+
+        @Test("A closed schedule is released")
+        func release() async throws {
+            let isReleased = try await isReleasedAfterShowing(rows: 3) {
+                ScheduleViewController(recipe: sut.recipe, roomTemp: 20, times: 1, appData: sut.appData)
+            }
+            #expect(isReleased)
+        }
     }
 }
 
@@ -322,6 +349,43 @@ extension AvoidedTimesScreenTests {
             Standarts.avoidedTimeWindows = []
             try await waitUntil { sut.dataSource.snapshot().numberOfSections == 2 }
             #expect(sut.dataSource.snapshot().itemIdentifiers.map(\.id) == otherRows)
+        }
+
+        @Test("The entered quantity, date and choice between start and end are used")
+        func enteredValues() throws {
+            let sut = try makeSUT()
+            let window = show(sut)
+            defer { window.isHidden = true }
+            func cell(row: Int, section: Int) throws -> UITableViewCell {
+                try #require(sut.tableView.cellForRow(at: IndexPath(row: row, section: section)))
+            }
+            func storedRecipe() throws -> Recipe { try #require(sut.appData.allRecipes.first) }
+            func dateHeader() -> String? { sut.dataSource.tableView(sut.tableView, titleForHeaderInSection: 1) }
+
+            let textField = try #require(try cell(row: 0, section: 0).subviews.compactMap { $0 as? UITextField }.first)
+            textField.text = "3"
+            textField.sendActions(for: .editingDidEnd)
+            #expect(sut.times == 3)
+
+            let date = try #require(Calendar.current.date(from: DateComponents(year: 2026, month: 11, day: 29, hour: 12)))
+            let datePicker = try #require(try cell(row: 0, section: 1) as? DatePickerCell).datePicker
+            datePicker.date = date
+            datePicker.sendActions(for: .valueChanged)
+            #expect(try storedRecipe().date == date)
+
+            #expect(dateHeader() == Strings.startDate)
+            let startOrEnd = try #require(try cell(row: 1, section: 1).subviews.compactMap { $0 as? UISegmentedControl }.first)
+            startOrEnd.selectedSegmentIndex = 1
+            startOrEnd.sendActions(for: .valueChanged)
+            #expect(try storedRecipe().inverted)
+            #expect(dateHeader() == Strings.endDate)
+        }
+
+        @Test("A closed form is released")
+        func release() async throws {
+            Standarts.avoidedTimeWindows = [lunch]
+            let isReleased = try await isReleasedAfterShowing(rows: 4) { try makeSUT() }
+            #expect(isReleased)
         }
     }
 }

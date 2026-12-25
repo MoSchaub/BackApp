@@ -121,19 +121,21 @@ private extension ScheduleFormViewController {
 internal extension ScheduleFormViewController {
     //create the cells
     private func makeDataSource() -> UITableViewDiffableDataSource<ScheduleFormSection, Item> {
+        // weak: the data source is owned by this view controller
         ScheduleFormDataSource(
-            inverted: Binding(get: {self.recipe.inverted}, set: { _ in}),
+            inverted: Binding(get: { [weak self] in self?.recipe.inverted ?? false }, set: { _ in}),
             tableView: tableView
-        ) { (tableView, indexPath, item) -> UITableViewCell? in
+        ) { [weak self] (tableView, indexPath, item) -> UITableViewCell? in
+            guard let self else { return nil }
             if item is TimesItem, let cell = tableView.dequeueReusableCell(withIdentifier: "times", for: indexPath) as? DecimalCell {
                 cell.delegate = self
                 return cell
             } else if let item = item as? DateItem {
                 return DatePickerCell(date: Binding(get: {
                     return item.date
-                }, set: { (newDate) in
+                }, set: { [weak self] (newDate) in
                     item.date = newDate
-                    self.recipe.date = newDate
+                    self?.recipe.date = newDate
                 }), reuseIdentifier: "datePicker")
             } else if let item = item as? RoleDetailItem<ScheduleFormSection>, item.role == .avoidTimes,
                       let cell = tableView.dequeueReusableCell(withIdentifier: Strings.adjustFlexibleStepsCell, for: indexPath) as? SubtitleSwitchCell {
