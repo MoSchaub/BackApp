@@ -20,10 +20,21 @@ public extension Notification.Name {
     /// posted on the main queue when an import finished; `object` is the opened url,
     /// the alert's text is in `userInfo` under `BackAppData.AlertUserInfoKey.title` and `.message`
     static let alertShouldBePresented = Self.init(rawValue: "alertShouldBePresented")
+    /// the object is the `BackAppData.database` whose recipe is no longer shown, the id of a deleted recipe is in `userInfo`
+    /// under `BackAppData.DeletedRecipeUserInfoKey.id`; without an id the shown recipe is closed whichever it is
     static let homeShouldPopSplitVC = Self.init("homeShouldPopSplitVC")
 }
 
 public extension BackAppData {
+    /// identifies the database this value uses, e.g. as the object of notifications about its recipes
+    var database: AnyObject { dbWriter }
+
+    /// key of the `userInfo` of `.homeShouldPopSplitVC`
+    enum DeletedRecipeUserInfoKey {
+        /// the id of the deleted recipe, an `Int64`
+        case id
+    }
+
     /// keys of the `userInfo` of `.alertShouldBePresented`, both values are `String`s
     enum AlertUserInfoKey {
         /// the title of the alert
@@ -34,7 +45,7 @@ public extension BackAppData {
 }
 
 extension BackAppData {
-    /// Runs the imports of `open(_:)` one after another, e.g. the example recipes on first launch,
+    /// Runs the imports of `open(_:)` one after another, e.g. when several files are opened at once,
     /// so their outcomes and notifications can't interleave.
     static let importQueue = DispatchQueue(label: "BackAppData.import", qos: .utility)
 
@@ -59,8 +70,7 @@ public extension BackAppData {
     /// Always posts `.alertShouldBePresented` on the main queue (with `url` as the object and the alert's
     /// title and message in `userInfo`, see `AlertUserInfoKey`) so the user learns whether the import worked,
     /// including when the file could not be read.
-    /// - Parameter completion: called on the main queue after the notifications were posted
-    func open(_ url: URL, completion: (() -> Void)? = nil) {
+    func open(_ url: URL) {
         BackAppData.importQueue.async {
             let title: String
             let message: String
@@ -87,7 +97,6 @@ public extension BackAppData {
                     AlertUserInfoKey.title: title,
                     AlertUserInfoKey.message: message
                 ])
-                completion?()
             }
         }
     }

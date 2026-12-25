@@ -222,14 +222,14 @@ final class Back_App_iOSUITests: BackAppUITestCase {
     /// A step can't be dropped on the add step row, it ends up as the last step instead.
     func testDroppingStepOnAddStepRowIsRejected() throws {
         openExampleRecipeInEditMode()
-        let headerFrame = editStepsButton.frame
+        let headerPosition = editStepsButton.frame.minY
 
         drag("Mischen", onto: addStepCell)
 
         assertStepOrder(["Backen", "Mischen"])
         assertInEditMode()
-        // the table didn't jump
-        XCTAssertEqual(editStepsButton.frame, headerFrame)
+        // the table didn't jump, the position is only rounded differently
+        XCTAssertEqual(editStepsButton.frame.minY, headerPosition, accuracy: 0.5)
     }
 
     /// The add step row is shown, but disabled while reordering.
@@ -304,11 +304,27 @@ final class Back_App_iOSUITests: BackAppUITestCase {
     /// Scrolls the steps section to the top of the screen, so all step rows can be dragged on small screens.
     /// Drags on the header title, next to the Edit/Done button, so the button isn't triggered.
     private func showEditStepsButton() {
+        assertExists(nameTextField)
+        // the table only creates the header once it is near the screen, on an iPhone SE it starts below the bottom edge;
+        // it can exist before it is visible above the toolbar
+        for _ in 0..<5 where !(editStepsButton.exists && editStepsButton.isHittable) {
+            scrollDetailUp()
+        }
         assertExists(editStepsButton)
+        XCTAssertTrue(editStepsButton.isHittable, "the steps header is not visible")
         let header = editStepsButton.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: -150, dy: 0))
         let top = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: 120))
         header.press(forDuration: 0.05, thenDragTo: top, withVelocity: .slow, thenHoldForDuration: 0.3)
         XCTAssertTrue(editStepsButton.isHittable)
+    }
+
+    /// Drags the current screen up by a third of its height, without the momentum of a swipe.
+    /// Starts right of the middle, because in the split view the recipe list is on the left.
+    private func scrollDetailUp() {
+        let window = app.windows.firstMatch
+        let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.7))
+        let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.7 - 1.0 / 3))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
     }
 
     /// The reorder control of a step row; its label starts with "Reorder" and the step's text.

@@ -14,8 +14,7 @@ import BakingRecipeFoundation
 /// is removed, or a recipe is deleted in the list beside it in the split view. It mustn't crash then,
 /// like the step screen did in 1.3 when it set its title.
 ///
-/// Uses its own in-memory database and deletes the rows directly: deleting a recipe through `BackAppData`
-/// posts `homeShouldPopSplitVC` with its id, which would reach the lists of other tests.
+/// Uses its own in-memory database and deletes the rows directly, so only the screen itself reacts to it.
 @MainActor
 struct DeletedRecordTests {
 

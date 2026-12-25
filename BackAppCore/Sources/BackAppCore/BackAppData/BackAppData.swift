@@ -173,8 +173,10 @@ public extension BackAppData {
         }
 
         if let recipe = record as? Recipe {
-            //dissmiss splitVC if it shows the deleted recipe, the object is the id of the deleted recipe
-            BackAppData.postOnMain(.homeShouldPopSplitVC, object: recipe.id)
+            // dismiss splitVC if it shows the deleted recipe of this database:
+            // a recipe of another one can have the same id
+            BackAppData.postOnMain(.homeShouldPopSplitVC, object: database,
+                                   userInfo: recipe.id.map { [DeletedRecipeUserInfoKey.id: $0] })
         }
     }
 
