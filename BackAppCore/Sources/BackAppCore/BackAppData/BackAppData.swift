@@ -37,6 +37,9 @@ public struct BackAppData: Sendable {
     ///
     /// See https://github.com/groue/GRDB.swift/blob/master/README.md#database-connections
     public let dbWriter: DatabaseWriter
+
+    /// the last calculated schedule, see `schedule(for:)`
+    let scheduleCache = ScheduleCache()
     
     /// The DatabaseMigrator that defines the database schema.
     ///
@@ -93,6 +96,14 @@ public struct BackAppData: Sendable {
             try db.alter(table: "Step", body: { alteration in
                 alteration.add(column: Step.Columns.endTemp.name, .double)
             })
+        }
+
+        // fourth migration: flexible step durations
+        migrator.registerMigration("v4") { db in
+            try db.alter(table: "Step") { t in
+                t.add(column: Step.Columns.minDuration.name, .double)
+                t.add(column: Step.Columns.maxDuration.name, .double)
+            }
         }
 
 

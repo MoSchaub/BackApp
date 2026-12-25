@@ -23,6 +23,8 @@ public struct UserDefaultsWrapper<T> {
         case kneadingHeating
         case theme
         case newUser
+        case avoidedTimeWindows
+        case adjustsFlexibleSteps
     }
     
     private let key: Key

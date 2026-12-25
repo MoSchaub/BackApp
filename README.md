@@ -18,6 +18,7 @@ BackApp keeps your bread recipes in one place and turns them into a plan for bak
 
 ### Plan your baking day
 - Choose when you want to start, or when the bread should be done, and BackApp works out the date and time of every step.
+- Give steps a flexible duration, like 2 to 4 hours for the bulk fermentation, and set times you don't want to bake, like the night. BackApp then makes flexible steps shorter or longer so no step starts during those times.
 - Scale a recipe to the number of loaves or rolls you want to bake. For example, make 2 baguettes from a recipe written for 10.
 - Share the finished schedule as text.
 

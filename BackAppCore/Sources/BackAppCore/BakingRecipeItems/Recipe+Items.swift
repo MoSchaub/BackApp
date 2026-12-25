@@ -46,9 +46,4 @@ public extension Recipe {
         }
         return steps.map({ StepItem(step: $0)})
     }
-
-    /// items for all steps in right order
-    func allReoderedStepItems(appData: BackAppData) -> [StepItem] {
-        appData.reorderedSteps(for: self.id!).map{ StepItem(step: $0) }
-    }
 }

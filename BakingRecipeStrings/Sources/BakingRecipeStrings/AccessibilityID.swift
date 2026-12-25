@@ -36,6 +36,8 @@ public enum AccessibilityID {
 
     /// The OK button that creates the schedule (iOS 26 shows it as a checkmark labelled "Done")
     public static let confirmScheduleButton = "confirmScheduleButton"
+    /// The switch in the schedule form that adjusts flexible steps to avoid the times to avoid
+    public static let adjustFlexibleStepsSwitch = "adjustFlexibleStepsSwitch"
 
     // MARK: Edit recipe
 
@@ -48,6 +50,12 @@ public enum AccessibilityID {
 
     public static let stepDurationCell = "stepDurationCell"
     public static let stepDurationPicker = "stepDurationPicker"
+    /// The switch row that makes a step's duration flexible
+    public static let flexibleDurationSwitch = "flexibleDurationSwitch"
+    public static let shortestDurationCell = "shortestDurationCell"
+    public static let shortestDurationPicker = "shortestDurationPicker"
+    public static let longestDurationCell = "longestDurationCell"
+    public static let longestDurationPicker = "longestDurationPicker"
     public static let addIngredientCell = "addIngredientCell"
 
     // MARK: Ingredient detail
@@ -66,4 +74,7 @@ public enum AccessibilityID {
     public static let closeSettingsButton = "closeSettingsButton"
     public static let roomTemperatureCell = "roomTemperatureCell"
     public static let aboutCell = "aboutCell"
+    /// The settings row that opens the times to avoid
+    public static let avoidedTimesCell = "avoidedTimesCell"
+    public static let addAvoidedTimeButton = "addAvoidedTimeButton"
 }

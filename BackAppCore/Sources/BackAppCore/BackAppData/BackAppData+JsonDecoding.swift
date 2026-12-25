@@ -182,6 +182,14 @@ public extension BackAppData {
         if let notes = json[CodingKeys.notes.rawValue].string {
             step.notes = notes
         }
+
+        // flexible duration. Files from older versions don't have these keys, so their steps keep a fixed duration.
+        if let minDuration = json[CodingKeys.minDuration.rawValue].importableDouble(in: 0...JSON.maximumDuration), minDuration > 0 {
+            step.minDuration = minDuration
+        }
+        if let maxDuration = json[CodingKeys.maxDuration.rawValue].importableDouble(in: 0...JSON.maximumDuration), maxDuration > 0 {
+            step.maxDuration = maxDuration
+        }
         
         //insert into the database
         try step.insert(db)

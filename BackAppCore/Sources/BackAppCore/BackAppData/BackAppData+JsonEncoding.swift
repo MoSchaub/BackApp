@@ -31,6 +31,8 @@ public extension BackAppData {
         case mass
         case type
         case number
+        case minDuration
+        case maxDuration
     }
     
     ///exports all recipes to a file
@@ -42,17 +44,10 @@ public extension BackAppData {
     //encodes recipes with its steps and ingredients to a .bakingAppRecipeFile
     /// - Returns: the url the file is written to, nil if it couldn't be written, e.g. when the device is full
     func exportRecipesToFile(recipes: [Recipe]) -> URL? {
-        // a recipe without an id isn't in the database (anymore), there is nothing to export
-        let recipesJSON = recipes.compactMap(\.id).map { encodeRecipeToJson(with: $0) }
-        
-        let json: JSON = [
-            CodingKeys.recipes.rawValue:recipesJSON
-        ]
-        
         let url = FileManager.default.documentsDirectory.appendingPathComponent("exportedRecipes.bakingAppRecipe")
         
         do {
-            let data = try json.rawData(options: .sortedKeys)
+            let data = try exportData(for: recipes)
             try data.write(to: url)
             return url
         } catch {
@@ -61,6 +56,18 @@ public extension BackAppData {
         }
     }
     
+    /// the contents of a .bakingAppRecipe file with the given recipes
+    internal func exportData(for recipes: [Recipe]) throws -> Data {
+        // a recipe without an id isn't in the database (anymore), there is nothing to export
+        let recipesJSON = recipes.compactMap(\.id).map { encodeRecipeToJson(with: $0) }
+        
+        let json: JSON = [
+            CodingKeys.recipes.rawValue:recipesJSON
+        ]
+        
+        return try json.rawData(options: .sortedKeys)
+    }
+
     private func encodeRecipeToJson(with id: Int64) -> JSON {
         guard let recipe = record(with: id, of: Recipe.self) else {
             return JSON()
@@ -111,6 +118,10 @@ public extension BackAppData {
         }
         if step.notes != "" {
             json[CodingKeys.notes.rawValue].string = step.notes
+        }
+        if let durationRange = step.durationRange {
+            json[CodingKeys.minDuration.rawValue].double = durationRange.lowerBound
+            json[CodingKeys.maxDuration.rawValue].double = durationRange.upperBound
         }
         
         return json

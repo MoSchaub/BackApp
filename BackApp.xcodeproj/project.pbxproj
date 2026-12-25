@@ -21,6 +21,8 @@
 		8E5F3F1C2CB54A8200C74344 /* RecipeDetailViewTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E5F3F1B2CB54A8200C74344 /* RecipeDetailViewTest.swift */; };
 		8EB1DE1230BCB62B00062C39 /* RecipeStateRestorationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EB1DE1130BCB62B00062C39 /* RecipeStateRestorationTests.swift */; };
 		8EDE1E7130C1A00100A1B2C3 /* DeletedRecordTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EDE1E7030C1A00100A1B2C3 /* DeletedRecordTests.swift */; };
+		8EDE1EA130C1A00100A1B2C3 /* FlexibleDurationScreensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EDE1EA030C1A00100A1B2C3 /* FlexibleDurationScreensTests.swift */; };
+		8EDE1EA330C1A00100A1B2C3 /* AvoidedTimesViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EDE1EA230C1A00100A1B2C3 /* AvoidedTimesViewModelTests.swift */; };
 		8EDE1E9130C1A00100A1B2C3 /* StepDetailRowsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EDE1E9030C1A00100A1B2C3 /* StepDetailRowsTests.swift */; };
 		8EDE1E7330C1A00100A1B2C3 /* RecipeDetailPerformanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EDE1E7230C1A00100A1B2C3 /* RecipeDetailPerformanceTests.swift */; };
 		8E755EEB30B9DA45008B7340 /* EditRecipeDataSourceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E755EEA30B9DA45008B7340 /* EditRecipeDataSourceTests.swift */; };
@@ -56,6 +58,8 @@
 		CD232E5A26740CD500E528BB /* DatePickerCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD232E4826740CD500E528BB /* DatePickerCell.swift */; };
 		CD232E6226740D7100E528BB /* BakingRecipeUIFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = CD232E6126740D7100E528BB /* BakingRecipeUIFoundation */; };
 		CD285EA7259E1D5C00834C21 /* SettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD285EA6259E1D5C00834C21 /* SettingsViewController.swift */; };
+		FDE4F0E7C0FB2F8E259876C4 /* AvoidedTimesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B146080569EA85B8D5AEA681 /* AvoidedTimesView.swift */; };
+		428EF801E2CD9A473D9B725D /* AvoidedTimesViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CC990DD629565E8599FAB20 /* AvoidedTimesViewModel.swift */; };
 		CD29972324A9E53300759EBA /* bread.png in Resources */ = {isa = PBXBuildFile; fileRef = CD75BFC824629961005C902A /* bread.png */; };
 		CD2BCE5624AE72CB00B868D7 /* Back_App_iOSTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD2BCE5524AE72CB00B868D7 /* Back_App_iOSTests.swift */; };
 		CD399AD024AA3F1200232F90 /* IngredientDetailViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD399ACF24AA3F1200232F90 /* IngredientDetailViewController.swift */; };
@@ -160,6 +164,8 @@
 		8E5F3F1B2CB54A8200C74344 /* RecipeDetailViewTest.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeDetailViewTest.swift; sourceTree = "<group>"; };
 		8EB1DE1130BCB62B00062C39 /* RecipeStateRestorationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeStateRestorationTests.swift; sourceTree = "<group>"; };
 		8EDE1E7030C1A00100A1B2C3 /* DeletedRecordTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeletedRecordTests.swift; sourceTree = "<group>"; };
+		8EDE1EA030C1A00100A1B2C3 /* FlexibleDurationScreensTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlexibleDurationScreensTests.swift; sourceTree = "<group>"; };
+		8EDE1EA230C1A00100A1B2C3 /* AvoidedTimesViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvoidedTimesViewModelTests.swift; sourceTree = "<group>"; };
 		8EDE1E9030C1A00100A1B2C3 /* StepDetailRowsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepDetailRowsTests.swift; sourceTree = "<group>"; };
 		8EDE1E7230C1A00100A1B2C3 /* RecipeDetailPerformanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecipeDetailPerformanceTests.swift; sourceTree = "<group>"; };
 		8E755EEA30B9DA45008B7340 /* EditRecipeDataSourceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditRecipeDataSourceTests.swift; sourceTree = "<group>"; };
@@ -194,6 +200,8 @@
 		CD232E4826740CD500E528BB /* DatePickerCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DatePickerCell.swift; sourceTree = "<group>"; };
 		CD285D47258E474000813A4C /* BakingRecipeUIFoundation */ = {isa = PBXFileReference; lastKnownFileType = folder; path = BakingRecipeUIFoundation; sourceTree = "<group>"; };
 		CD285EA6259E1D5C00834C21 /* SettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewController.swift; sourceTree = "<group>"; };
+		B146080569EA85B8D5AEA681 /* AvoidedTimesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvoidedTimesView.swift; sourceTree = "<group>"; };
+		4CC990DD629565E8599FAB20 /* AvoidedTimesViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvoidedTimesViewModel.swift; sourceTree = "<group>"; };
 		CD2BCE5324AE72CB00B868D7 /* Back App iOSTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Back App iOSTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		CD2BCE5524AE72CB00B868D7 /* Back_App_iOSTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Back_App_iOSTests.swift; sourceTree = "<group>"; };
 		CD2BCE5724AE72CB00B868D7 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -319,6 +327,7 @@
 				8E5F3F1B2CB54A8200C74344 /* RecipeDetailViewTest.swift */,
 				8EB1DE1130BCB62B00062C39 /* RecipeStateRestorationTests.swift */,
 				8EDE1E7030C1A00100A1B2C3 /* DeletedRecordTests.swift */,
+				8EDE1EA030C1A00100A1B2C3 /* FlexibleDurationScreensTests.swift */,
 				8EDE1E9030C1A00100A1B2C3 /* StepDetailRowsTests.swift */,
 				8EDE1E7230C1A00100A1B2C3 /* RecipeDetailPerformanceTests.swift */,
 				8E755EEA30B9DA45008B7340 /* EditRecipeDataSourceTests.swift */,
@@ -563,9 +572,20 @@
 		CDB916BC28F879AA0014F447 /* Settings */ = {
 			isa = PBXGroup;
 			children = (
+				5D28D60FC54C862A69BC6CC2 /* AvoidedTimes */,
 				CD285EA6259E1D5C00834C21 /* SettingsViewController.swift */,
 			);
 			path = Settings;
+			sourceTree = "<group>";
+		};
+		5D28D60FC54C862A69BC6CC2 /* AvoidedTimes */ = {
+			isa = PBXGroup;
+			children = (
+				B146080569EA85B8D5AEA681 /* AvoidedTimesView.swift */,
+				8EDE1EA230C1A00100A1B2C3 /* AvoidedTimesViewModelTests.swift */,
+				4CC990DD629565E8599FAB20 /* AvoidedTimesViewModel.swift */,
+			);
+			path = AvoidedTimes;
 			sourceTree = "<group>";
 		};
 		CDB916BD28F879C00014F447 /* DataSource */ = {
@@ -800,6 +820,8 @@
 				8E5F3F1C2CB54A8200C74344 /* RecipeDetailViewTest.swift in Sources */,
 				8EB1DE1230BCB62B00062C39 /* RecipeStateRestorationTests.swift in Sources */,
 				8EDE1E7130C1A00100A1B2C3 /* DeletedRecordTests.swift in Sources */,
+				8EDE1EA130C1A00100A1B2C3 /* FlexibleDurationScreensTests.swift in Sources */,
+				8EDE1EA330C1A00100A1B2C3 /* AvoidedTimesViewModelTests.swift in Sources */,
 				8EDE1E9130C1A00100A1B2C3 /* StepDetailRowsTests.swift in Sources */,
 				8EDE1E7330C1A00100A1B2C3 /* RecipeDetailPerformanceTests.swift in Sources */,
 				8E5F3F1A2CB4334A00C74344 /* EditRecipeViewTest.swift in Sources */,
@@ -823,6 +845,8 @@
 				CD663F6C24E2A20B008F9A09 /* RecipeListDataSource.swift in Sources */,
 				CDA7EE3024A67DBD00763E21 /* RecipeListViewController.swift in Sources */,
 				CD285EA7259E1D5C00834C21 /* SettingsViewController.swift in Sources */,
+				FDE4F0E7C0FB2F8E259876C4 /* AvoidedTimesView.swift in Sources */,
+				428EF801E2CD9A473D9B725D /* AvoidedTimesViewModel.swift in Sources */,
 				CDA7EE2C24A67DBD00763E21 /* AppDelegate.swift in Sources */,
 				CD232E5126740CD500E528BB /* IngredientRow.swift in Sources */,
 				CD6FD71126921D0800ACDE85 /* RecipeDetailViewController.swift in Sources */,

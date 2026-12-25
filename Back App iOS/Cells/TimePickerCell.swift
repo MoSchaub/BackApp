@@ -20,11 +20,12 @@ public class TimePickerCell: CustomCell {
     private var time: TimeInterval {
         get {
             // the step can be deleted while the picker is still visible
-            return appData.record(with: stepId, of: Step.self)?.duration ?? 0
+            return appData.record(with: stepId, of: Step.self)?.duration(kind) ?? 0
         }
         set {
             guard var newStep = appData.record(with: stepId, of: Step.self) else { return }
-            newStep.duration = newValue
+            // also moves the other durations of a flexible step, so shortest ≤ preferred ≤ longest
+            durationEditor.set(newValue, kind, of: &newStep)
             self.appData.update(newStep) { _ in
                 NotificationCenter.default.post(Notification(name: .stepChanged))
             }
@@ -59,15 +60,23 @@ public class TimePickerCell: CustomCell {
     
     ///the id of the step whose duration is modified
     private var stepId: Int64
+
+    /// which of the step's durations the picker edits
+    private var kind: Step.DurationKind
     
     private var appData: BackAppData
+
+    /// shared by the pickers of a step, since the cell is replaced after every change
+    private let durationEditor: DurationEditor
     
     /// the datePicker displayed in the cell
     internal lazy var datePicker = UIPickerView(backgroundColor: UIColor.cellBackgroundColor!)
     
-    public init(stepId: Int64, appData: BackAppData, reuseIdentifier: String?) {
+    public init(stepId: Int64, kind: Step.DurationKind = .preferred, appData: BackAppData, durationEditor: DurationEditor = DurationEditor(), reuseIdentifier: String?) {
         self.stepId = stepId
+        self.kind = kind
         self.appData = appData
+        self.durationEditor = durationEditor
         super.init(style: .default, reuseIdentifier: reuseIdentifier)
         setup()
     }
@@ -80,7 +89,11 @@ public class TimePickerCell: CustomCell {
         super.setup()
         
         addSubview(datePicker)
-        datePicker.accessibilityIdentifier = AccessibilityID.stepDurationPicker
+        switch kind {
+        case .preferred: datePicker.accessibilityIdentifier = AccessibilityID.stepDurationPicker
+        case .shortest: datePicker.accessibilityIdentifier = AccessibilityID.shortestDurationPicker
+        case .longest: datePicker.accessibilityIdentifier = AccessibilityID.longestDurationPicker
+        }
         self.configureDatePicker()
     }
     
@@ -138,20 +151,12 @@ extension TimePickerCell: UIPickerViewDelegate, UIPickerViewDataSource {
         }
     }
     
-    private func checkFor00() {
-        if hours == 0 && minutes == 0 {
-            self.minutes = 1
-        }
-    }
-    
     public func pickerView(_ pickerView: UIPickerView, didSelectRow row: Int, inComponent component: Int) {
         doSomething(component: component) {
             self.hours = UInt(row)
         } and: {
             self.minutes = UInt(row)
         }
-        
-        checkFor00()
     }
     
     public func pickerView(_ pickerView: UIPickerView, attributedTitleForRow row: Int, forComponent component: Int) -> NSAttributedString? {

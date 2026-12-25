@@ -25,6 +25,15 @@ public extension Int {
         }
     }
     
+    /// the duration with short units, e.g. "2h 30m"
+    var shortFormattedDuration: String {
+        let formatter = DateComponentsFormatter()
+        formatter.unitsStyle = .abbreviated
+        formatter.allowedUnits = [.hour, .minute]
+        formatter.zeroFormattingBehavior = .dropAll
+        return formatter.string(from: DateComponents(hour: hours, minute: minutes)) ?? formattedDuration
+    }
+    
     var minutes: Int {
         self % 60
     }

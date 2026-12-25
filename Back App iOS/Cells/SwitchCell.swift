@@ -49,6 +49,12 @@ public class SwitchCell: CustomCell {
         super.init(style: .value1, reuseIdentifier: reuseIdentifier)
         configure()
     }
+
+    /// for subclasses that show the detail text somewhere else
+    fileprivate init(cellStyle: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: cellStyle, reuseIdentifier: reuseIdentifier)
+        configure()
+    }
     
     /**
      Overrides the designated initializer that returns an object initialized from data in a given unarchiver.
@@ -77,4 +83,20 @@ public class SwitchCell: CustomCell {
         update()
     }
     
+}
+
+/// A `SwitchCell` with the detail text below the title, over as many lines as it needs.
+public final class SubtitleSwitchCell: SwitchCell {
+
+    public override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(cellStyle: .subtitle, reuseIdentifier: reuseIdentifier)
+        textLabel?.numberOfLines = 0
+        detailTextLabel?.numberOfLines = 0
+        detailTextLabel?.font = .preferredFont(forTextStyle: .subheadline)
+        detailTextLabel?.adjustsFontForContentSizeCategory = true
+    }
+
+    public required init?(coder aDecoder: NSCoder) {
+        super.init(coder: aDecoder)
+    }
 }
